@@ -1,11 +1,11 @@
-# Free Supabase projects pause after a week without activity. One read a week
+# Free Supabase projects pause after a week without activity. Two reads a week
 # keeps staging awake so a release does not wait for a restore (the release
 # workflow still restores a paused project if this ever misses).
 name: Staging keep-alive
 
 on:
   schedule:
-    - cron: "17 6 * * 1" # Mondays 06:17 UTC
+    - cron: "17 6 * * 1,4" # Mondays and Thursdays 06:17 UTC (GitHub can delay or drop a scheduled run)
   workflow_dispatch:
 
 permissions: {}
