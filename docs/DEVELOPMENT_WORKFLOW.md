@@ -57,7 +57,7 @@ Rule: a migration is proven locally before it reaches production, and production
 3. **Prove locally.** `supabase db reset` replays the whole chain from scratch. Then `npm run test:db` (`supabase/README.md` → *Testler*); it exits non-zero on any failing case. A fix for a bug gets a test that FAILS before it and PASSES after it.
 4. **Run the app against it.** Simulator plus local stack, two simulators for multi-user flows (§4).
 5. **Merge to `main`.**
-6. **Push to production deliberately**, never as a side effect: `migration list --linked` → `db push --dry-run` → `db push --linked` → verify with a dump. The full procedure is in `supabase/README.md` → *Canlıya migration push*. This needs the developer's explicit go-ahead.
+6. **Push to production deliberately**, never as a side effect: `migration list --remote` → `db push --remote --dry-run` → `db push --remote` → verify with a dump (without a target flag the CLI pushes to the local stack). The full procedure is in `supabase/README.md` → *Canlıya migration push*. This needs the developer's explicit go-ahead.
 7. **Client/server ordering.** A migration that old installed clients cannot satisfy must stay backward-compatible until the new client is live. Otherwise ship the client first and the migration with it, and verify old-client paths in SQL by calling the RPCs the way an old build does.
 
 ## 4. iOS Toolchain and Run Targets

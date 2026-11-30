@@ -9,10 +9,10 @@
 - Hafta 3 çekirdek şema: [`migrations/20260405140000_week3_core.sql`](migrations/20260405140000_week3_core.sql) (`profiles`, `friend_requests`, `groups`, `group_members`, `activity_log`, `activity_log_archive`, RLS, RPC'ler, Realtime).
 - Hafta 4 harcama / settlement şeması: [`migrations/20260412140000_week4_expenses.sql`](migrations/20260412140000_week4_expenses.sql) (`expenses`, `expense_shares`, `settlements`, RLS, Realtime).
 
-Bağlı projeye uygulamak:
+Bağlı projeye (canlı) uygulamak: aşağıdaki *Canlıya migration push* sırasıyla, hedef bayrağıyla:
 
 ```bash
-supabase db push
+supabase db push --remote
 ```
 
 Yerel Docker ile test:
