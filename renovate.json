@@ -5,7 +5,7 @@
   ],
   "packageRules": [
     {
-      "description": "Expo SDK'nin sabitledigi paketler (bundledNativeModules.json). Renovate bunlari SDK'nin disindaki surumlere tasiyordu (#15, #18, #26, #27). Bunlar yalniz 'npx expo install --fix' ya da SDK yukseltmesiyle degisir. expo ve expo-* paketleri acik kalir: patch'leri ayni SDK icindedir.",
+      "description": "Expo SDK'nin sabitledigi paketler (bundledNativeModules.json). Renovate bunlari SDK'nin disindaki surumlere tasiyordu (#15, #18, #26, #27). Bunlar yalniz 'npx expo install --fix' ya da SDK yukseltmesiyle degisir. expo ve expo-* paketleri acik kalir: patch'leri ayni SDK icindedir. jest-expo burada degil: SDK ile birlikte surum alir, asagidaki 'expo sdk' grubunda.",
       "matchPackageNames": [
         "@react-native-async-storage/async-storage",
         "@react-native-community/datetimepicker",
@@ -20,8 +20,7 @@
         "react-native-svg",
         "react-native-web",
         "react-native-worklets",
-        "eslint-config-expo",
-        "jest-expo"
+        "eslint-config-expo"
       ],
       "enabled": false
     },
@@ -62,6 +61,31 @@
       "schedule": [
         "on the first day of the month"
       ]
+    },
+    {
+      "description": "Expo SDK icindeki minor/patch yukseltmeleri tek PR'da: expo minor bir surum cikardiginda (58.0 -> 58.1) expo-* ve jest-expo da birlikte yukselmeli, yoksa 'expo install --check' ayri PR'larin hepsini kirar (#45, #46, #47). Elle bakilir; SDK major yukseltmesi yine 'npx expo install expo@^<sdk>' ile yapilir.",
+      "matchPackageNames": [
+        "expo",
+        "expo-*",
+        "jest-expo",
+        "@expo/**"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "expo sdk",
+      "automerge": false
+    },
+    {
+      "description": "jest-expo'nun major surumu yeni bir SDK demektir; o yukseltme 'npx expo install expo@^<sdk>' ile birlikte yapilir, Renovate ayrica acmaz.",
+      "matchPackageNames": [
+        "jest-expo"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
     }
   ],
   "lockFileMaintenance": {
