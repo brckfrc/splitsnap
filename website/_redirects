@@ -1,3 +1,5 @@
-# Cloudflare Pages rewrite rules
-# Serve invite/index.html for all /invite/<code> paths (keeps the URL intact)
-/invite/*  /invite/index.html  200
+# Cloudflare Workers static assets rewrite rules
+# Serve invite/index.html for all /invite/<code> paths (keeps the URL intact).
+# The target must be /invite/, not /invite/index.html: Workers strips index.html
+# from URLs itself, so that target is rejected as an infinite loop (code 100324).
+/invite/*  /invite/  200

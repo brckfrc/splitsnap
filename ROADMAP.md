@@ -165,10 +165,11 @@ unified auth screen, so do them together and leave the visual consolidation for 
     flag in MMKV keeps the user out of `(app)` until the new password is saved; "Vazgeç" signs out;
     saving signs out everywhere and returns to login with the e-mail prefilled, so iOS offers to
     update the saved password, as change-password does). Production e-mail goes through the existing
-    **SMTP2GO** account (separate SMTP user `supabase-auth`, click/open tracking off); the built-in
-    sender only reaches team addresses at 2/h. **Before release:** hosted Auth settings
-    (`supabase/README.md` → *Canlı Auth ayarları*) and a site deploy (AASA + fallback page + privacy
-    policy line). Verified locally against Mailpit (link, code, reuse → `otp_expired`,
+    **SMTP2GO** account (separate SMTP user `splitsnap-auth`, click/open tracking off); the built-in
+    sender only reaches team addresses at 2/h. **[Done · 2026-11-30]** hosted Auth settings
+    (`supabase/README.md` → *Canlı Auth ayarları*) and the site deploy (AASA, fallback page, privacy
+    policy). The site turned out to be a hand-deployed Workers project whose deploys had failed since
+    May (`docs/APP-STORE.md` → Website), so the live privacy policy was the 29 May version until then. Verified locally against Mailpit (link, code, reuse → `otp_expired`,
     `same_password`, sign-in with the new password) and on the simulator (code path, kill-and-reopen
     stays on the reset screen, link path via `simctl openurl`, reused link → "Bağlantı Geçersiz").
     The simulator run caught a bug: a second link opened while the reset screen was mounted was
@@ -393,7 +394,12 @@ either. Sheet appearance follows sheet behaviour.
 
 - **[🚀 Medium] Localization (en / tr).** ~200 strings with Turkish-specific characters, likely
   400+ including ASCII-only, across ~10.5k lines. Device-locale or user preference. Write the
-  Activity Log's action-to-sentence mapping against a dictionary from day one. `needs: ExpenseForm
+  Activity Log's action-to-sentence mapping against a dictionary from day one. **Auth e-mails too:**
+  Supabase keeps one template per e-mail type for the whole project, so the Turkish recovery mail
+  (`supabase/templates/recovery.html`, pasted into the Dashboard) needs a language switch. Store the
+  user's language in `user_metadata` and branch in the template (`{{ if eq .Data.locale "en" }}`),
+  or move to the Send Email hook. Check whether the subject line accepts the same template syntax;
+  if not, a bilingual subject is the simple fallback. `needs: ExpenseForm
   extraction (#8) · blocks: nothing`
 - **[🧹 Low] One Turkish voice (settle on formal "siz").** The app mixes formal (auth, validation,
   expense forms, profile, group detail) and informal (whole dashboard, `balance-groups-sheet`,

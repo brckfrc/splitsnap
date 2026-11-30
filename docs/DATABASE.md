@@ -674,7 +674,7 @@ Uygulama açılırken bu URL yakalanır (Expo Router); `invite_code` parse edili
 
 **Hafta 10'da implement edildi:**
 - `app.json` → `scheme: "splitsnap"` + `associatedDomains: ["applinks:splitsnap.borak.dev", "webcredentials:splitsnap.borak.dev"]`
-- `website/.well-known/apple-app-site-association` — AASA dosyası Cloudflare Pages'te yayında
+- `website/.well-known/apple-app-site-association` — AASA dosyası Cloudflare'da (Workers statik dosya projesi `white-frog-f7b6`, deploy: `docs/APP-STORE.md` → Website) yayında
 - `src/app/invite/[code].tsx` — universal link handler; giriş yapılmışsa anında katıl, yapılmamışsa `pendingInviteStore` (MMKV) → login sonrası otomatik katılım
 - `src/stores/pending-invite-store.ts` — MMKV tabanlı geçici kod saklama
 - `website/invite/index.html` — uygulama yüklü değilse App Store yönlendirmeli fallback sayfa

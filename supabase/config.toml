@@ -247,7 +247,7 @@ otp_expiry = 3600
 # Password reset email (Turkish): universal-link button + the OTP as a fallback code. The same
 # HTML goes into the hosted project's Dashboard → Authentication → Emails → Reset Password.
 [auth.email.template.recovery]
-subject = "SplitSnap şifre sıfırlama"
+subject = "SplitSnap Şifre Sıfırlama"
 content_path = "./supabase/templates/recovery.html"
 
 # Uncomment to customize notification email template

@@ -310,7 +310,13 @@ Apple Developer Portal'da `dev.borak.splitsnap` App ID'sinde **Associated Domain
 
 ## Website (`splitsnap.borak.dev`)
 
-Cloudflare Pages üzerinde barındırılır (`website/` klasöründen deploy).
+Cloudflare'da **Workers** projesi olarak barındırılır (Pages değil): `white-frog-f7b6`, yalnızca statik dosyalar (`website/` klasörü). Git'e bağlı değil; `main`'e merge siteyi **güncellemez**, her değişiklikten sonra elle deploy edilir:
+
+```bash
+npx wrangler deploy --name white-frog-f7b6 --assets website --compatibility-date 2026-11-30
+```
+
+Panelden sürükle-bırak yükleme bu adımda takılabiliyor; wrangler hatayı açıkça gösterir. `--dry-run` API doğrulamasını çalıştırmaz, `_redirects` hataları ancak asıl deploy'da çıkar. Deploy sonrası kontrol: `curl -s https://splitsnap.borak.dev/.well-known/apple-app-site-association` ve değişen sayfa.
 
 | URL | İçerik |
 |---|---|
@@ -318,9 +324,10 @@ Cloudflare Pages üzerinde barındırılır (`website/` klasöründen deploy).
 | `/privacy` | Gizlilik politikası |
 | `/.well-known/apple-app-site-association` | AASA (universal link + webcredentials) |
 | `/invite/<KOD>` | Grup davet fallback sayfası |
+| `/reset-password` | Şifre sıfırlama fallback sayfası (uygulama yüklü değilse) |
 
 `_headers`: AASA için `Content-Type: application/json`
-`_redirects`: `/invite/*` → `/invite/index.html 200` (URL korunur)
+`_redirects`: `/invite/*` → `/invite/ 200` (URL korunur; hedef `/invite/index.html` olamaz, Workers bunu sonsuz döngü sayar)
 
 ---
 
