@@ -24,12 +24,12 @@ Covers changes since 1.2.1 (Build 17, tag `v1.2.1-build.17`).
 
 ```text
 Yenilikler:
-• Şifreni unuttuysan artık giriş ekranından e-postana gelen bağlantı ya da kodla yeni bir şifre belirleyebilirsin.
+• Şifrenizi unuttuysanız artık giriş ekranındaki "Şifremi Unuttum" ile e-postanıza gelen bağlantı ya da kodla yeni bir şifre belirleyebilirsiniz.
 ```
 
 ```text
 Features:
-• Forgot your password? You can now set a new one from the sign-in screen with the link or code sent to your email.
+• Forgot your password? Tap "Şifremi Unuttum" on the sign-in screen to set a new one with the link or code sent to your email.
 ```
 
 ---
