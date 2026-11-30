@@ -221,6 +221,19 @@ Card Stack UI (which retunes the sheets these screens embed).
   manual entry, sum validation, submit, styles) that have already diverged (add has OCR/receipt,
   edit has delete + signed-URL loading). *Fix:* a shared `ExpenseForm` + `useExpenseForm` hook,
   both screens thin wrappers. `needs: nothing · blocks: Localization, Card Stack UI`
+- **[🧹 Medium] One voice for user feedback (Alert vs Toast).** *(moved from #12 on 2026-11-30, on
+  the developer's request: most Alerts live in the add/edit screens, so fix them once inside the
+  extracted `ExpenseForm`.)* Today 11 `Toast.show` calls split 5 bottom / 6 top, and 22
+  `Alert.alert` calls mix validation, async errors, permission notices and confirmations. *Rule:*
+  inline errors for field validation; one `notify.success/error/info` helper over `AppToast` for
+  async results, **always at the top** (developer's pick: clear of the floating bottom bar and the
+  keyboard, so the `Keyboard.dismiss()` workarounds go); `Alert` only for destructive confirmation
+  (sign out, delete expense/payment, settlement confirm) and permission prompts. Map errors through
+  the same place the service-layer item below unifies error shapes. Also: saving an expense gives
+  no success feedback today, and the account-deletion success Alert is never seen
+  (`delete-account.tsx` signs out first, and the auth layout redirects away; carry a one-time
+  message into login instead, as the password-reset flow does with its toast). `needs: ExpenseForm
+  extraction · blocks: nothing`
 - **[🧹 Medium] Finish the Tamagui removal.** `hooks/use-theme.ts` still resolves themes through
   Tamagui's `useTheme` + `getVariableValue`, and `app/_layout.tsx` still wraps in
   `TamaguiProvider`. Five Tamagui packages + the `@tamagui/portal` `overrides` are load-bearing for
@@ -388,9 +401,6 @@ either. Sheet appearance follows sheet behaviour.
   the dictionary. Also: "Eşitsiniz" is odd for a zero balance, "TEHLİKELİ ALAN" is a calque, and
   "Harcama Dökümüm" vs "Harcama Detayı" use two words for one idea. `needs: Localization · blocks:
   nothing`
-- **[🧹 Low] One voice for user feedback (Alert vs Toast).** Rule: inline errors for field
-  validation, Toast for async results (success + failure), Alert only for destructive confirmation.
-  Note: saving an expense gives no success feedback today. `needs: nothing · blocks: nothing`
 - **[🎨 Medium] Card-stack UI for payer/split selection.** Fine-tune swipe/gesture animations on the
   custom bottom sheets for smooth card-stack sliding. `needs: ExpenseForm extraction (#8) · blocks:
   Liquid Glass`
@@ -424,10 +434,6 @@ Touch nothing else and nobody waits on them — pick up between Sprints, ordered
 - **[🐛 Low] Dead-end "Grup bulunamadı" screens.** The not-found blocks in `add-expense.tsx` and
   `settlement.tsx` have no back button (strands the user); `groups/[groupId]/index.tsx` already does
   it right with a Geri button — copy it. `independent`
-- **[🐛 Low] Account-deletion success message is never seen.** `delete-account.tsx` calls
-  `signOutApp()` *then* `Alert.alert(...)`, but the auth layout redirects to login the moment the
-  session clears. Show the confirmation before signing out, or carry a one-time banner into login.
-  `independent`
 - **[🐛 Low] Delete-expense trash icon stays tappable in-flight.** The trash icon in
   `expenses/[expenseId]/edit.tsx` has no in-flight state, so it can be tapped repeatedly during a
   soft delete. (The settlement half was fixed in Sprint #4.) `independent`
