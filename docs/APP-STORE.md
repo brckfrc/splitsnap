@@ -108,8 +108,8 @@ Elle yedek (workflow çalışmazsa ya da ayın build hakkı bittiyse): önce tes
 supabase functions deploy parse-receipt
 supabase functions deploy delete-account
 
-# DB migration push
-supabase db push
+# DB migration push (bayraksız hedef yerel stack; sıra: supabase/README.md → Canlıya migration push)
+supabase db push --remote
 
 # Secret ekle (OPENAI_API_KEY gibi — bir kez)
 supabase secrets set OPENAI_API_KEY=sk-...
