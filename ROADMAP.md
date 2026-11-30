@@ -65,12 +65,14 @@ App Store text, release notes, website, README) so nothing users or readers see 
   reconciles with its own headline; stale suggestions can't book silent overpayments), and the Sprint #5
   fixes (old-client payer preservation, sub-kuruş equal split, `UIScene` lifecycle, local-first stack,
   Expo SDK 58 upgrade) are all merged to `main` and verified.
-- **Where we left off (2026-11-23):**
+- **Where we left off (2026-11-27):**
   - **Sprint #13 is closed** (pulled ahead of #6): [`docs/changelog/sprint_13_test_harness_ci.md`](docs/changelog/sprint_13_test_harness_ci.md), including its follow-ups. On `main` since then: required CI on every PR (Jest, SQL suites, Expo pin check), Renovate auto-merge for safe updates, the one-button Release workflow with a hosted `splitsnap-staging` project and cloud Maestro, release tags, PolyForm Noncommercial license, `docs/RELEASE_NOTES.md`, `docs/store-assets/listing.md`. The `dev` branch is gone: feature branch from `main` → PR → `main`.
-  - **Uploaded to TestFlight: the first real release, `1.2.1` Build 17** (tag `v1.2.1-build.17` on `1895c96`). The Maestro failures on the `xcode-27` runner (iOS 27.2) are fixed: the flow's `APP_TARGET` default overrode `-e` (PR #38), and the password tap left the focus in the e-mail field (PR #39). A screenshot of the latter showed the staging password in a public artifact; the artifacts were deleted, `STAGING_TEST_PASSWORD` was rotated, and the workflow now uploads only one guarded post-login screenshot (PR #41). One add-expense failure (run 45082263230) did not repeat; watch for it. Release run 45120484680 (2026-11-23) passed Maestro and built **Build 17** on EAS (`57c5d44b`), but the upload failed: an Apple agreement was unsigned. After the developer accepted it, the same build was uploaded by hand (`eas submit --id`) and tagged; the workflow now does that itself on a rerun without building again (`scripts/reusable-eas-build.sh`). Next, by the developer: TestFlight check on the phone → App Store Connect: pick **Build 17** (not 15/16), paste the TR/EN text from `RELEASE_NOTES.md`, fix the "PRIVACY FIRST" paragraph (`listing.md` issue 1) → Add for Review. EAS: 11 of 15 iOS builds used in November (resets 2026-12-01).
-  - **After submission (agent):** in a small PR, archive *Unreleased* in `RELEASE_NOTES.md` as `1.2.1 (Build 17)` (the text there is final: it was completed on 2026-11-22 with Sprint #4's settle-up fixes, which the first draft had missed), start an empty *Unreleased*, and sync `listing.md` with whatever went live.
-  - **Small open items:** one Dependabot alert (`minimatch`, build tooling only; Renovate's lockfile maintenance should clear it); crash reporting is a Backlog item; `listing.md` issues 2–3.
-  - **Sprint #6** (backend hardening): the hardening pass is live on production since 2026-11-22 (PR #35). Both migrations (PR #35, #36) are live on production. Left: the server-side `profiles.email` revoke once the next App Store build is the only one in use.
+  - **`1.2.1` Build 17 is live on the App Store** (submitted 2026-11-24, released about 1–2 days later; tag `v1.2.1-build.17` on `1895c96`). How it got there: the Maestro failures on the `xcode-27` runner (iOS 27.2) were the flow's `APP_TARGET` default overriding `-e` (PR #38) and the password tap leaving the focus in the e-mail field (PR #39). A screenshot of the latter showed the staging password in a public artifact; the artifacts were deleted, `STAGING_TEST_PASSWORD` was rotated, and the workflow now uploads only one guarded post-login screenshot (PR #41). One add-expense failure (run 45082263230) did not repeat; watch for it. Run 45120484680 built Build 17, but the upload failed on an unsigned Apple agreement; after it was accepted the build was uploaded by hand (`eas submit --id`). The workflow now reuses builds when no app file changed and uploads as a separate step, so a rerun would have done the same (`scripts/reusable-eas-build.sh`, PR #42).
+  - **Store and housekeeping, done 2026-11-24:** release notes archived as `1.2.1 (Build 17)`, the Turkish listing (with `listing.md` issues 1–3 fixed) copied into `listing.md`, age-rating questions answered, China mainland taken out of availability (so the Security Assessment and AIGC declarations due 2027-01-31 do not apply), both Dependabot alerts (`minimatch`, `esbuild`: build tooling only) dismissed as tolerable risk, Renovate's lockfile maintenance (#40) merged after pinning `react-native-svg` to the SDK's version, staging keep-alive fixed (it read as `anon`, which has no table access since PR #36; it now signs in as Deniz; the fix only runs on schedule once #44 is on `main`, so the 2026-11-30 run missed and a pause warning came; a manual run from the branch woke staging the same day, and the schedule is now Monday and Thursday). The English listing keeps issues 1–3 until the app itself has English (Sprint #12).
+  - **EAS quota:** 11 of 15 iOS builds used in November; the count resets on the 1st (UTC). A release with app changes costs 2, without them 0.
+  - **Version adoption:** App Store Connect → Analytics → Metrics can split by App Version once two versions have data (the filter was greyed out while only 1.2.0 had any); it counts only users who share analytics. The exact check is the API log query in Sprint #6 → `profiles.email`.
+  - **Sprint #6** (backend hardening): everything is live on production (PR #35, #36) except the server-side `profiles.email` revoke. Its migration (`20261130120000_revoke_profiles_email.sql`) and test are written and pass locally (2026-11-30); it goes to production after the log query in that item shows no `email` requests. Users from before 1.2.1 are thought to be few or none, so it need not wait until 2026-12-08.
+  - **Next sprint:** #7 (auth overhaul), with the group expense order fold-in.
   - **Standing rule:** every production build passes the full pre-release test gate first (`docs/APP-STORE.md` → *Yayın öncesi test kapısı*); in practice that is the Release workflow plus the phone check.
 
 ---
@@ -122,9 +124,31 @@ class of RLS work as Sprint #3 while that context is still loaded.
   - `expenses`: direct INSERT revoked (and its policy dropped), direct UPDATE limited to
     `deleted_at`; creation and edits stay on the SECURITY DEFINER RPCs.
   - `profiles.email`: dropped from the client's group-scoped projections (members, shares, payers).
-    **Server side not yet closed:** a column-level revoke of `email` would break every build that
-    still selects it (1.2.0 Build 13 → 1.2.1 Build 17), so it waits until the first build without
-    the projection is the only one in use. `needs: next App Store build · blocks: nothing`
+    **Server side not yet closed:** a column-level revoke of `email` would break 1.2.0 (Build 13),
+    whose member/share/payer queries still select it (the whole request fails, so its group screens
+    would not load). 1.2.1 Build 17 is the first build without it (checked with
+    `git grep email v1.2.1-build.17 -- src/services`: no hits). So it waits until 1.2.0 traffic is
+    gone. **The check, right before writing the migration:** Supabase dashboard → Logs → Logs
+    Explorer, on production (the free plan keeps one day of logs):
+    ```sql
+    select timestamp, request.method, request.path, request.search
+    from edge_logs
+    cross join unnest(metadata) as m
+    cross join unnest(m.request) as request
+    where request.path like '/rest/v1/%' and request.search like '%email%'
+    order by timestamp desc
+    limit 100;
+    ```
+    No rows → no 1.2.0 client asked for `email` in the last day. A few rows → wait a few more days
+    or accept that those users see errors until they update. (If a field name has changed in the log
+    schema, the explorer's autocomplete shows the current ones.)
+    **Written 2026-11-30:** `20261130120000_revoke_profiles_email.sql` revokes table `SELECT` on
+    `profiles` from `authenticated` and grants `SELECT` on every column but `email`;
+    `role_grants_test.sql` pins the column list and `docs/DATABASE.md` §5.5.2 says so. Local:
+    `npm run test:db` 82/82, and as `authenticated` the app's projections work while `email`
+    gets `permission denied`. SECURITY DEFINER RPCs and Edge Functions are not affected.
+    Production push after the empty log query: `supabase db push`, then check a group screen in the
+    app. `needs: 1.2.0 out of use · blocks: nothing`
   - No user-visible change, so no `RELEASE_NOTES.md` line.
 - **[Done locally · 2026-11-22 · production push pending] Privilege surface tightened.**
   `20261122210000_tighten_role_grants.sql`. The production dump showed far more than

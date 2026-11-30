@@ -56,7 +56,7 @@ select pg_temp.check_same(
         from information_schema.role_table_grants
         where grantee = 'authenticated' and table_schema = 'public'),
   array[
-    'profiles:SELECT', 'profiles:INSERT', 'profiles:UPDATE',
+    'profiles:INSERT', 'profiles:UPDATE',
     'friend_requests:SELECT', 'friend_requests:UPDATE', 'friend_requests:DELETE',
     'groups:SELECT', 'groups:INSERT', 'groups:UPDATE',
     'group_members:SELECT', 'group_members:UPDATE',
@@ -67,6 +67,15 @@ select pg_temp.check_same(
     'activity_log:SELECT',
     'activity_log_archive:SELECT'
   ]);
+
+-- profiles SELECT is column-level (20261130120000): everything but email.
+select pg_temp.check_same(
+  'authenticated may SELECT every profiles column except email',
+  array(select c.column_name
+        from information_schema.column_privileges c
+        where c.grantee = 'authenticated' and c.table_schema = 'public'
+          and c.privilege_type = 'SELECT' and c.table_name = 'profiles'),
+  array['id', 'display_name', 'user_invite_code', 'avatar_url', 'created_at', 'updated_at']);
 
 -- Column grants that are not implied by a table grant: only the soft deletes.
 select pg_temp.check_same(
