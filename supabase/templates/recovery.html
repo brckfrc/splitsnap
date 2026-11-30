@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SplitSnap şifre sıfırlama</title>
+</head>
+<body style="margin:0;padding:0;background:#f4f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1f2328;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f4f5f7;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:480px;background:#ffffff;border-radius:16px;padding:32px 28px;">
+          <tr>
+            <td align="center" style="padding-bottom:20px;">
+              <img src="https://splitsnap.borak.dev/apple-touch-icon.png" width="64" height="64" alt="SplitSnap" style="display:block;border-radius:14px;" />
+            </td>
+          </tr>
+          <tr>
+            <td style="font-size:22px;font-weight:700;text-align:center;padding-bottom:12px;">
+              Şifreni sıfırla
+            </td>
+          </tr>
+          <tr>
+            <td style="font-size:15px;line-height:22px;color:#4b5563;text-align:center;padding-bottom:24px;">
+              SplitSnap hesabın için şifre sıfırlama isteği aldık. Yeni şifreni belirlemek için
+              bu e-postayı iPhone'unda açıp aşağıdaki butona dokun.
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding-bottom:28px;">
+              <a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery"
+                 style="display:inline-block;background:#208AEF;color:#ffffff;text-decoration:none;font-size:16px;font-weight:600;padding:14px 28px;border-radius:12px;">
+                Yeni Şifre Belirle
+              </a>
+            </td>
+          </tr>
+          <tr>
+            <td style="font-size:14px;line-height:20px;color:#4b5563;text-align:center;padding-bottom:8px;">
+              E-postayı başka bir cihazda okuyorsan uygulamada<br />
+              <strong>Şifremi Unuttum</strong> ekranına bu kodu gir:
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding-bottom:28px;">
+              <span style="display:inline-block;font-family:Menlo,Consolas,monospace;font-size:26px;letter-spacing:6px;font-weight:700;color:#1f2328;background:#eef4fd;padding:10px 20px;border-radius:10px;">{{ .Token }}</span>
+            </td>
+          </tr>
+          <tr>
+            <td style="font-size:13px;line-height:19px;color:#6b7280;text-align:center;border-top:1px solid #e5e7eb;padding-top:20px;">
+              Bağlantı ve kod 1 saat geçerlidir ve yalnızca bir kez kullanılabilir.<br />
+              Bu isteği sen yapmadıysan bu e-postayı yok sayabilirsin; şifren değişmez.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

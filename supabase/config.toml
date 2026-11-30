@@ -159,7 +159,13 @@ enabled = true
 # in emails.
 site_url = "http://127.0.0.1:3000"
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-additional_redirect_urls = ["https://127.0.0.1:3000"]
+# The password-reset email's button points at `{{ .RedirectTo }}`, the universal link
+# (src/services/auth.ts → PASSWORD_RESET_REDIRECT_URL). A `splitsnap://` URL cannot be used:
+# the template engine rewrites custom-scheme hrefs to `#ZgotmplZ`.
+additional_redirect_urls = [
+  "https://127.0.0.1:3000",
+  "https://splitsnap.borak.dev/reset-password",
+]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to the local API URL (http://127.0.0.1:<port>/auth/v1).
@@ -237,6 +243,12 @@ otp_expiry = 3600
 # [auth.email.template.invite]
 # subject = "You have been invited"
 # content_path = "./supabase/templates/invite.html"
+
+# Password reset email (Turkish): universal-link button + the OTP as a fallback code. The same
+# HTML goes into the hosted project's Dashboard → Authentication → Emails → Reset Password.
+[auth.email.template.recovery]
+subject = "SplitSnap şifre sıfırlama"
+content_path = "./supabase/templates/recovery.html"
 
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]

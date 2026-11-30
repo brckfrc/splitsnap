@@ -2,6 +2,7 @@ import { Redirect, Stack } from 'expo-router';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useAuth } from '@/contexts/auth-context';
 import { href } from '@/lib/href';
+import { pendingRecoveryStore } from '@/stores/pending-recovery-store';
 
 export default function AppShellLayout() {
   const { user, initializing } = useAuth();
@@ -16,6 +17,11 @@ export default function AppShellLayout() {
 
   if (!user) {
     return <Redirect href={href('/login')} />;
+  }
+
+  // Signed in through a reset link or code but no new password yet.
+  if (pendingRecoveryStore.isPendingFor(user.id)) {
+    return <Redirect href={href('/reset-password')} />;
   }
 
   return (

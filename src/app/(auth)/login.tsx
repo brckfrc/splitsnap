@@ -1,4 +1,4 @@
-import { Link, router } from 'expo-router';
+import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image } from 'expo-image';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -14,7 +14,9 @@ import { validateEmail, validateLoginPassword } from '@/utils/validation';
 
 export default function LoginScreen() {
   const t = useTheme();
-  const [email, setEmail] = useState('');
+  // Prefilled after a password reset (reset-password.tsx passes the account's e-mail).
+  const params = useLocalSearchParams<{ email?: string }>();
+  const [email, setEmail] = useState(typeof params.email === 'string' ? params.email : '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -95,6 +97,18 @@ export default function LoginScreen() {
                 textContentType="password"
                 error={passwordError ?? undefined}
               />
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel="Şifremi unuttum"
+                testID="login-forgot-password"
+                onPress={() =>
+                  router.push(href(`/forgot-password?email=${encodeURIComponent(email.trim())}`))
+                }
+                style={styles.forgot}
+                hitSlop={8}
+              >
+                <Text style={{ color: t.primary, fontWeight: '600' }}>Şifremi Unuttum</Text>
+              </Pressable>
               {error ? (
                 <Text style={{ color: t.destructive }} accessibilityRole="alert">
                   {error}
@@ -154,6 +168,10 @@ const styles = StyleSheet.create({
   form: {
     gap: Spacing.four,
     marginTop: Spacing.four,
+  },
+  forgot: {
+    alignSelf: 'flex-end',
+    marginTop: -Spacing.two,
   },
   footer: {
     flexDirection: 'row',

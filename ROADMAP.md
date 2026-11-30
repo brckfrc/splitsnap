@@ -158,6 +158,21 @@ unified auth screen, so do them together and leave the visual consolidation for 
   `resetPasswordForEmail`, no recovery deep-link. Needs a request screen, the Supabase recovery
   template, a deep-link route to a set-new-password screen, and reuse of `validateNewPassword` +
   the strength meter. `needs: nothing · blocks: nothing (do first — highest severity)`
+  - **[Code done · 2026-11-30, not shipped]** Decisions: universal link
+    `https://splitsnap.borak.dev/reset-password` (AASA + `website/reset-password.html` fallback);
+    Turkish template with a `token_hash` button and the OTP as a fallback code
+    (`supabase/templates/recovery.html`); forced `(auth)/reset-password` screen (a pending-recovery
+    flag in MMKV keeps the user out of `(app)` until the new password is saved; "Vazgeç" signs out;
+    saving signs out everywhere and returns to login with the e-mail prefilled, so iOS offers to
+    update the saved password, as change-password does). Production e-mail goes through the existing
+    **SMTP2GO** account (separate SMTP user `supabase-auth`, click/open tracking off); the built-in
+    sender only reaches team addresses at 2/h. **Before release:** hosted Auth settings
+    (`supabase/README.md` → *Canlı Auth ayarları*) and a site deploy (AASA + fallback page + privacy
+    policy line). Verified locally against Mailpit (link, code, reuse → `otp_expired`,
+    `same_password`, sign-in with the new password) and on the simulator (code path, kill-and-reopen
+    stays on the reset screen, link path via `simctl openurl`, reused link → "Bağlantı Geçersiz").
+    The simulator run caught a bug: a second link opened while the reset screen was mounted was
+    never verified; verification is now keyed by token.
 - **[🚀 High] Onboarding & verification flow.** Re-enable email confirmation and handle the
   unconfirmed-session UX; a verification waiting screen, then a profile customization wizard
   (display name, currency, theme) every new sign-up passes through. Architecturally decoupled from

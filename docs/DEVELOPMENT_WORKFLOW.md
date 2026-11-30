@@ -40,6 +40,12 @@ EXPO_PUBLIC_SUPABASE_KEY=<ANON_KEY from supabase status; the CLI's fixed local d
 
 E-mails the local stack would send (sign-up confirmation, password reset) show up in **Mailpit**: `MAILPIT_URL` in `supabase status`. **Studio** (table browser, SQL editor) is at `STUDIO_URL`.
 
+**Testing password reset locally.** The reset mail uses `supabase/templates/recovery.html` (restart the stack after editing it, `supabase stop && supabase start`, and wait a second before requesting a mail). Its button is the production universal link, which a simulator build does not open against the local stack, so test with either path:
+- **Code:** Şifremi Unuttum → enter the e-mail → copy the code from Mailpit into the app.
+- **Link:** copy the `token_hash` from the Mailpit button, then open it through the custom scheme: `xcrun simctl openurl booted "splitsnap://reset-password?token_hash=<hash>&type=recovery"`.
+
+A token works once and expires after an hour (`otp_expiry`). Restore a seed account's password afterwards with `supabase db reset` (or reset it to `localdev123` from Studio → Authentication).
+
 **Edge Functions** run inside the local stack. `delete-account` works with no setup, because the CLI injects the local service-role key. `parse-receipt` needs an OpenAI key in `supabase/functions/.env` (gitignored), one line `OPENAI_API_KEY=sk-...`. Without it the function fails and the app falls back to its on-device heuristic parser.
 
 ## 2. Production configuration
