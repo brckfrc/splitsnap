@@ -5,6 +5,7 @@ import type { AppAuthUser } from '@/services/auth';
 import { stopExpensesBackgroundSync } from '@/services/expenses-sync';
 import { stopGroupsBackgroundSync, syncGroupsForSessionUser } from '@/services/groups-sync';
 import { clearSplitSessionData, ensureSplitDataForUser } from '@/services/split-data';
+import { pendingRecoveryStore } from '@/stores/pending-recovery-store';
 
 type AuthContextValue = {
   user: AppAuthUser | null;
@@ -33,6 +34,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       void stopGroupsBackgroundSync();
       stopExpensesBackgroundSync();
       clearSplitSessionData();
+      pendingRecoveryStore.clear();
       setUser(null);
     }
   }, []);
@@ -66,6 +68,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       void stopGroupsBackgroundSync();
       stopExpensesBackgroundSync();
       clearSplitSessionData();
+      pendingRecoveryStore.clear();
       setUser(null);
     });
     return unsub;
@@ -75,6 +78,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void stopGroupsBackgroundSync();
     stopExpensesBackgroundSync();
     clearSplitSessionData();
+    pendingRecoveryStore.clear();
     await authSignOut();
     setUser(null);
   }, []);

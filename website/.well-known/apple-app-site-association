@@ -9,6 +9,10 @@
           {
             "/": "/invite/*",
             "comment": "Grup davet bağlantıları"
+          },
+          {
+            "/": "/reset-password",
+            "comment": "Şifre sıfırlama bağlantıları"
           }
         ]
       }

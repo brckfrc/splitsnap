@@ -49,6 +49,52 @@ export async function signUp(
   return { user: mapUser(data.user), session: data.session ?? null, error };
 }
 
+/**
+ * Where the recovery email's button points (`{{ .RedirectTo }}` in the
+ * template). Must be in the project's redirect allow-list, or GoTrue falls
+ * back to the Site URL. Always the universal link, dev builds included: the
+ * template engine (Go html/template) rewrites a `splitsnap://` href to
+ * `#ZgotmplZ`, so a custom-scheme button cannot work.
+ */
+export const PASSWORD_RESET_REDIRECT_URL = 'https://splitsnap.borak.dev/reset-password';
+
+/**
+ * Sends the recovery email. Supabase answers the same way whether or not an
+ * account exists, so the UI must not say which it was.
+ */
+export async function requestPasswordReset(email: string): Promise<{ error: AuthError | null }> {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: PASSWORD_RESET_REDIRECT_URL,
+  });
+  return { error };
+}
+
+/** Verifies the email button's `token_hash`; on success the user is signed in. */
+export async function verifyRecoveryLink(
+  tokenHash: string,
+): Promise<{ user: AppAuthUser | null; error: AuthError | null }> {
+  const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' });
+  return { user: mapUser(data.user), error };
+}
+
+/** Verifies the code typed from the email; on success the user is signed in. */
+export async function verifyRecoveryCode(
+  email: string,
+  code: string,
+): Promise<{ user: AppAuthUser | null; error: AuthError | null }> {
+  const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: 'recovery' });
+  return { user: mapUser(data.user), error };
+}
+
+/**
+ * Saves the new password for the recovery session. The reset screen then signs
+ * out globally, which also ends the account's sessions on other devices.
+ */
+export async function setNewPassword(password: string): Promise<{ error: AuthError | null }> {
+  const { error } = await supabase.auth.updateUser({ password });
+  return { error };
+}
+
 export async function signOut(): Promise<{ error: AuthError | null }> {
   const { error } = await supabase.auth.signOut();
   return { error };

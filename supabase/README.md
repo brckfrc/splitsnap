@@ -59,6 +59,16 @@ supabase db dump --remote -f /tmp/prod-schema.sql   # fonksiyon gövdesini oku v
 
 Bu dosya aynı zamanda "migration'lar tek başına çalışan bir veritabanı üretiyor mu?" sorusunun da cevabı: `authenticated` rolünün izinleri artık [`migrations/20260727223000_codify_role_grants.sql`](migrations/20260727223000_codify_role_grants.sql) içinde tanımlı, test fixture'ı hiçbir ek `GRANT` vermiyor. İzinler yanlışsa RLS kontrolleri "yanlış nedenle geçmek" yerine `permission denied` ile düşer.
 
+## Canlı Auth ayarları (Dashboard, elle)
+
+Bu ayarlar migration değil; `config.toml` yalnızca local stack'i ayarlar. Canlıda Dashboard'dan girilir:
+
+- **Authentication → Emails → SMTP Settings:** custom SMTP açık. Host `mail-eu.smtp2go.com`, port `2525` (alternatif `587`), kullanıcı SMTP2GO'daki `supabase-auth` (şifresi SMTP2GO'da). Gönderen `noreply@borak.dev`, ad `SplitSnap`. Bu SMTP kullanıcısında tıklama/açılma takibi **kapalı** olmalı: takip linkleri yeniden yazar ve sıfırlama token'ını bozar.
+- **Authentication → URL Configuration:** Site URL `https://splitsnap.borak.dev`; Redirect URLs listesinde `https://splitsnap.borak.dev/reset-password`. Listede olmayan bir `redirectTo` Site URL'e düşer.
+- **Authentication → Emails → Templates → Reset Password:** konu `SplitSnap şifre sıfırlama`, gövde `supabase/templates/recovery.html` dosyasının tamamı. Şablon değişince ikisini birlikte güncelle.
+- **Authentication → Rate Limits:** custom SMTP açılınca e-posta sınırı saatte 30'a çıkar; kullanıcı başına en az 60 sn aralık kalır (uygulamadaki "Tekrar Gönder" sayacı da 60 sn).
+- **Universal link:** `/reset-password` yolu `website/.well-known/apple-app-site-association` içinde. Apple bu dosyayı kendi CDN'inden önbellekler; site deploy'undan sonra yeni yol cihazlara gecikmeli ulaşabilir.
+
 ## Denetim (prod, salt okunur)
 
 [`audit/expense_integrity_audit.sql`](audit/expense_integrity_audit.sql) — Supabase SQL editor'a olduğu gibi yapıştırılabilir; yalnızca okur. Beş sorgu:

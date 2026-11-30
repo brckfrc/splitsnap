@@ -158,6 +158,21 @@ unified auth screen, so do them together and leave the visual consolidation for 
   `resetPasswordForEmail`, no recovery deep-link. Needs a request screen, the Supabase recovery
   template, a deep-link route to a set-new-password screen, and reuse of `validateNewPassword` +
   the strength meter. `needs: nothing · blocks: nothing (do first — highest severity)`
+  - **[Code done · 2026-11-30, not shipped]** Decisions: universal link
+    `https://splitsnap.borak.dev/reset-password` (AASA + `website/reset-password.html` fallback);
+    Turkish template with a `token_hash` button and the OTP as a fallback code
+    (`supabase/templates/recovery.html`); forced `(auth)/reset-password` screen (a pending-recovery
+    flag in MMKV keeps the user out of `(app)` until the new password is saved; "Vazgeç" signs out;
+    saving signs out everywhere and returns to login with the e-mail prefilled, so iOS offers to
+    update the saved password, as change-password does). Production e-mail goes through the existing
+    **SMTP2GO** account (separate SMTP user `supabase-auth`, click/open tracking off); the built-in
+    sender only reaches team addresses at 2/h. **Before release:** hosted Auth settings
+    (`supabase/README.md` → *Canlı Auth ayarları*) and a site deploy (AASA + fallback page + privacy
+    policy line). Verified locally against Mailpit (link, code, reuse → `otp_expired`,
+    `same_password`, sign-in with the new password) and on the simulator (code path, kill-and-reopen
+    stays on the reset screen, link path via `simctl openurl`, reused link → "Bağlantı Geçersiz").
+    The simulator run caught a bug: a second link opened while the reset screen was mounted was
+    never verified; verification is now keyed by token.
 - **[🚀 High] Onboarding & verification flow.** Re-enable email confirmation and handle the
   unconfirmed-session UX; a verification waiting screen, then a profile customization wizard
   (display name, currency, theme) every new sign-up passes through. Architecturally decoupled from
@@ -206,6 +221,19 @@ Card Stack UI (which retunes the sheets these screens embed).
   manual entry, sum validation, submit, styles) that have already diverged (add has OCR/receipt,
   edit has delete + signed-URL loading). *Fix:* a shared `ExpenseForm` + `useExpenseForm` hook,
   both screens thin wrappers. `needs: nothing · blocks: Localization, Card Stack UI`
+- **[🧹 Medium] One voice for user feedback (Alert vs Toast).** *(moved from #12 on 2026-11-30, on
+  the developer's request: most Alerts live in the add/edit screens, so fix them once inside the
+  extracted `ExpenseForm`.)* Today 11 `Toast.show` calls split 5 bottom / 6 top, and 22
+  `Alert.alert` calls mix validation, async errors, permission notices and confirmations. *Rule:*
+  inline errors for field validation; one `notify.success/error/info` helper over `AppToast` for
+  async results, **always at the top** (developer's pick: clear of the floating bottom bar and the
+  keyboard, so the `Keyboard.dismiss()` workarounds go); `Alert` only for destructive confirmation
+  (sign out, delete expense/payment, settlement confirm) and permission prompts. Map errors through
+  the same place the service-layer item below unifies error shapes. Also: saving an expense gives
+  no success feedback today, and the account-deletion success Alert is never seen
+  (`delete-account.tsx` signs out first, and the auth layout redirects away; carry a one-time
+  message into login instead, as the password-reset flow does with its toast). `needs: ExpenseForm
+  extraction · blocks: nothing`
 - **[🧹 Medium] Finish the Tamagui removal.** `hooks/use-theme.ts` still resolves themes through
   Tamagui's `useTheme` + `getVariableValue`, and `app/_layout.tsx` still wraps in
   `TamaguiProvider`. Five Tamagui packages + the `@tamagui/portal` `overrides` are load-bearing for
@@ -373,9 +401,6 @@ either. Sheet appearance follows sheet behaviour.
   the dictionary. Also: "Eşitsiniz" is odd for a zero balance, "TEHLİKELİ ALAN" is a calque, and
   "Harcama Dökümüm" vs "Harcama Detayı" use two words for one idea. `needs: Localization · blocks:
   nothing`
-- **[🧹 Low] One voice for user feedback (Alert vs Toast).** Rule: inline errors for field
-  validation, Toast for async results (success + failure), Alert only for destructive confirmation.
-  Note: saving an expense gives no success feedback today. `needs: nothing · blocks: nothing`
 - **[🎨 Medium] Card-stack UI for payer/split selection.** Fine-tune swipe/gesture animations on the
   custom bottom sheets for smooth card-stack sliding. `needs: ExpenseForm extraction (#8) · blocks:
   Liquid Glass`
@@ -409,10 +434,6 @@ Touch nothing else and nobody waits on them — pick up between Sprints, ordered
 - **[🐛 Low] Dead-end "Grup bulunamadı" screens.** The not-found blocks in `add-expense.tsx` and
   `settlement.tsx` have no back button (strands the user); `groups/[groupId]/index.tsx` already does
   it right with a Geri button — copy it. `independent`
-- **[🐛 Low] Account-deletion success message is never seen.** `delete-account.tsx` calls
-  `signOutApp()` *then* `Alert.alert(...)`, but the auth layout redirects to login the moment the
-  session clears. Show the confirmation before signing out, or carry a one-time banner into login.
-  `independent`
 - **[🐛 Low] Delete-expense trash icon stays tappable in-flight.** The trash icon in
   `expenses/[expenseId]/edit.tsx` has no in-flight state, so it can be tapped repeatedly during a
   soft delete. (The settlement half was fixed in Sprint #4.) `independent`
