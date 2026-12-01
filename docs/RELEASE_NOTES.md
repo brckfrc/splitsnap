@@ -20,17 +20,7 @@ How it is kept:
 
 ## Unreleased
 
-Covers changes since 1.2.1 (Build 17, tag `v1.2.1-build.17`).
-
-```text
-Yenilikler:
-• Şifrenizi unuttuysanız artık giriş ekranındaki "Şifremi Unuttum" ile e-postanıza gelen bağlantı ya da kodla yeni bir şifre belirleyebilirsiniz.
-```
-
-```text
-Features:
-• Forgot your password? Tap "Şifremi Unuttum" on the sign-in screen to set a new one with the link or code sent to your email.
-```
+Nothing yet. Covers changes since 1.3.0 (Build 18, tag `v1.3.0-build.18`).
 
 ---
 
@@ -39,6 +29,34 @@ Features:
 1.2.1 onwards: archived from this file with both languages, as pasted into App Store Connect.
 1.2.0 and earlier: archived from the developer's notes on 2026-11-22, English only (App Store
 Connect has the Turkish under each version). 1.0.0's notes were not kept.
+
+### 1.3.0 (Build 18)
+
+Saved in App Store Connect on 2026-12-01. Covers everything since 1.2.1 (Build 17): checked against `git log v1.2.1-build.17..v1.3.0-build.18`; the user-facing change is password reset; the Expo 58.1 update is the foundations line, as in 1.2.1.
+
+**TR**
+
+```text
+Yenilikler:
+• Şifremi Unuttum: Şifrenizi unuttuysanız giriş ekranından e-postayla yeni bir şifre belirleyebilirsiniz.
+• E-postadaki bağlantı uygulamayı doğrudan açar; e-postayı başka bir cihazda okuyorsanız içindeki kodu girmeniz yeterli.
+• Yeni şifre kaydedildiğinde hesabınız diğer cihazlarda da güvenle kapatılır.
+
+İyileştirmeler:
+• Uygulamanın altyapısı güncellendi; daha kararlı bir deneyim.
+```
+
+**EN**
+
+```text
+Features:
+• Forgot your password: set a new password by email right from the sign-in screen.
+• The link in the email opens the app directly; reading it on another device? Just enter the code it contains.
+• Saving a new password also signs your account out on your other devices.
+
+Improvements:
+• Updated the app's foundations for a more stable experience.
+```
 
 ### 1.2.1 (Build 17)
 
