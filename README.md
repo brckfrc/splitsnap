@@ -25,7 +25,7 @@
 ## Project Tracking
 
 - **Primary Document:** [`ROADMAP.md`](ROADMAP.md) — post-release backlog, active tasks, and recent updates.
-- **Archived School Project:** [School Archive](docs/archive/school/) & [Screenshots](docs/archive/roadmap-screenshots/) (Final report, logs, videos).
+- **Archived School Project:** [splitsnap-archive](https://github.com/brckfrc/splitsnap-archive) (final report, weekly logs and screenshots of the 10-week course project, plus the original Figma prototype).
 
 
 ## Key Features

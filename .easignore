@@ -30,8 +30,7 @@ app-example
 /android
 /logs
 
-# --- build-irrelevant content (docs, design, marketing) ---
+# --- build-irrelevant content (docs, marketing) ---
 docs/
-design/
 website/
 *.md

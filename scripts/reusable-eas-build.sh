@@ -25,7 +25,6 @@ eas_cmd="${EAS:-eas}"
 # every run, so a server change is tested without a new app build.
 APP_UNCHANGED_EXCLUDES=(
   ':(exclude)docs'
-  ':(exclude)design'
   ':(exclude)website'
   ':(exclude)supabase'
   ':(exclude)scripts'

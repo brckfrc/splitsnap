@@ -42,8 +42,8 @@ self-maintaining:
 
 **When a Sprint completes:** write its `docs/changelog/sprint_NN_*.md`, replace the Sprint
 block here with a one-line entry under *Recent Updates & Changelog*, and update
-[`docs/AGENTS.md`](docs/AGENTS.md) if the structure itself changed. Never edit
-`docs/archive/school/*` (frozen). Then run the *outward-facing check* in `docs/AGENTS.md` (privacy policy,
+[`docs/AGENTS.md`](docs/AGENTS.md) if the structure itself changed. The school
+project's files live in the read-only [splitsnap-archive](https://github.com/brckfrc/splitsnap-archive) repo. Then run the *outward-facing check* in `docs/AGENTS.md` (privacy policy,
 App Store text, release notes, website, README) so nothing users or readers see goes stale.
 
 ---
@@ -574,6 +574,7 @@ Completed Sprints are archived under [`docs/changelog/`](docs/changelog/):
 ## Archived Pre-Release History
 
 For the pre-release roadmap and progress leading to `v1.0.0`:
-- [docs/archive/school/ROADMAP.md](docs/archive/school/ROADMAP.md) — initial pre-release roadmap.
-- [docs/archive/school/PROGRESS.md](docs/archive/school/PROGRESS.md) — pre-release development logs.
-- [docs/archive/school/SplitSnap Tanıtım Raporu.md](docs/archive/school/SplitSnap%20Tan%C4%B1t%C4%B1m%20Raporu.md) — original university report.
+Moved to the archived [splitsnap-archive](https://github.com/brckfrc/splitsnap-archive) repo on 2026-12-01:
+- [school/ROADMAP.md](https://github.com/brckfrc/splitsnap-archive/blob/main/school/ROADMAP.md) — initial pre-release roadmap.
+- [school/PROGRESS.md](https://github.com/brckfrc/splitsnap-archive/blob/main/school/PROGRESS.md) — pre-release development logs.
+- [school/SplitSnap Tanıtım Raporu.md](https://github.com/brckfrc/splitsnap-archive/blob/main/school/SplitSnap%20Tan%C4%B1t%C4%B1m%20Raporu.md) — original university report.

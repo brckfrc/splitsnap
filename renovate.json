@@ -53,16 +53,6 @@
       "automerge": false
     },
     {
-      "description": "design/figma_template uygulamaya girmeyen Vite prototipi: uygulama PR'ina karismasin diye ayri grupta, ayda bir.",
-      "matchFileNames": [
-        "design/figma_template/package.json"
-      ],
-      "groupName": "design prototype",
-      "schedule": [
-        "on the first day of the month"
-      ]
-    },
-    {
       "description": "Expo SDK icindeki minor/patch yukseltmeleri tek PR'da: expo minor bir surum cikardiginda (58.0 -> 58.1) expo-* ve jest-expo da birlikte yukselmeli, yoksa 'expo install --check' ayri PR'larin hepsini kirar (#45, #46, #47). Elle bakilir; SDK major yukseltmesi yine 'npx expo install expo@^<sdk>' ile yapilir.",
       "matchPackageNames": [
         "expo",

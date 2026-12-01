@@ -73,7 +73,7 @@ These are standing agreements from real sessions — follow them even when a pro
 ## Validation Before Finishing
 
 - **`npm run check`** — preferred: runs `typecheck` + `lint` in one step (same as `npm run typecheck` then `npm run lint`)
-- `npm run typecheck` — `tsc --noEmit`; root `tsconfig.json` **excludes** `design/` (Vite prototype is reference-only)
+- `npm run typecheck` — `tsc --noEmit`
 - `npm run lint` / `npm run lint:fix` — ESLint via Expo (`lint:fix` applies safe auto-fixes)
 - **`npm test`** — Jest unit tests (`src/**/*.test.ts`, `jest-expo` preset); import `describe`/`it`/`expect` from `@jest/globals`. Money logic changes need a test that fails before the fix and passes after.
 - **`npm run test:db`** — SQL suites against the local stack (`supabase start` first); required when `supabase/` changed.
@@ -106,16 +106,14 @@ These are standing agreements from real sessions — follow them even when a pro
 ## Important Locations
 
 - `ROADMAP.md` — Post-release backlog and active development (English). The primary document for tracking work. Organised as **dependency-ordered Sprints** (`#5, #6 …`), **not** by category: an item's 🔐/🚀/🎨/🐛/🧹 emoji and its `[High]/[Medium]/[Low]` prefix are **tags, not its location**. New items are routed by the *How This Document Works* section at the top of the file (blocker → current Sprint; has a dependency → the Sprint it links to; independent → the Continuous Lane or Backlog), and each item ends with a `needs: … · blocks: …` metadata line. When a Sprint ships, move its log to `docs/changelog/sprint_NN_*.md` and leave a one-line summary under `## Recent Updates & Changelog`. **CRITICAL: Agents must unconditionally keep this document and session walkthroughs up-to-date after completing tasks.**
-- `design/figma_template/` — Figma-aligned **reference UI** (Vite/React prototype; not the production app). Use for layout/tokens when implementing `src/app/`. Screenshots: `design/figma_screenshots/`.
-- `docs/archive/school/SplitSnap Tanıtım Raporu.md` — original university report
+- **Archive repo (read-only):** [https://github.com/brckfrc/splitsnap-archive](https://github.com/brckfrc/splitsnap-archive) — moved out of this repo on 2026-12-01: the original Figma-generated Vite/React reference UI and its screenshots (`figma_template/`, `figma_screenshots/`, with their history), and the school project (`school/`: introduction and final reports, course-era ROADMAP and PROGRESS; `roadmap-screenshots/`). The production design system lives in `src/theme/tokens.ts`.
 - `docs/DATABASE.md` — PostgreSQL / Supabase ER diyagramı, tablolar, RLS stratejisi ve backend planı (tek kaynak)
-- `docs/archive/school/ROADMAP.md` & `docs/archive/school/PROGRESS.md` — Archived school project checklist and weekly logs. Kept purely for historical reference and must not be modified.
 - `docs/OPTIMIZATION-PROMPT.md` — optimization audit prompt
 - `docs/SECURITY-PROMPT.md` — security audit prompt
 
 ## Archive Rules
 
-- The school documentation under `docs/archive/school/` is archived and **must not be updated or modified** by agents. These files are frozen for course submission reference.
+- The school project and the Figma prototype live in the archived [splitsnap-archive](https://github.com/brckfrc/splitsnap-archive) repo, which is read-only on GitHub. Nothing in it is updated; link to it instead of copying files back.
 
 ## Change Safety Rules
 
@@ -199,7 +197,7 @@ These are standing agreements from real sessions — follow them even when a pro
 
 - **Routes / screens:** [`src/app/`](../src/app/) — Expo Router (file-based routing)
 - **UI components:** [`src/components/`](../src/components/)
-- **Design reference:** [`design/figma_template/`](../design/figma_template/)
+- **Design reference and school project (archived):** [splitsnap-archive](https://github.com/brckfrc/splitsnap-archive)
 - **Supabase client:** [`src/lib/supabase.ts`](../src/lib/supabase.ts)
 - **Supabase SQL:** [`supabase/migrations/`](../supabase/migrations/)
 - **Docs:** [`docs/`](./)
