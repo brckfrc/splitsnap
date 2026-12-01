@@ -50,7 +50,7 @@ App Store text, release notes, website, README) so nothing users or readers see 
 
 ## Active Status
 
-- **Version:** `v1.2.1` (Build 16 on Expo SDK 58) — ready for EAS production build & App Store submission (`v1.2.0` / Build 13 was already approved on App Store Connect, closing the `1.2.0` train per `ITMS-90186`/`ITMS-90062`; Build 14 (`1.2.0`) was rejected at upload because `1.2.0` was a closed train; Build 15 (`1.2.1`, SDK 57) and Build 16 (`1.2.1`, SDK 58) both sit on the `1.2.1` version, and Build 16 is the first build checked on the iOS 27.2 phone for the `UIScene` fix).
+- **Version:** `v1.3.0` (Build 18, tag `v1.3.0-build.18`, Expo SDK 58.1) — passed the Release workflow and the phone check on 2026-12-01 (password reset with a real e-mail: the universal link opened the app from Mail), submitted for review. `1.2.1` (Build 17) is the version live before it.
 - **Migrations:** 13 of 13 applied on production (`20261103120000_codify_service_role_grants.sql` pushed on 2026-11-03 after a dry-run; verified no-op on existing production objects).
 - **Framework:** Expo SDK 58 (React Native 0.88.1) + React 19.3 + TypeScript. **iOS only.**
 - **Backend:** Supabase (Auth, DB, Edge Functions, Storage) — **local-first development** since 2026-11-03 (`supabase start` + `.env.development.local` + `supabase/seed.sql` for simulator runs and SQL tests; production credentials live in EAS environment variables). Details in `docs/DEVELOPMENT_WORKFLOW.md` §1–§3.
@@ -195,6 +195,30 @@ unified auth screen, so do them together and leave the visual consolidation for 
   it. Add a small line under the register CTA ("Kaydolarak Gizlilik Politikası'nı kabul etmiş
   olursunuz"). No consent checkbox needed (free app, no subscription). Free fold-in since the
   register screen is being rewritten here. `needs: register-screen rewrite · blocks: nothing`
+- **[🐛 High] Sign-out can leave a half-signed-in app.** Seen on the 1.3.0 phone check (2026-12-01):
+  the first "Çıkış Yap" left the app on Ayarlar; the group list still showed but expenses were
+  empty, creating a group brought them back, a second tap signed out. `signOutApp`
+  (`src/contexts/auth-context.tsx`) clears the expense data first, then *awaits*
+  `supabase.auth.signOut()` and only then sets the user to null. If that call hangs (likely the
+  auth lock held by a token refresh after returning from the background, unconfirmed), the user
+  stays signed in with the local data wiped. *Fix:* end the session locally whatever the network
+  does (time out the global sign-out, fall back to `scope: 'local'`, set the user to null in a
+  `finally`), and clear the groups store along with the expenses. Code predates 1.3.0. Ships in the
+  next patch. `needs: nothing · blocks: nothing`
+- **[🎨 Low] Password-manager autofill lags and the form jumps.** Developer report (2026-12-01):
+  Bitwarden fills e-mail/password with a delay and the form slides while it does, on the login and
+  register screens. Suspects: `KeyboardAvoidingView` re-layout when the autofill bar appears, or
+  the `Input` component's animation. Check inside the unified auth screen rewrite rather than
+  patching the old screens. `needs: nothing · blocks: nothing (fold into Unified auth screen)`
+- **[🧹 Low] Recovery e-mail: voice, code length, spam.** The Dashboard template speaks informal
+  ("Şifreni sıfırla") while the app says "siz"; change it in `supabase/templates/recovery.html` and
+  paste it into the Dashboard (no build needed). Production sent an **8-digit** code (Dashboard → Email OTP
+  Length; local is 6, nobody had checked the hosted value); set back to 6 on 2026-12-01 so local
+  and production match.
+  Outlook/Hotmail filed the first real mail as junk with SPF, DKIM and DMARC all passing
+  (`SCL:5`), so it is sender reputation and content, not configuration; the mail is HTML-only
+  (Supabase sends no text part). Watch it; options if it persists: a text-only-friendly template,
+  SMTP2GO's dedicated IP (paid). `needs: nothing · blocks: nothing`
 - **[🎨 Medium] Unified auth screen & modernization.** *(do last in this sprint)* Replace the two
   login/register screens with one segmented screen housing Google/Apple + email OTP, redesigned
   (logo/wordmark, typography, card/gradient), keeping shared validation, strength meter and
