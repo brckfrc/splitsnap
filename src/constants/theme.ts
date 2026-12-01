@@ -1,6 +1,6 @@
 /**
- * App theme: design tokens from the Figma prototype's src/styles/theme.css
- * (archived: https://github.com/brckfrc/splitsnap-figma-prototype) + layout constants.
+ * App theme: design tokens from the Figma prototype's figma_template/src/styles/theme.css
+ * (archived: https://github.com/brckfrc/splitsnap-archive) + layout constants.
  */
 
 import { Platform } from 'react-native';

@@ -161,7 +161,7 @@ docs/store-assets/<sürüm>/
   mockup/   → README'de kullanılan, cihaz giydirmeli hâlleri
 ```
 
-`docs/archive/roadmap-screenshots/` bunlarla karıştırılmamalı; orası okul projesinin haftalık geliştirme günlüğü ve `docs/archive/school/ROADMAP.md` tarafından kullanılıyor.
+Okul projesinin haftalık geliştirme günlüğündeki ekran görüntüleri bunlarla karıştırılmamalı; onlar arşiv reposunda ([splitsnap-archive](https://github.com/brckfrc/splitsnap-archive) → `roadmap-screenshots/`).
 
 ### Boyut
 
