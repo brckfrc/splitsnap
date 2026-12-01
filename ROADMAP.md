@@ -218,8 +218,7 @@ unified auth screen, so do them together and leave the visual consolidation for 
   patching the old screens. `needs: nothing · blocks: nothing (fold into Unified auth screen)`
 - **[🧹 Low] Recovery e-mail: voice, code length, spam.** The Dashboard template speaks informal
   ("Şifreni sıfırla") while the app says "siz"; change it in `supabase/templates/recovery.html` and
-  paste it into the Dashboard (no build needed). **[Done in the repo · 2026-12-01]**, Dashboard paste
-  pending. Production sent an **8-digit** code (Dashboard → Email OTP
+  paste it into the Dashboard (no build needed). **[Done · 2026-12-01]** (repo and Dashboard). Production sent an **8-digit** code (Dashboard → Email OTP
   Length; local is 6, nobody had checked the hosted value); set back to 6 on 2026-12-01 so local
   and production match.
   Outlook/Hotmail filed the first real mail as junk with SPF, DKIM and DMARC all passing
@@ -472,6 +471,14 @@ either. Sheet appearance follows sheet behaviour.
 
 Touch nothing else and nobody waits on them — pick up between Sprints, ordered by priority tag.
 
+- **[🧹 Low] Deploy the website from `main` automatically.** The site is a Workers static-assets
+  project (`white-frog-f7b6`) uploaded by hand (`docs/APP-STORE.md` → Website), so a merged
+  `website/` change is not live until someone deploys it. The 2026-11-30 deploy found the live
+  privacy policy at its 29 May version, because the dashboard upload had been hanging on the
+  `_redirects` rule since then. Connect the Worker to the GitHub repo (Workers Builds, root
+  `website/`, production branch `main`), or add a `wrangler deploy` step to CI on `website/**`
+  changes with an API token secret. While there, turn off the `workers.dev` route and preview URLs
+  that the CLI deploy enabled. No rush (developer, 2026-12-01). `independent`
 - **[🐛 Low] Dead-end "Grup bulunamadı" screens.** The not-found blocks in `add-expense.tsx` and
   `settlement.tsx` have no back button (strands the user); `groups/[groupId]/index.tsx` already does
   it right with a Geri button — copy it. `independent`
