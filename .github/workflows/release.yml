@@ -126,9 +126,15 @@ jobs:
       - name: Boot a simulator and install the e2e build
         run: |
           xcrun simctl list runtimes
-          # An iPhone on the newest installed iOS runtime.
-          runtime="$(xcrun simctl list runtimes available -j | jq -r '[.runtimes[] | select(.platform == "iOS")] | sort_by(.version | split(".") | map(tonumber)) | last | .identifier')"
-          udid="$(xcrun simctl list devices available -j | jq -r --arg r "$runtime" '[.devices[$r][] | select(.name | test("^iPhone"))] | last | .udid')"
+          # An iPhone on the newest installed iOS runtime. Skip device-specific
+          # runtimes (e.g. `iOS-27-2-iPhone19-4`, 2026-11-30): they share the
+          # general runtime's version, list order between the two varies per run,
+          # and the one device they carry is a short-screen iPhone, so the smoke
+          # flow's assertions below the fold failed. Prefer the Pro Max, the
+          # geometry the flow and the store screenshots are written against.
+          runtime="$(xcrun simctl list runtimes available -j | jq -r '[.runtimes[] | select(.platform == "iOS" and (.identifier | test("SimRuntime\\.iOS-[0-9-]+$")))] | sort_by(.version | split(".") | map(tonumber)) | last | .identifier')"
+          udid="$(xcrun simctl list devices available -j | jq -r --arg r "$runtime" '[.devices[$r][] | select(.name | test("^iPhone"))] | (map(select(.name | test("Pro Max$"))) | last) // last | .udid')"
+          xcrun simctl list devices available | grep "$udid"
           echo "Using $udid on $runtime"
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid"
