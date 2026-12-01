@@ -12,6 +12,7 @@ import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useTheme } from '@/hooks/use-theme';
 import { supabase } from '@/lib/supabase';
+import { signOutOtherDevices } from '@/services/auth';
 import { validateLoginPassword, validateNewPassword } from '@/utils/validation';
 
 export default function ChangePasswordScreen() {
@@ -96,7 +97,9 @@ export default function ChangePasswordScreen() {
       // with the NEW password. Logging in is the flow where iOS/password managers
       // reliably offer to UPDATE the saved credential (change-password screens
       // don't trigger that heuristic). The (app) layout guard redirects to
-      // /login automatically once the user becomes null.
+      // /login automatically once the user becomes null. Other devices are
+      // signed out too: whoever knew the old password loses access.
+      await signOutOtherDevices();
       await signOutApp();
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Bir hata oluştu.';
