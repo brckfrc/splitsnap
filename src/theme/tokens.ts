@@ -1,5 +1,6 @@
 /**
- * Design tokens ported from design/src/styles/theme.css (light + dark).
+ * Design tokens ported from the Figma prototype's src/styles/theme.css (light + dark);
+ * archived at https://github.com/brckfrc/splitsnap-figma-prototype.
  * oklch values approximated to hex for React Native.
  */
 
