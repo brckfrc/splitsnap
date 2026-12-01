@@ -1,6 +1,7 @@
 import type { AuthError, Session, User as SupabaseUser } from '@supabase/supabase-js';
 
 import { supabase } from '@/lib/supabase';
+import { settleWithin } from '@/utils/async';
 
 export type AppAuthUser = {
   id: string;
@@ -86,17 +87,41 @@ export async function verifyRecoveryCode(
   return { user: mapUser(data.user), error };
 }
 
+/** How long sign-out waits for the server before giving up on it. */
+export const SIGN_OUT_TIMEOUT_MS = 5000;
+
 /**
- * Saves the new password for the recovery session. The reset screen then signs
- * out globally, which also ends the account's sessions on other devices.
+ * Saves the new password for the recovery session, then ends the account's
+ * sessions on other devices (best effort: the password is already changed, so
+ * a failure or a slow network here must not fail the reset). The reset screen
+ * signs this device out afterwards.
  */
 export async function setNewPassword(password: string): Promise<{ error: AuthError | null }> {
   const { error } = await supabase.auth.updateUser({ password });
-  return { error };
+  if (error) return { error };
+  await signOutOtherDevices();
+  return { error: null };
 }
 
+/**
+ * Revokes the account's sessions on every other device, after a password
+ * change or reset. Best effort and bounded: the caller's own step (the new
+ * password) has already succeeded, so this must neither fail nor hang it.
+ */
+export async function signOutOtherDevices(): Promise<void> {
+  await settleWithin(supabase.auth.signOut({ scope: 'others' }), SIGN_OUT_TIMEOUT_MS).catch(() => {});
+}
+
+/**
+ * Signs this device out. `local` scope removes the stored session *before* it
+ * asks the server to revoke the refresh token, so signing out never depends on
+ * the network. The default `global` scope keeps the session when that request
+ * fails (offline, timeout), which left the app half signed in: the auth context
+ * had cleared the user and the data, then the next token refresh brought the
+ * user back (seen on the 1.3.0 phone check, 2026-12-01).
+ */
 export async function signOut(): Promise<{ error: AuthError | null }> {
-  const { error } = await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut({ scope: 'local' });
   return { error };
 }
 

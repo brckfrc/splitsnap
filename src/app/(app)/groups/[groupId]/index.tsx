@@ -13,6 +13,7 @@ import { useGroupAggregates } from '@/hooks/use-group-aggregates';
 import { useTheme } from '@/hooks/use-theme';
 import { href } from '@/lib/href';
 import { splitData } from '@/services/split-data';
+import { expenseSortStore } from '@/stores/expense-sort-store';
 import { sortExpenses, type ExpenseSortKey } from '@/utils/expense';
 import { formatCurrencyTry, formatShortDate } from '@/utils/format';
 import { userNetBalance } from '@/utils/settlement';
@@ -54,9 +55,16 @@ export default function GroupDetailScreen() {
 
   const { group, members, expenses, settlements } = useGroupAggregates(gid);
 
-  // Default to the date the money was spent — this list reads as a ledger.
-  // Sorting by entry date is opt-in, for finding what was just typed in.
-  const [sortKey, setSortKey] = useState<ExpenseSortKey>('spent');
+  // Newest added first by default, so what was just typed in is on top; the
+  // receipt-date ledger order is one tap away. The choice is kept per device.
+  const [sortKey, setSortKey] = useState<ExpenseSortKey>(() => expenseSortStore.get());
+  const toggleSortKey = useCallback(() => {
+    setSortKey((k) => {
+      const next: ExpenseSortKey = k === 'spent' ? 'entered' : 'spent';
+      expenseSortStore.set(next);
+      return next;
+    });
+  }, []);
   const sortedExpenses = useMemo(() => sortExpenses(expenses, sortKey), [expenses, sortKey]);
 
   const getPayerDisplay = useCallback((expenseId: string) => {
@@ -320,7 +328,7 @@ export default function GroupDetailScreen() {
           <Text style={[styles.sectionTitle, { color: t.foreground }]}>Harcamalar</Text>
           {expenses.length > 1 ? (
             <Pressable
-              onPress={() => setSortKey((k) => (k === 'spent' ? 'entered' : 'spent'))}
+              onPress={toggleSortKey}
               hitSlop={8}
               style={styles.sortBtn}
               accessibilityRole="button"

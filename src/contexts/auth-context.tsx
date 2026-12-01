@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-import { getSession, mapUser, signOut as authSignOut, subscribeAuth } from '@/services/auth';
+import { getSession, mapUser, SIGN_OUT_TIMEOUT_MS, signOut as authSignOut, subscribeAuth } from '@/services/auth';
+import { settleWithin } from '@/utils/async';
 import type { AppAuthUser } from '@/services/auth';
 import { stopExpensesBackgroundSync } from '@/services/expenses-sync';
 import { stopGroupsBackgroundSync, syncGroupsForSessionUser } from '@/services/groups-sync';
@@ -77,10 +78,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOutApp = useCallback(async () => {
     void stopGroupsBackgroundSync();
     stopExpensesBackgroundSync();
-    clearSplitSessionData();
-    pendingRecoveryStore.clear();
-    await authSignOut();
-    setUser(null);
+    try {
+      // The local sign-out removes the session before its network request, so
+      // waiting is only for the server-side revoke; never wait on it for long.
+      await settleWithin(authSignOut(), SIGN_OUT_TIMEOUT_MS);
+    } catch {
+      // Signing out of this device must not fail on a network error.
+    } finally {
+      // Clear the data and the user together, after the session is gone, so the
+      // app never shows a signed-in shell with its data wiped.
+      clearSplitSessionData();
+      pendingRecoveryStore.clear();
+      setUser(null);
+    }
   }, []);
 
   const value = useMemo(

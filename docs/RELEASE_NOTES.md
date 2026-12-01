@@ -20,7 +20,23 @@ How it is kept:
 
 ## Unreleased
 
-Nothing yet. Covers changes since 1.3.0 (Build 18, tag `v1.3.0-build.18`).
+Covers changes since 1.3.0 (Build 18, tag `v1.3.0-build.18`).
+
+```text
+İyileştirmeler:
+• Grup harcamaları artık varsayılan olarak en son eklenene göre sıralanıyor; sonradan girilen eski bir fiş listenin başında görünüyor. Harcama tarihine göre sıralama tek dokunuşla seçilebiliyor ve seçiminiz hatırlanıyor.
+
+Hata Düzeltmeleri:
+• Bağlantı zayıfken çıkış yapıldığında uygulamanın yarı açık bir oturumda kalması giderildi; çıkış artık her durumda tamamlanıyor.
+```
+
+```text
+Improvements:
+• Group expenses are now sorted by most recently added by default, so an older receipt you just entered shows up at the top. Sorting by expense date is one tap away, and your choice is remembered.
+
+Bug Fixes:
+• Fixed signing out on a weak connection leaving the app in a half signed-in state; signing out now always completes.
+```
 
 ---
 

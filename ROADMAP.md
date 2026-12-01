@@ -205,6 +205,12 @@ unified auth screen, so do them together and leave the visual consolidation for 
   does (time out the global sign-out, fall back to `scope: 'local'`, set the user to null in a
   `finally`), and clear the groups store along with the expenses. Code predates 1.3.0. Ships in the
   next patch. `needs: nothing · blocks: nothing`
+  - **[Code done · 2026-12-01, for 1.3.1]** Root cause: `signOut()` used the default `global`
+    scope, which *keeps* the session when the revoke request fails (offline, timeout); the context
+    had already wiped the data and the user, and the next token refresh brought the user back.
+    Now `scope: 'local'` (session removed before the request), bounded by 5 s, and data + user are
+    cleared together in a `finally`. Password change and reset revoke other devices explicitly
+    (`signOutOtherDevices`), which the global sign-out used to do implicitly.
 - **[🎨 Low] Password-manager autofill lags and the form jumps.** Developer report (2026-12-01):
   Bitwarden fills e-mail/password with a delay and the form slides while it does, on the login and
   register screens. Suspects: `KeyboardAvoidingView` re-layout when the autofill bar appears, or
@@ -212,7 +218,8 @@ unified auth screen, so do them together and leave the visual consolidation for 
   patching the old screens. `needs: nothing · blocks: nothing (fold into Unified auth screen)`
 - **[🧹 Low] Recovery e-mail: voice, code length, spam.** The Dashboard template speaks informal
   ("Şifreni sıfırla") while the app says "siz"; change it in `supabase/templates/recovery.html` and
-  paste it into the Dashboard (no build needed). Production sent an **8-digit** code (Dashboard → Email OTP
+  paste it into the Dashboard (no build needed). **[Done in the repo · 2026-12-01]**, Dashboard paste
+  pending. Production sent an **8-digit** code (Dashboard → Email OTP
   Length; local is 6, nobody had checked the hosted value); set back to 6 on 2026-12-01 so local
   and production match.
   Outlook/Hotmail filed the first real mail as junk with SPF, DKIM and DMARC all passing
@@ -231,6 +238,9 @@ unified auth screen, so do them together and leave the visual consolidation for 
   today for last week lands mid-list and looks missing. Default to `created_at` desc, with a toggle
   to sort by expense date; remember the choice per device. One `RELEASE_NOTES.md` line.
   `needs: nothing · blocks: nothing`
+  - **[Code done · 2026-12-01, for 1.3.1]** The toggle already existed in the list header (since
+    July) but defaulted to the expense date and reset on every visit. Now defaults to *Eklenme
+    tarihi* and remembers the choice per device (`src/stores/expense-sort-store.ts`).
 - **[🚀 Medium] Profile avatars.** *(optional tail — may slip to Backlog)* `profiles.avatar_url`
   exists and `mapProfileToUser` reads it, but nothing writes it and every surface renders initials.
   Needs an image picker, a Storage bucket with its own RLS, resize-on-upload, and a display
