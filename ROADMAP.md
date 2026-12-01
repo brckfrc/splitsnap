@@ -240,6 +240,15 @@ unified auth screen, so do them together and leave the visual consolidation for 
   - **[Code done · 2026-12-01, for 1.3.1]** The toggle already existed in the list header (since
     July) but defaulted to the expense date and reset on every visit. Now defaults to *Eklenme
     tarihi* and remembers the choice per device (`src/stores/expense-sort-store.ts`).
+- **[🐛 Medium] Empty-state flash on home while syncing (skeleton / shimmer).** *(pulled forward
+  from #9 for 1.3.2, developer, 2026-12-01)* **Not only fresh installs:** on 1.3.1 (TestFlight) an
+  account that has groups also opens on "Henüz grup yok" and the data appears a moment later, so
+  check why the MMKV cache is not covering a normal launch (sign-out clears it; is it also empty
+  after a cold start, or rendered before `storeHydrated`?) as well as gating the empty state. No loading state
+  exists; `groups/index.tsx` branches on `groups.length === 0` while Supabase sync is fire-and-forget,
+  so a cold MMKV cache renders "Henüz grup yok 🏖️" mid-fetch. *Fix:* add `_syncing` /
+  `initialSyncDone` to `split-data-store.ts`, gate the empty state, render an opacity-pulse skeleton
+  (reanimated is already a dep; no `expo-linear-gradient`). ~1–1.5h. `needs: nothing (adds the first part of the sync-state flag) · blocks: nothing`
 - **[🚀 Medium] Profile avatars.** *(optional tail — may slip to Backlog)* `profiles.avatar_url`
   exists and `mapProfileToUser` reads it, but nothing writes it and every surface renders initials.
   Needs an image picker, a Storage bucket with its own RLS, resize-on-upload, and a display
@@ -293,8 +302,8 @@ Card Stack UI (which retunes the sheets these screens embed).
 
 ### Sprint #9 · Trust the numbers & resilience — *one sync-state flag ties several of these* · ships
 
-`Empty-State Flash` and `Sync Failures Swallowed` need the same missing thing — a `syncing /
-succeeded / failed` flag on the store — so they are cheaper done together. The currency-format bug
+`Sync Failures Swallowed` needs a `syncing / succeeded / failed` flag on the store. The first
+part of that flag lands with the empty-state fix pulled into Sprint #7 (1.3.2); extend it here. The currency-format bug
 is the free entry point of multi-currency and can be pulled forward anytime.
 
 - **[🐛 High] Retrying a failed save can create a duplicate expense.** Every write in
@@ -302,12 +311,6 @@ is the free entry point of multi-currency and can be pulled forward anytime.
   fails on a flaky connection, the user retries and books a second identical expense. *Fix:*
   distinguish "write failed" from "write succeeded, refresh failed" and only allow retry on the
   former; or a client-generated idempotency key. `needs: nothing · blocks: nothing`
-- **[🐛 Medium] Empty-state flash on home while syncing (skeleton / shimmer).** No loading state
-  exists; `groups/index.tsx` branches on `groups.length === 0` while Supabase sync is fire-and-forget,
-  so a cold MMKV cache renders "Henüz grup yok 🏖️" mid-fetch. *Fix:* add `_syncing` /
-  `initialSyncDone` to `split-data-store.ts`, gate the empty state, render an opacity-pulse skeleton
-  (reanimated is already a dep; no `expo-linear-gradient`). ~1–1.5h. `needs: sync-state flag · blocks:
-  nothing`
 - **[🐛 Medium] Sync failures are swallowed everywhere.** Empty catches in `groups-sync.ts`,
   `expenses-sync.ts`, `auth-context.tsx`, and the pull-to-refresh handlers. A failed user refresh
   must say so (Toast); background failure should set a flag the home screen surfaces with a "last
@@ -343,6 +346,13 @@ The `activity_log` table, indexes and RLS already exist (`20260405140000_week3_c
 reads or writes it. Building it here unblocks the suggestion explainer and the deleted-account
 write-off audit trail, and completes the "leave a group" banner from #9.
 
+- **[🚀 Medium] Delete a group, leave a group.** *(developer request, 2026-12-01)* Neither exists:
+  `groups.deleted_at` (soft delete, fetches already filter it) and the `group.deleted` activity type
+  are in the schema, but there is no RPC or UI, and no "Gruptan Ayrıl" either. Rules to settle:
+  only the owner deletes; refuse while any balance is open (or require an explicit write-off);
+  soft delete keeps history readable for members per the former-member decision; log
+  `group.deleted` / `member.left` to the activity log. Needs a migration (RPC + grants) planned in
+  `docs/DATABASE.md` first. `needs: Group activity log (for the audit entry) · blocks: nothing`
 - **[🚀 Medium] Group activity log.** Chronological per-group feed (who added/edited/deleted an
   expense, joined/left, recorded/undid a settlement), reachable from the group header, on
   `groups/[groupId]/activity.tsx`. **Write via DB triggers, not app-side inserts** — `AFTER
@@ -460,6 +470,12 @@ either. Sheet appearance follows sheet behaviour.
   can host what the custom bar does today: the center "+" action and the swipe gesture. If they cannot,
   keep the custom bar and give it `expo-glass-effect`.
 
+- **[🎨 Low] Branded splash screen.** *(developer request, 2026-12-01)* `expo-splash-screen` is
+  configured with a background colour only (`app.json`). Try an animated splash first (logo
+  animation with reanimated, or Lottie, handed off from the native splash once fonts and the MMKV
+  store are ready); if it does not feel right, fall back to the static logo + brand colour with a
+  dark-mode variant. Native change, ships with a new build. Pairs with the empty-state skeleton so
+  the launch reads as one sequence. `needs: nothing · blocks: nothing`
 - **[🎨 Low] Biometric app lock (FaceID / TouchID).** Optional privacy shield via
   `expo-local-authentication` on open / before sensitive actions — not for login (session persists).
   `needs: nothing · blocks: nothing`
