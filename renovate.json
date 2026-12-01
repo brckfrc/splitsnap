@@ -34,7 +34,7 @@
       "dependencyDashboardApproval": true
     },
     {
-      "description": "Patch/pin/digest guncellemeleri ayri grupta ve CI yesilse kendiliginden merge olur (main zorunlu CI ister). Minor guncellemeler non-major grubunda elle bakilmaya devam eder. Release workflowundaki Maestro, App Storea gitmeden once ikinci emniyet.",
+      "description": "Patch/pin/digest guncellemeleri ayri grupta ve CI yesilse kendiliginden merge olur (main zorunlu CI ister). Minor guncellemeler non-major grubunda elle bakilmaya devam eder. Release workflowundaki Maestro, App Storea gitmeden once ikinci emniyet. Guvenlik patch'leri de bu kurala girer ve kendiliginden merge olur (gelistiricinin karari, 2026-12-01; ortak preset'teki 'guvenlik PR'larinda otomatik merge yok' notu bu repoda patch'ler icin gecerli degil). Otomatik merge release freeze'i bilmez.",
       "matchUpdateTypes": [
         "patch",
         "pin",
