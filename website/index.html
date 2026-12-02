@@ -20,12 +20,12 @@
       --surface: #ffffff;
       --fg: #111418;
       --muted: #5c6470;
-      --primary: #208AEF;
-      --primary-soft: rgba(32, 138, 239, .12);
+      --primary: #7705f6;
+      --primary-soft: rgba(119, 5, 246, .10);
       --green: #16a34a;
       --red: #dc2626;
       --border: #e3e6ea;
-      --glow: rgba(32, 138, 239, .28);
+      --glow: rgba(129, 6, 252, .22);
     }
     @media (prefers-color-scheme: dark) {
       :root {
@@ -33,12 +33,12 @@
         --surface: #14171d;
         --fg: #eef0f3;
         --muted: #9aa3af;
-        --primary: #4ba3f5;
-        --primary-soft: rgba(75, 163, 245, .14);
+        --primary: #a65cff;
+        --primary-soft: rgba(166, 92, 255, .14);
         --green: #22c55e;
         --red: #f87171;
         --border: #232830;
-        --glow: rgba(75, 163, 245, .32);
+        --glow: rgba(129, 6, 252, .34);
       }
     }
     * { box-sizing: border-box; }
@@ -70,19 +70,11 @@
       display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px; align-items: center;
       padding: 48px 0 72px;
     }
-    .eyebrow {
-      display: inline-block; padding: 6px 12px; border-radius: 999px;
-      background: var(--primary-soft); color: var(--primary);
-      font-size: 13px; font-weight: 600; margin-bottom: 18px;
-    }
     h1 {
       font-size: clamp(38px, 6vw, 60px); line-height: 1.04; letter-spacing: -1.5px;
       margin: 0 0 18px; font-weight: 800;
     }
-    h1 .accent {
-      background: linear-gradient(90deg, var(--primary), #7c5cff);
-      -webkit-background-clip: text; background-clip: text; color: transparent;
-    }
+    h1 .accent { color: var(--primary); }
     .lead { font-size: 19px; color: var(--muted); margin: 0 0 30px; max-width: 30em; }
     .cta { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
     .store-badge { display: inline-block; transition: transform .2s ease; }
@@ -140,7 +132,7 @@
     .ticks li { position: relative; padding-left: 28px; margin-bottom: 10px; font-size: 16px; }
     .ticks li::before {
       content: ""; position: absolute; left: 0; top: 4px; width: 18px; height: 18px; border-radius: 50%;
-      background: var(--primary-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23208AEF' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 11px no-repeat;
+      background: var(--primary-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238106fc' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 11px no-repeat;
     }
 
     /* Privacy */
@@ -215,7 +207,6 @@
   <main>
     <section class="wrap hero">
       <div>
-        <span class="eyebrow">iPhone için ücretsiz</span>
         <h1>Ortak harcamaları <span class="accent">fişle böl.</span></h1>
         <p class="lead">
           Fişin fotoğrafını çek, tutar ve tarih kendiliğinden dolsun.
