@@ -260,7 +260,7 @@ Uygulama şu veri tiplerini toplar, hepsi **App Functionality** amaçlı:
 | Financial Info (harcama tutarları) | Yes | No |
 | Photos or Videos (fiş görselleri) | Yes | No |
 
-**Tracking kullanılmıyor** — reklam SDK'sı yok, data broker yok. OpenAI'ya yalnızca OCR metni gönderilir (PII yok, görsel yok).
+**Tracking kullanılmıyor** — reklam SDK'sı yok, data broker yok. OpenAI'ya yalnızca OCR metni gönderilir (görsel yok, hesapla ilişkilendirilmez; OpenAI kötüye kullanım için 30 güne kadar saklayabilir).
 
 ### App Review Information
 - **Sign-in Required:** Yes
