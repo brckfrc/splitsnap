@@ -20,7 +20,21 @@ How it is kept:
 
 ## Unreleased
 
-Covers changes since 1.3.0 (Build 18, tag `v1.3.0-build.18`).
+Covers changes since 1.3.1 (Build 19, tag `v1.3.1-build.19`).
+
+---
+
+## Shipped
+
+1.2.1 onwards: archived from this file with both languages, as pasted into App Store Connect.
+1.2.0 and earlier: archived from the developer's notes on 2026-11-22, English only (App Store
+Connect has the Turkish under each version). 1.0.0's notes were not kept.
+
+### 1.3.1 (Build 19)
+
+Saved in App Store Connect and submitted for review on 2026-12-03. Covers everything since 1.3.0 (Build 18): checked against `git log v1.3.0-build.18..v1.3.1-build.19`; the user-facing changes are the expense sort and the sign-out fix.
+
+**TR**
 
 ```text
 İyileştirmeler:
@@ -30,6 +44,8 @@ Hata Düzeltmeleri:
 • Bağlantı zayıfken çıkış yapıldığında uygulamanın yarı açık bir oturumda kalması giderildi; çıkış artık her durumda tamamlanıyor.
 ```
 
+**EN**
+
 ```text
 Improvements:
 • Group expenses are now sorted by most recently added by default, so an older receipt you just entered shows up at the top. Sorting by expense date is one tap away, and your choice is remembered.
@@ -37,14 +53,6 @@ Improvements:
 Bug Fixes:
 • Fixed signing out on a weak connection leaving the app in a half signed-in state; signing out now always completes.
 ```
-
----
-
-## Shipped
-
-1.2.1 onwards: archived from this file with both languages, as pasted into App Store Connect.
-1.2.0 and earlier: archived from the developer's notes on 2026-11-22, English only (App Store
-Connect has the Turkish under each version). 1.0.0's notes were not kept.
 
 ### 1.3.0 (Build 18)
 
