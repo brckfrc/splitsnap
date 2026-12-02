@@ -325,6 +325,7 @@ Panelden sürükle-bırak yükleme bu adımda takılabiliyor; wrangler hatayı a
 | `/.well-known/apple-app-site-association` | AASA (universal link + webcredentials) |
 | `/invite/<KOD>` | Grup davet fallback sayfası |
 | `/reset-password` | Şifre sıfırlama fallback sayfası (uygulama yüklü değilse) |
+| `/robots.txt`, `/sitemap.xml` | Arama motorları; sitemap'te yalnızca `/` ve `/privacy` var. Davet ve şifre sıfırlama sayfaları `noindex`. Search Console: `borak.dev` Domain mülkü bu subdomain'i kapsıyor |
 
 `_headers`: AASA için `Content-Type: application/json`
 `_redirects`: `/invite/*` → `/invite/ 200` (URL korunur; hedef `/invite/index.html` olamaz, Workers bunu sonsuz döngü sayar)
