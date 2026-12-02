@@ -250,6 +250,16 @@ unified auth screen, so do them together and leave the visual consolidation for 
   so a cold MMKV cache renders "Henüz grup yok 🏖️" mid-fetch. *Fix:* add `_syncing` /
   `initialSyncDone` to `split-data-store.ts`, gate the empty state, render an opacity-pulse skeleton
   (reanimated is already a dep; no `expo-linear-gradient`). ~1–1.5h. `needs: nothing (adds the first part of the sync-state flag) · blocks: nothing`
+- **[🧹 Low] Outward-facing pass: privacy policy and website.** *(fold-in, developer, 2026-12-03)*
+  **[Done · 2026-12-03]** The privacy policy was checked against the current Apple Developer
+  Program License Agreement (data scope, security, third-party processing): the OpenAI retention
+  claim was corrected (up to 30 days for abuse monitoring), and group visibility, security,
+  cross-border processing and post-deletion receipt photos were added. The homepage is now a
+  product page in the logo purple. Both deployed; PR #62. `splitsnap@borak.dev` is a YunoHost alias
+  (sends and receives). Search Console: the `borak.dev` Domain property covers
+  `splitsnap.borak.dev`. Gravatar does not show in Gmail/Outlook/Apple Mail; Gmail needs a Google
+  account on that address, everything else BIMI with a paid certificate (not worth it).
+  `needs: nothing · blocks: nothing`
 - **[🚀 Medium] Profile avatars.** *(optional tail — may slip to Backlog)* `profiles.avatar_url`
   exists and `mapProfileToUser` reads it, but nothing writes it and every surface renders initials.
   Needs an image picker, a Storage bucket with its own RLS, resize-on-upload, and a display
