@@ -600,6 +600,15 @@ Large, no dependency yet. Pulled up when they become a dependency or you choose 
   suggest draft expenses. *Shared abstraction:* this and Itemized Splitting both produce "here is a
   suggested expense, confirm or edit it" — whichever is built first should introduce the shared
   draft-expense concept so they don't grow two flows. `independent (for now)`
+- **[🚀 Medium] Join and view a group without the app (QR / web link).** *(developer, 2026-12-03)*
+  Today every member needs the iOS app, so a group with one Android user cannot use SplitSnap at all.
+  Idea seen in another app of the same name (r/IMadeThis): a QR code or link opens a web view of the
+  group where a guest sees balances and can add an expense without installing anything. A lighter
+  first step than an Android build, which is far off (receipt OCR has no Android path yet: Apple
+  Vision is iOS-only). Open questions when pulled up: guest identity (anonymous Supabase sign-in or a
+  per-group guest token, and how a guest later claims an account), RLS for guests, what the web view
+  is (a static page on `splitsnap.borak.dev` calling Supabase, or Expo web), and abuse limits on the
+  link. `needs: nothing · blocks: nothing`
 - **Profile avatars** — listed as the optional tail of Sprint #7; drops here if it doesn't make that
   cut. `needs: Storage bucket + RLS`
 - **[🧹 Low] Overnight agent runs the gates (NightShift for SplitSnap).** The idea in
