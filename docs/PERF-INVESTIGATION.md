@@ -1,0 +1,149 @@
+# Performance investigation — TestFlight 1.3.1 feels slow (2026-12-09)
+
+Question: saving and list loads feel slow on the TestFlight build. Rule for this work: measure,
+prove the cause, then fix. Nothing here is a tuning guess.
+
+## How to read production logs (this replaces the Logs Explorer)
+
+The Dashboard's Logs Explorer refuses BigQuery-style SQL (`unnest`, `edge_logs` as a table). The
+Supabase CLI reads the same data, linked project, read-only:
+
+```bash
+supabase logs --remote --service postgres --level error --since 24h --output-format json
+supabase logs --remote --since 24h --file query.sql --output-format json
+supabase db query --remote --read-only "select … from extensions.pg_stat_statements …"
+```
+
+Custom SQL runs on ClickHouse against **one table, `logs`**, filtered by `source`
+(`edge_logs`, `postgres_logs`, `postgrest_logs`, `realtime_logs`, `storage_logs`, `auth_logs`,
+`pgbouncer_logs`). Fields are a map: `log_attributes['response.status_code']`,
+`log_attributes['response.origin_time']` (ms), `log_attributes['request.path']`,
+`log_attributes['request.headers.user_agent']`, `log_attributes['parsed.application_name']`.
+Custom SQL cannot be combined with `--service`/`--level`, and the window is at most 24 h (the free
+plan keeps one day, so older days return nothing). Example:
+
+```sql
+select toStartOfFiveMinutes(timestamp) t, count() n,
+       countIf(toInt32OrZero(log_attributes['response.status_code']) >= 500) e5xx,
+       quantile(0.5)(toFloat64OrZero(log_attributes['response.origin_time'])) p50_ms
+from logs where source = 'edge_logs'
+group by t order by t
+```
+
+## Finding 1 — the long waits are server-side stalls, not the client
+
+Every app request in the last 24 h (149 edge rows, all from the one TestFlight phone,
+`SplitSnap/19`) falls into three windows:
+
+| Window (UTC, 2026-12-09) | Requests | 5xx | p50 origin time | max |
+|---|---|---|---|---|
+| 06:45–06:56 (first use of the day) | 33 | 21 | 181 s | 317 s |
+| 07:25–07:36 (Dashboard open) | 105 | 0 | 0.08–0.15 s | 3.6 s |
+| 14:22–14:27 (first use after ~1 h idle) | 9 | 4 | 104 s | 137 s |
+
+`origin_time` is the time behind the API gateway, so the phone's network is not in it. In the two
+bad windows the whole database host is stuck, not one query:
+
+- `SELECT * FROM pgbouncer.get_auth($1)` (a one-row lookup) took **11.2 s** at 06:49 and **10.1 s**
+  at 14:24; the metrics exporter's `pg_stat_statements` sum took **12.2 s**.
+- PostgREST hit `statement_timeout` (57014) on trivial queries over a 15 MB database:
+  `groups`, `group_members`, `profiles = ANY($1)`, `settlements`, `expense_shares`, and
+  `update_expense_with_shares`; PostgREST then logged `Thread killed by timeout manager` and the
+  gateway returned 500/504.
+- Realtime could not reach the database: `UnableToConnectToTenantDatabase`,
+  `CheckConnection failed in 15003 ms`, `PoolingReplicationError`, `create_subscription :timeout`.
+- Storage `sign` returned **544** (upstream timeout) after 5.1 s, three times.
+- Auth `token` refresh took 6.6–10.4 s.
+
+The same requests from the same phone ran at 0.1–0.2 s at 07:29. The database has been up since
+2026-10-10 (no restart), is 15 MB, and its executor times are small outside the windows
+(`groups` select: mean 77 ms over 263 calls; that mean includes the stalls). So the latency is the
+instance not being able to run anything for minutes, and it shows up on the first use after idle.
+
+**Not yet proven: why the host stalls.** Postgres cannot read `/proc` from the CLI role, so host
+memory, swap and disk throughput need the Dashboard (see *What is needed from you*). The pattern
+(free plan, smallest shared instance, idle → first burst → minutes of nothing, then normal) fits
+memory pages swapped out while idle and read back through a throttled disk, but that is the
+hypothesis to confirm, not a finding.
+
+## Finding 2 — what the Dashboard's error percentages are
+
+All of them are the two stall windows plus our own measurement:
+
+- **Database 42.9 %**: 25 `statement timeout` / `canceling statement` / `connection to client
+  lost` in the stall windows (PostgREST 11, Realtime internals 14), plus **6 `permission denied
+  for table groups`** at 07:31–07:36 from `curl/8.7.1`: the macOS latency measurement used the anon
+  key, and `anon` has no table grant since PR #36. Expected, not a bug.
+- **Realtime 38.5 %**: the `UnableToConnect…` / `PoolingReplicationError` lines above, stall
+  windows only. A consequence, not a cause.
+- **API Gateway 16.2 %**: the 25 5xx in the stall windows; the 401s are the same curl requests.
+- **Storage 6.7 %**: the three 544 `sign` timeouts.
+- **"50 slow queries"**: `pg_stat_statements` maxima recorded inside the stalls (get_auth 11 s,
+  realtime partition `CREATE TABLE` 8 s, `pg_timezone_names` 5 s). Cancelled statements are not
+  counted there, so the real worst cases are the 100–300 s above.
+
+## Finding 3 — the client multiplies every stall
+
+Measured in the healthy window (07:29, edge logs, start time = end − origin_time):
+
+- **Startup fires about 60 requests in 7 s, six full reloads.** At 07:29:14.95 three `groups` and
+  three `expenses` start within 90 ms, then two more full cycles at 07:29:19–20 and one at
+  07:29:21 (six `settlements` requests in one 15 ms burst). Causes in code:
+  `auth-context.tsx` calls `syncGroupsForSessionUser` from `refreshSession` **and** from every
+  `onAuthStateChange` event (`INITIAL_SESSION`, `TOKEN_REFRESHED`, …); each call rebuilds the
+  channel, reloads directly, and the channel's `SUBSCRIBED` callback schedules another reload.
+  `expenses-sync.ts` does the same direct-load + `SUBSCRIBED`-reload pair for the open group.
+- **One `reloadGroupsAndExpenses` = 5 sequential round trips, 7 + N requests**
+  (`groups` → `group_members` → `expenses` → {`profiles`, `expense_shares`, `expense_payers`} →
+  N × `settlements` → `get_emoji_usage_stats`).
+- **Saving an expense waits for 4 sequential round trips** before the screen closes
+  (`update_expense_with_shares` → `expenses` → {profiles, shares, payers} → `settlements`), and the
+  app's own write then comes back as a Realtime `expenses` event that reloads the same data again
+  (two of each request at 07:29:40). Healthy case, 07:29:35.8 → 07:29:43.0: **7.2 s from tap to
+  close, of which the RPC was 0.7 s**; the reload's `expenses` select alone took 2.4–3.6 s.
+
+When the host stalls, each of those requests waits the full 100–300 s, and the duplicates queue
+behind each other on the 60-connection instance.
+
+## What is needed from you (Dashboard, production project)
+
+Observability → Database (or Reports → Database), time range covering
+**2026-12-09 06:30–07:00 UTC and 14:10–14:30 UTC** (09:30–10:00 and 17:10–17:30 Turkey time):
+
+1. **Memory** chart including **Swap**.
+2. **Disk IO** (bandwidth and "% of daily budget consumed").
+3. **CPU** (with the "steal"/"iowait" split if shown).
+4. Settings → Compute and Disk: the **compute size** line (Nano/Micro…) and the plan.
+
+If swap or disk IO spikes in those windows, the stall is the instance size and the fix is a compute
+change (a cost decision). If none of them moves, the next step is a Supabase support ticket with the
+timestamps above.
+
+## Instrumentation for the next measurements (design; implement after PR #65)
+
+A `global.fetch` wrapper passed to `createClient` in `src/lib/supabase.ts`, on in release builds
+behind an MMKV flag (a hidden toggle on the profile screen), off by default:
+
+- Records per request: `flow` (set by a `withFlow('expense.update', fn)` helper around the
+  call sites in `split-data.ts`, `groups-sync.ts`, `expenses-sync.ts`), method, path **without the
+  query string**, status, `ms` from before `fetch` to the body being read, error class
+  (`NSURLErrorNetworkConnectionLost`, timeout, HTTP), and an attempt counter.
+- Never records query strings, bodies, headers, tokens or user ids (query strings carry ids and the
+  e-mail in auth calls).
+- In-memory ring buffer of the last 500 entries; a "Ölçümleri paylaş" row exports them as JSON
+  through the share sheet so a phone run can be compared with the edge logs line by line.
+
+## Proposed fixes, in order
+
+1. **Server (root cause, after the Dashboard evidence):** if memory/disk confirm it, move off the
+   smallest instance. Free plan cannot change compute, so this is the plan decision.
+2. **Client, independent of 1 and measurable with the edge logs alone:**
+   - run `syncGroupsForSessionUser` once per signed-in user id (ignore `TOKEN_REFRESHED` and a
+     repeated `INITIAL_SESSION`); make reloads single-flight so a running reload is shared, not
+     duplicated; drop the direct load or the `SUBSCRIBED` reload, not both.
+   - close the save screen after the RPC succeeds and refresh in the background (this also answers
+     the "retrying a failed save can create a duplicate" item in Sprint #9), and skip the Realtime
+     echo of our own write.
+   - fetch settlements for all groups in one `in('group_id', …)` request and in parallel with the
+     expense batch.
+   Expected effect, warm: startup ~60 → ~10 requests; save 4 round trips blocking → 1.
