@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { mapProfileToUser, unwrapProfile, type ProfileRow } from '@/services/profile-mapper';
 import type { Expense, ExpenseShare, ExpensePayer } from '@/types';
+import { NETWORK_ERROR_MESSAGE, retryOnNetworkFailure } from '@/utils/async';
 import { parseNumeric } from '@/utils/numeric';
 
 type ExpenseRow = {
@@ -318,29 +319,33 @@ export async function updateExpenseRemote(input: UpdateExpenseInput): Promise<vo
       }
     : null;
 
-  const { error } = await supabase.rpc('update_expense_with_shares', {
-    p_expense_id: input.expenseId,
-    p_group_id: input.groupId,
-    p_title: title,
-    p_description: input.description?.trim() || null,
-    p_amount: input.amount,
-    p_expense_date: dateStr,
-    p_split_type: input.splitType,
-    p_icon: input.icon ?? null,
-    p_shares: sharesJson,
-    p_receipt_storage_path: input.receiptStoragePath ?? null,
-    p_ocr_suggestions: ocrJson,
-    p_payers: payersJson,
-  });
+  // Safe to repeat: the RPC writes the expense row and replaces its shares and
+  // payers wholesale, so a second run with the same input leaves the same state.
+  const { error, status } = await retryOnNetworkFailure(() =>
+    supabase.rpc('update_expense_with_shares', {
+      p_expense_id: input.expenseId,
+      p_group_id: input.groupId,
+      p_title: title,
+      p_description: input.description?.trim() || null,
+      p_amount: input.amount,
+      p_expense_date: dateStr,
+      p_split_type: input.splitType,
+      p_icon: input.icon ?? null,
+      p_shares: sharesJson,
+      p_receipt_storage_path: input.receiptStoragePath ?? null,
+      p_ocr_suggestions: ocrJson,
+      p_payers: payersJson,
+    }),
+  );
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(status === 0 ? NETWORK_ERROR_MESSAGE : error.message);
 }
 
 export async function softDeleteExpenseRemote(expenseId: string): Promise<void> {
-  const { error } = await supabase
-    .from('expenses')
-    .update({ deleted_at: new Date().toISOString() })
-    .eq('id', expenseId);
+  // Safe to repeat: a second run only moves deleted_at.
+  const { error, status } = await retryOnNetworkFailure(() =>
+    supabase.from('expenses').update({ deleted_at: new Date().toISOString() }).eq('id', expenseId),
+  );
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(status === 0 ? NETWORK_ERROR_MESSAGE : error.message);
 }
