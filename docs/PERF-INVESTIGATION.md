@@ -60,6 +60,35 @@ The same requests from the same phone ran at 0.1–0.2 s at 07:29. The database 
 (`groups` select: mean 77 ms over 263 calls; that mean includes the stalls). So the latency is the
 instance not being able to run anything for minutes, and it shows up on the first use after idle.
 
+### Reproduced 2026-12-13 19:28–19:31 UTC (22:28 Turkey)
+
+The database had seen no app traffic for over 24 h. The user changed an expense's amount on
+TestFlight 1.3.1; the save took about a minute. Edge logs (`SplitSnap/19` only, start = end −
+origin_time):
+
+- The first request, `settlements` at 19:28:13, took **192 s**. Three `groups` started together at
+  19:29:00 (the duplicate startup load) and took **41 s**; `expenses` 35 s.
+- `update_expense_with_shares` ran 19:29:22 → 19:29:54, **32 s**, 204. The reload after it and the
+  Realtime echo reloads (27 GETs) took **12.6–105 s** each (`expense_payers` 105 s,
+  `settlements` 93.5 s); the last one finished at 19:31:25.
+- `storage sign` 544 after 5.1 s: `DatabaseTimeout`, "Connection terminated due to connection
+  timeout" while opening a transaction (5005 ms).
+- Realtime: `CheckConnection failed in 17001 ms` at 19:29:58 and 13035 ms at 19:30:28,
+  succeeded after 12328 ms at 19:30:42; the replication slot was created again at 19:30:56.
+- Auth token refresh was normal (0.6 s), and so was the 19:30:23 checkpoint (19 buffers). The token
+  endpoint does not touch the slow path the same way, which again points at the database host.
+
+**The ShareLock wait is not two writes to one row.** At 19:30:48 the Realtime RLS worker
+(`realtime_rls`, pid 2769222) ran `pg_create_logical_replication_slot(… 'wal2json', temporary =>
+true)`. Creating a logical slot has to wait until every transaction that already holds a
+transaction id ends ("Waiting for transactions (approximately 1) older than 6917 to end"); that
+wait shows up as a ShareLock on the other transaction's id. The holder was pid 2769221 (xid 6916),
+which logged nothing; its pid is adjacent to the slot worker's, so it is most likely Realtime's own
+connection writing its subscription rows during the same reconnect. It was not the app: the
+expense RPC had committed at 19:29:54 (PostgREST returned 204), and after that the app sent only
+GETs, which do not take a transaction id. The wait lasted 3.2 s, small next to the 30–190 s
+request times, so it is a symptom of Realtime reconnecting after the stall, not a cause.
+
 **Not yet proven: why the host stalls.** Postgres cannot read `/proc` from the CLI role, so host
 memory, swap and disk throughput need the Dashboard (see *What is needed from you*). The pattern
 (free plan, smallest shared instance, idle → first burst → minutes of nothing, then normal) fits
@@ -108,7 +137,8 @@ behind each other on the 60-connection instance.
 ## What is needed from you (Dashboard, production project)
 
 Observability → Database (or Reports → Database), time range covering
-**2026-12-09 06:30–07:00 UTC and 14:10–14:30 UTC** (09:30–10:00 and 17:10–17:30 Turkey time):
+**2026-12-09 06:30–07:00 UTC and 14:10–14:30 UTC** (09:30–10:00 and 17:10–17:30 Turkey time),
+and **2026-12-13 19:20–19:35 UTC** (22:20–22:35 Turkey time), the freshest one:
 
 1. **Memory** chart including **Swap**.
 2. **Disk IO** (bandwidth and "% of daily budget consumed").

@@ -356,7 +356,8 @@ is the free entry point of multi-currency and can be pulled forward anytime.
   Measured 2026-12-09 from production logs ([`docs/PERF-INVESTIGATION.md`](docs/PERF-INVESTIGATION.md)):
   in two windows (06:45–06:56 and 14:22–14:27 UTC, first use after idle) every request took
   100–317 s behind the gateway and 25 ended in 500/504, while the same requests ran in 0.1–0.2 s at
-  07:29. The whole database host stalls (a one-row `pgbouncer.get_auth` took 10–11 s, Realtime
+  07:29; reproduced 2026-12-13 19:28–19:31 UTC after more than a day idle (save 32 s, reloads up to
+  105 s). The whole database host stalls (a one-row `pgbouncer.get_auth` took 10–11 s, Realtime
   could not connect, Storage `sign` returned 544); all of the Dashboard's Database / Realtime /
   Gateway / Storage error percentages are these windows plus the anon-key curl measurement. Why the
   host stalls (memory/swap, disk IO budget on the free instance) still needs the Dashboard's
