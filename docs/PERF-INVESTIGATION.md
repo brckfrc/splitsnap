@@ -116,11 +116,10 @@ charts show no matching IOwait or disk-read burst at 22:29 at this resolution, a
 shared host lending CPU elsewhere) is not charted. Missing to close it: the swap-in rate or major
 faults at second resolution, which the free plan does not expose, or the experiment below.
 
-**Cheap experiment that settles it:** for one day, send one tiny database-backed request every
-5 minutes (a scheduled job, as staging already has for keep-alive). If the swap theory holds,
-the pages the app path uses stay resident and the first-use stalls disappear, while swap stays at
-the same level. If the stalls continue, the cause is the shared host itself, and the next step is a
-support ticket with the three windows.
+**Experiment that settles it:** the keep-warm probe below. If the swap theory holds, the pages
+the app path uses stay resident and the first-use stalls disappear while swap stays at the same
+level. If the stalls continue, the cause is the shared host itself, and the next step is a support
+ticket with the three windows.
 
 ## Finding 2 — what the Dashboard's error percentages are
 
@@ -161,10 +160,131 @@ Measured in the healthy window (07:29, edge logs, start time = end − origin_ti
 When the host stalls, each of those requests waits the full 100–300 s, and the duplicates queue
 behind each other on the 60-connection instance.
 
-## Still missing
+## Decision (2026-12-13)
 
-- Settings → Compute and Disk: the compute size line and the plan (the 0.4 GB RAM and one-day log
-  retention say free plan / Nano, but it is not read off the page yet).
+Compute size confirmed on Settings → Compute and Disk: **Nano, up to 0.5 GB, shared CPU**. The
+owner chose the free path: no Pro plan for now. So the server side gets the keep-warm experiment,
+and the client side gets the request fixes.
+
+## Keep-warm experiment
+
+### What calls what
+
+`public.warmup()` (migration `20261213120000_warmup_rpc.sql`) is called every **2 minutes** by an
+**Uptime Kuma HTTP monitor on Katerina**:
+`GET https://vlrbkplylwoejnkwnaab.supabase.co/rest/v1/rpc/warmup` with the header
+`apikey: <publishable key>`. It returns 204. Each call goes through the gateway, PostgREST and a
+pooled Postgres backend, and reads bounded slices of every table startup reads plus one lookup on
+each index the app filters by. `/auth/v1/health` alone would warm none of that, and an anon request
+to a table only reaches "permission denied" without reading a page.
+
+**Why an anon-callable function and not a stored service key.** The monitor can send only fixed
+headers. A user JWT expires within the hour. The service_role key bypasses RLS on everything, so a
+copy on a monitoring host would be a full-database credential sitting outside Supabase. The
+publishable (anon) key already ships in every app binary, so the monitor holds nothing secret.
+The price is one deliberate exception to "anon can execute no function", made narrow:
+
+- no parameters, returns `void`, puts no row into the response;
+- every read is `LIMIT`ed, so the cost has a fixed upper bound whatever the tables grow to, and
+  anon's own `statement_timeout` caps it anyway;
+- `SECURITY DEFINER` with an empty `search_path`, so anon gets no grant on any table;
+- `supabase/tests/role_grants_test.sql` pins anon's function set to exactly `warmup`, and
+  `supabase/tests/warmup_test.sql` checks the shape and that anon still cannot read `expenses`.
+
+Anyone with the key can call it in a loop, as they can already hit any anon endpoint; each call is
+small and bounded.
+
+**Why Kuma and not a GitHub schedule or a systemd timer.** GitHub's schedule is delayed or dropped
+(seen on the staging keep-alive). Kuma already runs around the clock on Katerina, keeps a response
+time history per check (which is the measurement below), and alerts through Telegram. Its database
+is never written directly (BORAKDEV `docs/06_MONITORING.md` → *Kararlar*), so the monitor is added
+in the UI.
+
+### Rollout (in this order)
+
+1. Production migration, with the repo's usual procedure (`docs/DEVELOPMENT_WORKFLOW.md` §3.6):
+   `supabase migration list --remote`, then `supabase db push --remote --dry-run` (shows exactly
+   `20261213120000_warmup_rpc.sql`), then `supabase db push --remote`.
+2. Check it answers: `curl -s -o /dev/null -w "%{http_code} %{time_total}\n" -H "apikey: $KEY"
+   https://vlrbkplylwoejnkwnaab.supabase.co/rest/v1/rpc/warmup` → `204`.
+3. Kuma (`https://up.borak.dev`) → *Add New Monitor*:
+   - Monitor Type: **HTTP(s)**
+   - Friendly Name: **P2 - SplitSnap DB Warmup**
+   - URL: `https://vlrbkplylwoejnkwnaab.supabase.co/rest/v1/rpc/warmup`
+   - Heartbeat Interval: **120**; Retries: **2**; Heartbeat Retry Interval: **60**
+   - Request Timeout: **96** (0.8 × the interval; long enough that a stall shows up as a slow
+     check with its real duration, not only as a failure)
+   - Advanced → Method: **GET**; Headers: `{"apikey": "<EXPO_PUBLIC_SUPABASE_KEY from the repo's .env>"}`
+   - Accepted Status Codes: **200-299**
+   - Notifications: the Telegram notifier used by the other P2 monitors.
+4. Write the monitor into BORAKDEV `docs/06_MONITORING.md` §2.1 (that repo's rule: a change is
+   documented the same day).
+
+### How success is measured
+
+The free plan keeps logs for one day, so each check has to happen within 24 h of the window it
+looks at.
+
+- **Kuma response time history** (kept by Kuma, no retention problem): the probe's own latency
+  every 2 minutes. A stall shows as checks of seconds to tens of seconds or as timeouts.
+- **App requests over 5 s**, from the edge logs, once a day (or right after the app felt slow):
+
+  ```sql
+  select timestamp, log_attributes['request.method'] m,
+         splitByChar('?', log_attributes['request.path'])[1] p,
+         log_attributes['response.status_code'] s,
+         toFloat64OrZero(log_attributes['response.origin_time']) origin_ms
+  from logs
+  where source = 'edge_logs'
+    and log_attributes['request.headers.user_agent'] like 'SplitSnap%'
+    and toFloat64OrZero(log_attributes['response.origin_time']) > 5000
+  order by timestamp
+  ```
+  run with `supabase logs --remote --since 24h --file slow.sql --output-format json`.
+
+**Verdict after 7 days:**
+
+- no app request over 5 s and no Kuma check over 5 s → the swap explanation holds and the probe is
+  the mitigation; keep it;
+- Kuma checks still stall now and then while the app has none → the probe takes the hit instead of
+  the user; keep it, and the cause is narrowed to periodic host stalls;
+- app requests still stall → not swap of the request path; Supabase support ticket with the
+  windows, Kuma's history attached.
+
+Not covered by the probe: Realtime's own connection setup and Auth. Both were slow only inside the
+database stalls (token refresh 0.6 s on 2026-12-13).
+
+## Client fix (branch `fix/sync-dedupe-and-warmup`)
+
+- `groups-sync`: one sync per signed-in user id. `TOKEN_REFRESHED`, `USER_UPDATED` and a repeated
+  `INITIAL_SESSION` no longer tear the channel down and reload. Editing the display name reloads
+  explicitly instead.
+- Both sync modules: the first channel `SUBSCRIBED` no longer reloads (the initial fetch covers
+  it); a later one, after the channel rejoined, still does.
+- `expenses-sync` skips Realtime events for rows this device wrote in the last 5 s
+  (`ownWrites`); another member's change gets through.
+- Reloads are single-flight per key (`src/utils/single-flight.ts`): one running, at most one
+  queued, every caller in between shares the queued one.
+- Settlements for all groups in one `in('group_id', …)` request, in parallel with the expense
+  batch; a group's settlements in parallel with its expenses.
+- Expense add, edit and delete wait at most 1.5 s for the refreshed list, then close; a slow
+  refresh finishes in the background, and a failed refresh is no longer reported as a failed save
+  (which also removes one way of booking an expense twice). Recording a payment still waits for the
+  full refresh: the settlement screen's suggestions come from that data.
+
+Requests counted against a fake Supabase client (`src/services/sync-requests.test.ts`, three groups,
+the same test run on `main` for "before"):
+
+| Path | Before | After |
+|---|---|---|
+| Startup (session check + `INITIAL_SESSION` + `TOKEN_REFRESHED` + first join) | 30 | 8 |
+| Opening a group (initial fetch + first join) | 10 | 5 |
+| Saving an edit (RPC + refresh + its own Realtime echo) | 11 | 6 |
+| Round trips the save screen waits for | 4 | 3, capped at 1.5 s after the RPC |
+
+The production startup on 2026-12-09 was ~60 requests because a group screen was open too; the
+same causes, so the same proportion is expected. To confirm on the phone: the edge-log query in
+*How to read production logs*, grouped by minute, before and after the build.
 
 ## Instrumentation for the next measurements (design)
 
@@ -180,24 +300,8 @@ behind an MMKV flag (a hidden toggle on the profile screen), off by default:
 - In-memory ring buffer of the last 500 entries; a "Ölçümleri paylaş" row exports them as JSON
   through the share sheet so a phone run can be compared with the edge logs line by line.
 
-## Proposed fixes, in order
+## Status of the proposals
 
-1. **Server, a choice between:**
-   - **Compute upgrade:** Pro plan, about $25/month, which includes compute credits covering one
-     Micro instance (1 GB RAM, 2.5× this one). It removes the memory pressure rather than working
-     around it, and Pro also keeps 7 days of logs. Paid, so it is the owner's call.
-   - **Stay on free and mitigate:** the 5-minute keep-warm job above (free, and it doubles as the
-     proof). There is nothing of ours to switch off to free memory: our extensions are minimal, and
-     the big consumers (`shared_buffers`, PostgREST, the platform's own services) are
-     Supabase-managed. Lowering `shared_buffers` through `supabase postgres-config` is possible in
-     principle but works against the platform's sizing; not recommended.
-2. **Client, independent of 1 and measurable with the edge logs alone:**
-   - run `syncGroupsForSessionUser` once per signed-in user id (ignore `TOKEN_REFRESHED` and a
-     repeated `INITIAL_SESSION`); make reloads single-flight so a running reload is shared, not
-     duplicated; drop the direct load or the `SUBSCRIBED` reload, not both.
-   - close the save screen after the RPC succeeds and refresh in the background (this also answers
-     the "retrying a failed save can create a duplicate" item in Sprint #9), and skip the Realtime
-     echo of our own write.
-   - fetch settlements for all groups in one `in('group_id', …)` request and in parallel with the
-     expense batch.
-   Expected effect, warm: startup ~60 → ~10 requests; save 4 round trips blocking → 1.
+1. Server: free path chosen; keep-warm experiment above. Compute upgrade (Pro, about $25/month,
+   Micro with 1 GB) stays the fallback if the experiment shows the stalls are not swap.
+2. Client: done as described in *Client fix*.
