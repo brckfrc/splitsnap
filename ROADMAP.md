@@ -359,14 +359,15 @@ is the free entry point of multi-currency and can be pulled forward anytime.
   07:29; reproduced 2026-12-13 19:28–19:31 UTC after more than a day idle (save 32 s, reloads up to
   105 s). The whole database host stalls (a one-row `pgbouncer.get_auth` took 10–11 s, Realtime
   could not connect, Storage `sign` returned 544); all of the Dashboard's Database / Realtime /
-  Gateway / Storage error percentages are these windows plus the anon-key curl measurement. Why the
-  host stalls (memory/swap, disk IO budget on the free instance) still needs the Dashboard's
-  Database report for those windows. On top of it the client fires ~60 requests (six full reloads)
+  Gateway / Storage error percentages are these windows plus the anon-key curl measurement. Host metrics
+  (2026-12-13) show about 270 MB of a ~0.4 GB instance in swap all the time and memory commitment
+  1.23 / 1.4 GB (WARNING); that swap-in causes the stall fits but is not measured (no matching
+  IOwait or disk burst at one-minute resolution). On top of it the client fires ~60 requests (six full reloads)
   in 7 s at startup and a save waits for 4 sequential round trips plus a Realtime echo reload
-  (7.2 s tap-to-close when healthy, RPC 0.7 s). *Fix:* compute decision once the host metrics are
-  in; client: one group sync per user id, single-flight reloads, close the save screen after the
+  (7.2 s tap-to-close when healthy, RPC 0.7 s). *Fix:* server: Pro + Micro (~$25/month) or a 5-minute keep-warm job
+  as a free mitigation that also tests the swap theory; client: one group sync per user id, single-flight reloads, close the save screen after the
   RPC and refresh in the background, one settlements request for all groups. Instrumentation
-  design in the same doc. `needs: Dashboard host metrics (server half) · pairs with: duplicate-retry and realtime-refetch items below`
+  design in the same doc. `needs: plan decision (server half) · pairs with: duplicate-retry and realtime-refetch items below`
 - **[🐛 High] Retrying a failed save can create a duplicate expense.** Every write in
   `split-data.ts` is "remote RPC → `loadExpensesForGroup`"; if the RPC succeeds but the refetch
   fails on a flaky connection, the user retries and books a second identical expense. *Fix:*

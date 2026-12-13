@@ -89,11 +89,38 @@ expense RPC had committed at 19:29:54 (PostgREST returned 204), and after that t
 GETs, which do not take a transaction id. The wait lasted 3.2 s, small next to the 30–190 s
 request times, so it is a symptom of Realtime reconnecting after the stall, not a cause.
 
-**Not yet proven: why the host stalls.** Postgres cannot read `/proc` from the CLI role, so host
-memory, swap and disk throughput need the Dashboard (see *What is needed from you*). The pattern
-(free plan, smallest shared instance, idle → first burst → minutes of nothing, then normal) fits
-memory pages swapped out while idle and read back through a throttled disk, but that is the
-hypothesis to confirm, not a finding.
+### Host metrics (Dashboard → Database, 2026-12-13 21:36–22:36 Turkey time)
+
+Read off the Dashboard's one-minute charts; times placed from the axis, about ±2 min.
+
+- **Memory is overcommitted and in swap the whole hour.** Total RAM about 0.4 GB (the free
+  plan's smallest instance). Used about 180 MB, cache + buffers about 220 MB, **swap about
+  250–280 MB, flat for the full hour**, idle or not. **Memory commitment 1.23 GB against a
+  1.4 GB limit, flagged WARNING.** `shared_buffers` alone is set to 224 MB on this host, and the
+  same box runs PostgREST (11 backends), Storage, Realtime's connections, pg_cron, pg_net and the
+  metrics exporter; our own extensions are only `pg_stat_statements`, `pgcrypto`, `uuid-ossp` and
+  `supabase_vault`.
+- **CPU is idle (0.91 % average).** IOwait has a 28 % spike at about **22:09**, which is twenty
+  minutes before the stall and has no app traffic around it (edge logs). At the stall, 22:28–22:31,
+  IOwait rises only to about 8 %.
+- **Disk IOPS (scale 3K) and throughput (scale 125 MB/s) read flat near zero.** Swap reads of a few
+  hundred MB per minute would be under one pixel on those scales, so this neither shows nor rules
+  out swap-in.
+- Connections 6–8 of 60, disk 308 MB of 8 GB, database 0.03 GB. Network has a 58 KB/s spike at
+  about 22:32, the end of the stall.
+
+**Verdict: half proven.** The precondition is proven: the instance runs with more than half its RAM
+in swap and a commitment near its limit, so idle processes' pages *are* on swap. The mechanism, that
+the stall is those pages being read back, is consistent with everything but not measured: the
+charts show no matching IOwait or disk-read burst at 22:29 at this resolution, and steal time (a
+shared host lending CPU elsewhere) is not charted. Missing to close it: the swap-in rate or major
+faults at second resolution, which the free plan does not expose, or the experiment below.
+
+**Cheap experiment that settles it:** for one day, send one tiny database-backed request every
+5 minutes (a scheduled job, as staging already has for keep-alive). If the swap theory holds,
+the pages the app path uses stay resident and the first-use stalls disappear, while swap stays at
+the same level. If the stalls continue, the cause is the shared host itself, and the next step is a
+support ticket with the three windows.
 
 ## Finding 2 — what the Dashboard's error percentages are
 
@@ -134,22 +161,12 @@ Measured in the healthy window (07:29, edge logs, start time = end − origin_ti
 When the host stalls, each of those requests waits the full 100–300 s, and the duplicates queue
 behind each other on the 60-connection instance.
 
-## What is needed from you (Dashboard, production project)
+## Still missing
 
-Observability → Database (or Reports → Database), time range covering
-**2026-12-09 06:30–07:00 UTC and 14:10–14:30 UTC** (09:30–10:00 and 17:10–17:30 Turkey time),
-and **2026-12-13 19:20–19:35 UTC** (22:20–22:35 Turkey time), the freshest one:
+- Settings → Compute and Disk: the compute size line and the plan (the 0.4 GB RAM and one-day log
+  retention say free plan / Nano, but it is not read off the page yet).
 
-1. **Memory** chart including **Swap**.
-2. **Disk IO** (bandwidth and "% of daily budget consumed").
-3. **CPU** (with the "steal"/"iowait" split if shown).
-4. Settings → Compute and Disk: the **compute size** line (Nano/Micro…) and the plan.
-
-If swap or disk IO spikes in those windows, the stall is the instance size and the fix is a compute
-change (a cost decision). If none of them moves, the next step is a Supabase support ticket with the
-timestamps above.
-
-## Instrumentation for the next measurements (design; implement after PR #65)
+## Instrumentation for the next measurements (design)
 
 A `global.fetch` wrapper passed to `createClient` in `src/lib/supabase.ts`, on in release builds
 behind an MMKV flag (a hidden toggle on the profile screen), off by default:
@@ -165,8 +182,15 @@ behind an MMKV flag (a hidden toggle on the profile screen), off by default:
 
 ## Proposed fixes, in order
 
-1. **Server (root cause, after the Dashboard evidence):** if memory/disk confirm it, move off the
-   smallest instance. Free plan cannot change compute, so this is the plan decision.
+1. **Server, a choice between:**
+   - **Compute upgrade:** Pro plan, about $25/month, which includes compute credits covering one
+     Micro instance (1 GB RAM, 2.5× this one). It removes the memory pressure rather than working
+     around it, and Pro also keeps 7 days of logs. Paid, so it is the owner's call.
+   - **Stay on free and mitigate:** the 5-minute keep-warm job above (free, and it doubles as the
+     proof). There is nothing of ours to switch off to free memory: our extensions are minimal, and
+     the big consumers (`shared_buffers`, PostgREST, the platform's own services) are
+     Supabase-managed. Lowering `shared_buffers` through `supabase postgres-config` is possible in
+     principle but works against the platform's sizing; not recommended.
 2. **Client, independent of 1 and measurable with the edge logs alone:**
    - run `syncGroupsForSessionUser` once per signed-in user id (ignore `TOKEN_REFRESHED` and a
      repeated `INITIAL_SESSION`); make reloads single-flight so a running reload is shared, not
