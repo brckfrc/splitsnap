@@ -1,7 +1,7 @@
 import { AppState } from 'react-native';
 
 import { supabase } from '@/lib/supabase';
-import { loadExpensesForGroup } from '@/services/split-data';
+import { loadExpensesForGroup, ownWrites } from '@/services/split-data';
 
 const CHANNEL_PREFIX = 'splitsnap-expenses-sync-';
 
@@ -11,6 +11,15 @@ let appStateSub: { remove: () => void } | null = null;
 let lastAppState: string | null | undefined = AppState.currentState;
 let activeGroupId: string | null = null;
 let reloadTimer: ReturnType<typeof setTimeout> | null = null;
+
+type RowPayload = { new?: { id?: string } | null; old?: { id?: string } | null };
+
+/** A change event, unless it is the echo of this device's own write. */
+function onRowChange(payload: RowPayload) {
+  const id = payload.new?.id ?? payload.old?.id;
+  if (ownWrites.has(id)) return;
+  scheduleReload();
+}
 
 function teardownChannel() {
   if (channel) {
@@ -46,6 +55,12 @@ export function stopExpensesBackgroundSync() {
  * Initial fetch for one group, Realtime on `expenses` and `settlements` for that
  * group_id, refetch on AppState active.
  *
+ * The first `SUBSCRIBED` does not reload: the direct fetch above already runs,
+ * and reloading on both doubled every group open. A later `SUBSCRIBED` (the
+ * channel rejoined after a drop) does, since events were missed meanwhile. The
+ * cost is a sub-second gap between the direct fetch's read and the first
+ * subscription; AppState-active and pull-to-refresh still reload.
+ *
  * `expense_shares` / `expense_payers` are deliberately not subscribed: both
  * expense RPCs always touch the parent `expenses` row, so a split change already
  * arrives as an `expenses` event, and `loadExpensesForGroup` refetches shares and
@@ -56,12 +71,13 @@ export async function syncExpensesForGroup(groupId: string): Promise<void> {
   activeGroupId = groupId;
   lastAppState = AppState.currentState;
 
-  try {
-    await loadExpensesForGroup(groupId);
-  } catch {
+  // Not awaited before subscribing: the channel's join no longer waits behind
+  // the fetch's round trips.
+  void loadExpensesForGroup(groupId).catch(() => {
     /* keep previous store slice */
-  }
+  });
 
+  let joined = false;
   channel = supabase
     .channel(`${CHANNEL_PREFIX}${groupId}`)
     .on(
@@ -72,7 +88,7 @@ export async function syncExpensesForGroup(groupId: string): Promise<void> {
         table: 'expenses',
         filter: `group_id=eq.${groupId}`,
       },
-      () => scheduleReload(),
+      onRowChange,
     )
     // Without this, a payment recorded by someone else never reaches this device
     // until the app is backgrounded and resumed, so the settlement screen keeps
@@ -85,12 +101,12 @@ export async function syncExpensesForGroup(groupId: string): Promise<void> {
         table: 'settlements',
         filter: `group_id=eq.${groupId}`,
       },
-      () => scheduleReload(),
+      onRowChange,
     )
     .subscribe((status) => {
-      if (status === 'SUBSCRIBED') {
-        scheduleReload();
-      }
+      if (status !== 'SUBSCRIBED') return;
+      if (joined) scheduleReload();
+      joined = true;
     });
 
   appStateSub = AppState.addEventListener('change', (next) => {

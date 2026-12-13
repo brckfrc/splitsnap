@@ -238,7 +238,8 @@ export type CreateExpenseInput = {
   ocrSuggestions?: OcrSuggestions | null;
 };
 
-export async function createExpenseRemote(input: CreateExpenseInput): Promise<void> {
+/** Returns the new expense's id. */
+export async function createExpenseRemote(input: CreateExpenseInput): Promise<string | null> {
   const title = input.title.trim();
   if (!title) throw new Error('empty_title');
   if (input.amount <= 0) throw new Error('invalid_amount');
@@ -263,7 +264,7 @@ export async function createExpenseRemote(input: CreateExpenseInput): Promise<vo
       }
     : null;
 
-  const { error } = await supabase.rpc('create_expense_with_shares', {
+  const { data, error } = await supabase.rpc('create_expense_with_shares', {
     p_group_id: input.groupId,
     p_title: title,
     p_description: input.description?.trim() || null,
@@ -279,6 +280,7 @@ export async function createExpenseRemote(input: CreateExpenseInput): Promise<vo
   });
 
   if (error) throw new Error(error.message);
+  return typeof data === 'string' ? data : null;
 }
 
 export type UpdateExpenseInput = {

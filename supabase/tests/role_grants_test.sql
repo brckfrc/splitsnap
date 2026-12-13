@@ -90,13 +90,15 @@ select pg_temp.check_same(
 \echo ''
 \echo '--- function privileges ---------------------------------------------------'
 
+-- The one deliberate exception: the keep-warm probe (20261213120000), called
+-- by an external monitor with the anon key.
 select pg_temp.check_same(
-  'anon can execute no public function',
+  'anon can execute only the keep-warm probe',
   array(select p.proname::text
         from pg_proc p
         where p.pronamespace = 'public'::regnamespace
           and has_function_privilege('anon', p.oid, 'execute')),
-  array[]::text[]);
+  array['warmup']);
 
 select pg_temp.check_same(
   'authenticated can execute exactly the RLS helpers and the RPCs',

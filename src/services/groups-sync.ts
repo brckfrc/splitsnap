@@ -5,6 +5,7 @@ import { refreshEmojiMap } from '@/services/emoji-map-service';
 import { loadExpensesForAllGroups } from '@/services/split-data';
 import { useSplitDataStore } from '@/stores/split-data-store';
 import type { User } from '@/types';
+import { createSingleFlight } from '@/utils/single-flight';
 
 import { loadGroupsFromSupabase } from './groups-supabase';
 
@@ -15,6 +16,15 @@ let appStateSub: { remove: () => void } | null = null;
 // RN 0.88 types this as `string | null | undefined`: it can be unset before the first native update.
 let lastAppState: string | null | undefined = AppState.currentState;
 let reloadTimer: ReturnType<typeof setTimeout> | null = null;
+/**
+ * The user the running sync belongs to. `syncGroupsForSessionUser` is called by
+ * the startup session check and by every auth event (`INITIAL_SESSION`,
+ * `TOKEN_REFRESHED`, `USER_UPDATED`, …); for the same user only the first call
+ * may set up the channel and load, or startup fires the full reload several
+ * times over (docs/PERF-INVESTIGATION.md, Finding 3).
+ */
+let syncedUserId: string | null = null;
+const singleFlight = createSingleFlight();
 
 async function teardownChannel() {
   if (channel) {
@@ -29,12 +39,15 @@ async function teardownChannel() {
   }
 }
 
-export async function reloadGroupsAndExpenses() {
-  await loadGroupsFromSupabase();
-  const groupIds = useSplitDataStore.getState().groups.map((g) => g.id);
-  await loadExpensesForAllGroups(groupIds);
-  // Refresh dynamic emoji map in background (non-blocking)
-  refreshEmojiMap().catch(() => {});
+/** Concurrent callers share one reload; see `createSingleFlight`. */
+export function reloadGroupsAndExpenses(): Promise<void> {
+  return singleFlight('groups', async () => {
+    await loadGroupsFromSupabase();
+    const groupIds = useSplitDataStore.getState().groups.map((g) => g.id);
+    await loadExpensesForAllGroups(groupIds);
+    // Refresh dynamic emoji map in background (non-blocking)
+    refreshEmojiMap().catch(() => {});
+  });
 }
 
 function scheduleReload() {
@@ -46,6 +59,11 @@ function scheduleReload() {
 }
 
 export async function stopGroupsBackgroundSync() {
+  syncedUserId = null;
+  await stopTimersAndChannel();
+}
+
+async function stopTimersAndChannel() {
   if (reloadTimer) {
     clearTimeout(reloadTimer);
     reloadTimer = null;
@@ -58,11 +76,20 @@ export async function stopGroupsBackgroundSync() {
 }
 
 /**
- * Initial fetch, Realtime on `groups` / `group_members`, refetch on AppState active and on resubscribe.
+ * Initial fetch, Realtime on `groups` / `group_members`, refetch on AppState
+ * active and on a re-join of the channel (not its first join: the initial
+ * fetch covers that). A repeat call for the user already synced is a no-op.
  */
-export async function syncGroupsForSessionUser(_profile: User): Promise<void> {
-  await stopGroupsBackgroundSync();
+export async function syncGroupsForSessionUser(profile: User): Promise<void> {
+  if (syncedUserId === profile.id) return;
+  // Claimed before the first await, so a second call arriving meanwhile (the
+  // session check and INITIAL_SESSION land together) sees it.
+  syncedUserId = profile.id;
+  await stopTimersAndChannel();
+  if (syncedUserId !== profile.id) return; // signed out or switched meanwhile
   lastAppState = AppState.currentState;
+
+  let joined = false;
 
   channel = supabase
     .channel(CHANNEL)
@@ -77,9 +104,9 @@ export async function syncGroupsForSessionUser(_profile: User): Promise<void> {
       () => scheduleReload(),
     )
     .subscribe((status) => {
-      if (status === 'SUBSCRIBED') {
-        scheduleReload();
-      }
+      if (status !== 'SUBSCRIBED') return;
+      if (joined) scheduleReload();
+      joined = true;
     });
 
   try {
@@ -87,6 +114,7 @@ export async function syncGroupsForSessionUser(_profile: User): Promise<void> {
   } catch {
     /* keep previous store data on failure */
   }
+  if (syncedUserId !== profile.id) return; // signed out during the load
 
   appStateSub = AppState.addEventListener('change', (next) => {
     if (lastAppState?.match(/inactive|background/) && next === 'active') {

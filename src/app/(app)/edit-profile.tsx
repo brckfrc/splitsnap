@@ -11,6 +11,7 @@ import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useTheme } from '@/hooks/use-theme';
 import { supabase } from '@/lib/supabase';
+import { reloadGroupsAndExpenses } from '@/services/groups-sync';
 import { validateDisplayName } from '@/utils/validation';
 
 export default function EditProfileScreen() {
@@ -43,6 +44,9 @@ export default function EditProfileScreen() {
       }
 
       await refreshSession();
+      // The session refresh no longer reloads the groups for the same user, so
+      // the new name reaches the member lists through an explicit reload.
+      void reloadGroupsAndExpenses().catch(() => {});
 
       Toast.show({
         type: 'success',
