@@ -352,6 +352,22 @@ that used to share this Sprint moved to #14.
 part of that flag lands with the empty-state fix pulled into Sprint #7 (1.3.2); extend it here. The currency-format bug
 is the free entry point of multi-currency and can be pulled forward anytime.
 
+- **[🐛 High] App stalls for minutes on first use after idle; startup and save multiply it.**
+  Measured 2026-12-09 from production logs ([`docs/PERF-INVESTIGATION.md`](docs/PERF-INVESTIGATION.md)):
+  in two windows (06:45–06:56 and 14:22–14:27 UTC, first use after idle) every request took
+  100–317 s behind the gateway and 25 ended in 500/504, while the same requests ran in 0.1–0.2 s at
+  07:29; reproduced 2026-12-13 19:28–19:31 UTC after more than a day idle (save 32 s, reloads up to
+  105 s). The whole database host stalls (a one-row `pgbouncer.get_auth` took 10–11 s, Realtime
+  could not connect, Storage `sign` returned 544); all of the Dashboard's Database / Realtime /
+  Gateway / Storage error percentages are these windows plus the anon-key curl measurement. Host metrics
+  (2026-12-13) show about 270 MB of a ~0.4 GB instance in swap all the time and memory commitment
+  1.23 / 1.4 GB (WARNING); that swap-in causes the stall fits but is not measured (no matching
+  IOwait or disk burst at one-minute resolution). On top of it the client fires ~60 requests (six full reloads)
+  in 7 s at startup and a save waits for 4 sequential round trips plus a Realtime echo reload
+  (7.2 s tap-to-close when healthy, RPC 0.7 s). *Fix:* server: Pro + Micro (~$25/month) or a 5-minute keep-warm job
+  as a free mitigation that also tests the swap theory; client: one group sync per user id, single-flight reloads, close the save screen after the
+  RPC and refresh in the background, one settlements request for all groups. Instrumentation
+  design in the same doc. `needs: plan decision (server half) · pairs with: duplicate-retry and realtime-refetch items below`
 - **[🐛 High] Retrying a failed save can create a duplicate expense.** Every write in
   `split-data.ts` is "remote RPC → `loadExpensesForGroup`"; if the RPC succeeds but the refetch
   fails on a flaky connection, the user retries and books a second identical expense. *Fix:*
