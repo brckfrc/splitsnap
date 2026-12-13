@@ -22,6 +22,28 @@ How it is kept:
 
 Covers changes since 1.3.1 (Build 19, tag `v1.3.1-build.19`).
 
+**TR**
+
+```text
+İyileştirmeler:
+• Uygulama açılışta ve grup açarken daha az veri bekliyor; ekranlar daha hızlı yükleniyor.
+• Harcama kaydedildiğinde ekran artık listenin yenilenmesini beklemeden kapanıyor.
+
+Hata Düzeltmeleri:
+• Bir harcamanın tutarını değiştirirken ya da silerken zaman zaman görülen "bağlantı kesildi" hatası giderildi; bağlantı koptuğunda işlem bir kez daha deneniyor.
+```
+
+**EN**
+
+```text
+Improvements:
+• The app waits for less data on launch and when opening a group, so screens load faster.
+• Saving an expense now closes the screen without waiting for the list to refresh.
+
+Bug Fixes:
+• Fixed an occasional "connection lost" error when changing or deleting an expense; the action is retried once when the connection drops.
+```
+
 ---
 
 ## Shipped

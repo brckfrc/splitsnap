@@ -546,6 +546,19 @@ behaviour.
 
 Touch nothing else and nobody waits on them — pick up between Sprints, ordered by priority tag.
 
+- **[🐛 Medium] Crash and error reporting with Expo Observe (`expo-observe`).** Today nothing reports
+  what breaks on users' phones. Apple does collect crashes (Xcode → Organizer → Crashes), but only from
+  users who opted in to share analytics, usually a day late, and for a React Native app it shows the
+  native frames of a JS crash, not the JS line. Expo Observe became generally available on 2026-12-10.
+  It records JS errors and native crashes and ties each one to the build or OTA update that caused it.
+  It works on SDK 57+ (we are on 58), and the Free plan keeps the last 3 days, which is enough for us.
+  Chosen over Sentry, Bugsnag and Crashlytics because it needs no extra account or config plugin
+  (developer, 2026-12-11). *To do:* install `expo-observe`; turn on source-map upload so stack traces
+  point at our file and line, and wire it into `release.yml`; check whether handled errors (a failed
+  Supabase call, a "Ödeme kaydedilemedi" alert) can be reported by hand, since they do not crash;
+  send no personal data in events (user id only, never e-mail or amounts); add a privacy-policy line
+  and the App Store privacy label "Crash Data / Diagnostics". Full test pass before the build that
+  ships it. `independent`
 - **[🧹 Low] Deploy the website from `main` automatically.** The site is a Workers static-assets
   project (`white-frog-f7b6`) uploaded by hand (`docs/APP-STORE.md` → Website), so a merged
   `website/` change is not live until someone deploys it. The 2026-11-30 deploy found the live
@@ -588,16 +601,6 @@ Touch nothing else and nobody waits on them — pick up between Sprints, ordered
 
 Large, no dependency yet. Pulled up when they become a dependency or you choose to.
 
-- **[🐛 Medium] Crash and error reporting for the shipped app.** Today nothing reports what breaks on
-  users' phones. Apple does collect crashes (Xcode → Organizer → Crashes, TestFlight and App Store
-  alike), but only from users who opted in to share analytics with developers, usually a day late, and
-  for a React Native app it shows the native frames of a JS crash, not the JS line. Errors that do not
-  crash (a failed Supabase call, a "Ödeme kaydedilemedi" alert) never reach anyone. Options to compare
-  when this is pulled up: Sentry (`@sentry/react-native` with its Expo config plugin; JS stack traces
-  via source maps uploaded from the EAS build, free tier), Bugsnag, or Firebase Crashlytics (native SDK
-  plus a Firebase project; weakest on JS errors). Whichever is chosen needs: no personal data in events
-  (user id only, never e-mail or amounts), a privacy-policy line and the App Store privacy label "Crash
-  Data / Diagnostics", and source-map upload wired into `release.yml`. `independent · blocks: nothing`
 - **[🧹 Low] Maestro smoke flow in CI.** `.maestro/smoke.yaml` runs locally (`npm run test:e2e`).
   In CI it needs a macOS runner, an iOS simulator build of the dev client per PR (~20–30 min) and
   the local Supabase stack, plus the seed password as a repo secret. Worth it once UI regressions
