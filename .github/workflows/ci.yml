@@ -30,7 +30,14 @@ jobs:
           cache: npm
       - run: npm ci
       # Fails when a dependency drifts off the versions the Expo SDK pins (the #15/#18/#26 class).
+      # Offline, the check compares against the installed `expo` package's own pin list, so a
+      # commit gets the same result every day. Online it compares against whatever Expo published
+      # last, which turned main and every PR red each time Expo shipped a patch (2026-12-02/-09/-12).
+      # New Expo patches still arrive as the Renovate "expo sdk" PR; align its pins with
+      # `npx expo install --fix` on that branch when this step fails there.
       - run: npx expo install --check
+        env:
+          EXPO_OFFLINE: '1'
       - run: npm run check
       - run: npm test -- --ci
 
