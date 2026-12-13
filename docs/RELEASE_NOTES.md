@@ -20,7 +20,19 @@ How it is kept:
 
 ## Unreleased
 
-Covers changes since 1.3.1 (Build 19, tag `v1.3.1-build.19`).
+Covers changes since 1.3.2 (Build 20, tag `v1.3.2-build.20`).
+
+---
+
+## Shipped
+
+1.2.1 onwards: archived from this file with both languages, as pasted into App Store Connect.
+1.2.0 and earlier: archived from the developer's notes on 2026-11-22, English only (App Store
+Connect has the Turkish under each version). 1.0.0's notes were not kept.
+
+### 1.3.2 (Build 20)
+
+Saved in App Store Connect and submitted for review on 2026-12-14 (Turkish text pasted). Covers everything since 1.3.1 (Build 19): checked against `git log v1.3.1-build.19..v1.3.2-build.20`; the user-facing changes are fewer requests on launch and group open, the save screen closing without waiting for the reload, and the retry when iOS drops a connection during an edit or delete. Phone smoke test passed the same day.
 
 **TR**
 
@@ -43,14 +55,6 @@ Improvements:
 Bug Fixes:
 • Fixed an occasional "connection lost" error when changing or deleting an expense; the action is retried once when the connection drops.
 ```
-
----
-
-## Shipped
-
-1.2.1 onwards: archived from this file with both languages, as pasted into App Store Connect.
-1.2.0 and earlier: archived from the developer's notes on 2026-11-22, English only (App Store
-Connect has the Turkish under each version). 1.0.0's notes were not kept.
 
 ### 1.3.1 (Build 19)
 
