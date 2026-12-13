@@ -16,24 +16,14 @@ type SettlementRow = {
   to_profile: ProfileRow | ProfileRow[] | null;
 };
 
-export async function fetchSettlementsForGroup(groupId: string): Promise<Settlement[]> {
-  const { data, error } = await supabase
-    .from('settlements')
-    .select(`
-      *,
-      from_profile:profiles!settlements_from_user_id_fkey(id, display_name, avatar_url),
-      to_profile:profiles!settlements_to_user_id_fkey(id, display_name, avatar_url)
-    `)
-    .eq('group_id', groupId)
-    .is('deleted_at', null)
-    .order('created_at', { ascending: false });
+const SETTLEMENT_SELECT = `
+  *,
+  from_profile:profiles!settlements_from_user_id_fkey(id, display_name, avatar_url),
+  to_profile:profiles!settlements_to_user_id_fkey(id, display_name, avatar_url)
+`;
 
-  if (error) {
-    console.error('fetchSettlementsForGroup error:', error);
-    throw error;
-  }
-
-  return ((data ?? []) as SettlementRow[]).map((row) => ({
+function mapSettlementRow(row: SettlementRow): Settlement {
+  return {
     id: row.id,
     groupId: row.group_id,
     fromUserId: row.from_user_id,
@@ -44,7 +34,29 @@ export async function fetchSettlementsForGroup(groupId: string): Promise<Settlem
     note: row.note ?? undefined,
     createdAt: row.created_at,
     deletedAt: row.deleted_at,
-  }));
+  };
+}
+
+export async function fetchSettlementsForGroup(groupId: string): Promise<Settlement[]> {
+  return fetchSettlementsForGroups([groupId]);
+}
+
+/** One request for any number of groups (it used to be one request per group). */
+export async function fetchSettlementsForGroups(groupIds: string[]): Promise<Settlement[]> {
+  if (groupIds.length === 0) return [];
+  const { data, error } = await supabase
+    .from('settlements')
+    .select(SETTLEMENT_SELECT)
+    .in('group_id', groupIds)
+    .is('deleted_at', null)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('fetchSettlementsForGroups error:', error);
+    throw error;
+  }
+
+  return ((data ?? []) as SettlementRow[]).map(mapSettlementRow);
 }
 
 export async function createSettlementRemote(input: {

@@ -364,10 +364,12 @@ is the free entry point of multi-currency and can be pulled forward anytime.
   1.23 / 1.4 GB (WARNING); that swap-in causes the stall fits but is not measured (no matching
   IOwait or disk burst at one-minute resolution). On top of it the client fires ~60 requests (six full reloads)
   in 7 s at startup and a save waits for 4 sequential round trips plus a Realtime echo reload
-  (7.2 s tap-to-close when healthy, RPC 0.7 s). *Fix:* server: Pro + Micro (~$25/month) or a 5-minute keep-warm job
-  as a free mitigation that also tests the swap theory; client: one group sync per user id, single-flight reloads, close the save screen after the
-  RPC and refresh in the background, one settlements request for all groups. Instrumentation
-  design in the same doc. `needs: plan decision (server half) · pairs with: duplicate-retry and realtime-refetch items below`
+  (7.2 s tap-to-close when healthy, RPC 0.7 s). *Fix (2026-12-13, free path chosen):* server: `public.warmup()` called
+  every 2 min by Uptime Kuma, a mitigation that also tests the swap theory (7-day verdict rules in
+  the doc; Pro + Micro ~$25/month stays the fallback); client (branch `fix/sync-dedupe-and-warmup`): one group sync per user id,
+  single-flight reloads, no reload on the first channel join or for our own Realtime echo, save
+  closes ≤1.5 s after the RPC, one settlements request; counted startup 30 → 8, save 11 → 6. Instrumentation
+  design in the same doc. `needs: production push of 20261213120000 + Kuma monitor · pairs with: duplicate-retry and realtime-refetch items below`
 - **[🐛 High] Retrying a failed save can create a duplicate expense.** Every write in
   `split-data.ts` is "remote RPC → `loadExpensesForGroup`"; if the RPC succeeds but the refetch
   fails on a flaky connection, the user retries and books a second identical expense. *Fix:*

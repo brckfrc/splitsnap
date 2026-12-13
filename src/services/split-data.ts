@@ -10,9 +10,48 @@ import {
   softDeleteExpenseRemote,
   updateExpenseRemote,
 } from '@/services/expenses-supabase';
-import { fetchSettlementsForGroup, createSettlementRemote } from '@/services/settlements-supabase';
+import {
+  createSettlementRemote,
+  fetchSettlementsForGroup,
+  fetchSettlementsForGroups,
+} from '@/services/settlements-supabase';
 import { useSplitDataStore } from '@/stores/split-data-store';
 import type { User } from '@/types';
+import { settleWithin } from '@/utils/async';
+import { createRecentIds } from '@/utils/recent-ids';
+import { createSingleFlight } from '@/utils/single-flight';
+
+/** Concurrent reloads of the same data share one fetch (see `createSingleFlight`). */
+const singleFlight = createSingleFlight();
+
+/**
+ * Ids of `expenses` / `settlements` rows this device wrote in the last few
+ * seconds. `expenses-sync` skips their Realtime events: the write already
+ * refreshes the group.
+ */
+export const ownWrites = createRecentIds(5000);
+
+/**
+ * How long a save waits for the refreshed list before closing the screen. On a
+ * healthy backend the refetch is done well within this, so the list the user
+ * returns to already shows the change; when the backend is slow the screen
+ * closes anyway and the refetch finishes in the background, instead of keeping
+ * the user on a spinner for every sequential round trip.
+ */
+const SAVE_REFRESH_WAIT_MS = 1500;
+
+async function refreshAfterWrite(groupId: string): Promise<void> {
+  const refresh = loadExpensesForGroup(groupId);
+  // Past the wait nobody awaits it any more; a later failure must not surface
+  // as an unhandled rejection.
+  refresh.catch(() => {});
+  try {
+    await settleWithin(refresh, SAVE_REFRESH_WAIT_MS);
+  } catch {
+    // The write succeeded; a failed refetch must not turn into a save error
+    // (retrying it would book the expense twice). The next reload catches up.
+  }
+}
 
 /**
  * Splits `amount` evenly across `participantIds`, with the rounding remainder on
@@ -54,33 +93,41 @@ export function clearSplitSessionData() {
   useSplitDataStore.getState().clearSessionData();
 }
 
-export async function loadExpensesForGroup(groupId: string): Promise<void> {
-  const payload = await fetchExpensesForGroupPayload(groupId);
-  const settlements = await fetchSettlementsForGroup(groupId);
-  useSplitDataStore
-    .getState()
-    .replaceExpensesAndSharesForGroup(
-      groupId,
-      payload.expenses,
-      payload.expenseShares,
-      payload.expensePayers,
-      settlements,
-    );
+export function loadExpensesForGroup(groupId: string): Promise<void> {
+  return singleFlight(`group:${groupId}`, async () => {
+    const [payload, settlements] = await Promise.all([
+      fetchExpensesForGroupPayload(groupId),
+      fetchSettlementsForGroup(groupId),
+    ]);
+    useSplitDataStore
+      .getState()
+      .replaceExpensesAndSharesForGroup(
+        groupId,
+        payload.expenses,
+        payload.expenseShares,
+        payload.expensePayers,
+        settlements,
+      );
+  });
 }
 
-export async function loadExpensesForAllGroups(groupIds: string[]): Promise<void> {
-  if (groupIds.length === 0) return;
-  const payload = await fetchExpensesForGroupsPayload(groupIds);
-  const settlementsLists = await Promise.all(groupIds.map((id) => fetchSettlementsForGroup(id)));
-  const settlements = settlementsLists.flat();
-  useSplitDataStore
-    .getState()
-    .replaceAllExpensesAndShares(
-      payload.expenses,
-      payload.expenseShares,
-      payload.expensePayers,
-      settlements,
-    );
+export function loadExpensesForAllGroups(groupIds: string[]): Promise<void> {
+  if (groupIds.length === 0) return Promise.resolve();
+  const key = `all:${[...groupIds].sort().join(',')}`;
+  return singleFlight(key, async () => {
+    const [payload, settlements] = await Promise.all([
+      fetchExpensesForGroupsPayload(groupIds),
+      fetchSettlementsForGroups(groupIds),
+    ]);
+    useSplitDataStore
+      .getState()
+      .replaceAllExpensesAndShares(
+        payload.expenses,
+        payload.expenseShares,
+        payload.expensePayers,
+        settlements,
+      );
+  });
 }
 
 export const splitData = {
@@ -151,7 +198,7 @@ export const splitData = {
       payers = [{ userId: paidBy || createdBy, amount }];
     }
 
-    await createExpenseRemote({
+    const newId = await createExpenseRemote({
       groupId,
       title,
       description,
@@ -166,7 +213,8 @@ export const splitData = {
       receiptStoragePath,
       ocrSuggestions,
     });
-    await loadExpensesForGroup(groupId);
+    if (newId) ownWrites.add(newId);
+    await refreshAfterWrite(groupId);
   },
 
   updateExpense: async (input: {
@@ -227,6 +275,7 @@ export const splitData = {
       }
     }
 
+    ownWrites.add(input.expenseId);
     await updateExpenseRemote({
       expenseId: input.expenseId,
       groupId: input.groupId,
@@ -241,12 +290,13 @@ export const splitData = {
       receiptStoragePath: input.receiptStoragePath,
       ocrSuggestions: input.ocrSuggestions,
     });
-    await loadExpensesForGroup(input.groupId);
+    await refreshAfterWrite(input.groupId);
   },
 
   deleteExpense: async (expenseId: string, groupId: string) => {
+    ownWrites.add(expenseId);
     await softDeleteExpenseRemote(expenseId);
-    await loadExpensesForGroup(groupId);
+    await refreshAfterWrite(groupId);
   },
 
   addSettlement: async (input: {
@@ -256,7 +306,11 @@ export const splitData = {
     amount: number;
     note?: string;
   }) => {
-    await createSettlementRemote(input);
+    // Waits for the full refetch, unlike the expense writes: the settlement
+    // screen's suggestions come from this data, and a stale suggestion left on
+    // screen invites recording the same payment twice.
+    const id = await createSettlementRemote(input);
+    if (typeof id === 'string') ownWrites.add(id);
     await loadExpensesForGroup(input.groupId);
   },
 };
