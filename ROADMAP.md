@@ -74,6 +74,8 @@ App Store text, release notes, website, README) so nothing users or readers see 
   - **Sprint #6 is closed** (2026-11-30): the last item, the `profiles.email` revoke, is on production (`20261130120000_revoke_profiles_email.sql`, PR #44) after the API Gateway logs showed no `email` requests. Same day: Expo 58.1 with its SDK packages and Supabase CLI 3.4.0 (PR #48; Expo's pin check had turned every PR red), one Renovate group for the Expo SDK, staging keep-alive on `main` twice a week. The Expo bump is an app change, so the next release builds anew.
   - **Sprint #7 started (2026-11-30):** password reset is merged (PR #51) and its hosted side is live: SMTP2GO custom SMTP (`splitsnap-auth`), Turkish recovery template, redirect URL, site deploy with the AASA path and fallback page (PR #52). A recovery mail sent from the Dashboard reached a real inbox. The app side ships with the next build. The site is a hand-deployed Workers project (`docs/APP-STORE.md` → Website); its deploys had failed since May, so the live privacy policy was the 29 May version until this deploy.
   - **Next:** Sprint #7 continues with onboarding & email verification (first decision: turn on email confirmation in production?), then social sign-in, secure auth storage, rate-limit UX, the register-screen privacy link, and the unified auth screen last; the group expense order fold-in fits anywhere. Feedback unification (Alert vs Toast) moved to Sprint #8.
+  - **2026-12-03:** 1.3.1 (Build 19) passed the phone smoke test and is in review. The site is now a product page and the privacy policy was checked against the current Apple developer agreement (PR #62, deployed). **Sprint order changed:** English (#12) runs right after #8, before #9–#11; the UI polish that shared #12 is now #14, with the home-header / group-creation question added there.
+  - **Open before Sprint #7 resumes (2026-12-03):** PR #62 (branch `docs/roadmap-group-delete-splash-loading`: site, privacy policy, robots/sitemap, roadmap) is **not merged**. Its CI fails only on `expo install --check`: Expo published `expo` 58.1.1 and `expo-router` 58.0.34 on 2026-12-02, so `main` and every PR are red until they are aligned. Decision: wait for Renovate's *expo sdk* PR (Dependency Dashboard #5 lists `renovate/expo-sdk` under *Pending Status Checks*, i.e. its release-age wait), merge it, then update #62 from `main` and merge. The site changes in #62 are already deployed. Then, before Sprint #7 work: talk through the other App Store apps named SplitSnap (developer, to discuss). Start new Sprint #7 branches from `main` after #62 lands, not from this branch.
   - **Standing rule:** every production build passes the full pre-release test gate first (`docs/APP-STORE.md` → *Yayın öncesi test kapısı*); in practice that is the Release workflow plus the phone check.
 
 ---
@@ -240,6 +242,25 @@ unified auth screen, so do them together and leave the visual consolidation for 
   - **[Code done · 2026-12-01, for 1.3.1]** The toggle already existed in the list header (since
     July) but defaulted to the expense date and reset on every visit. Now defaults to *Eklenme
     tarihi* and remembers the choice per device (`src/stores/expense-sort-store.ts`).
+- **[🐛 Medium] Empty-state flash on home while syncing (skeleton / shimmer).** *(pulled forward
+  from #9 for 1.3.2, developer, 2026-12-01)* Seen on 1.3.1 (TestFlight) **right after signing in**:
+  sign-out clears the MMKV cache, so the first screen after a login (like a fresh install) shows
+  "Henüz grup yok" until the sync lands. A normal launch of a signed-in account opens with its
+  cached groups (checked by the developer, 2026-12-01). No loading state
+  exists; `groups/index.tsx` branches on `groups.length === 0` while Supabase sync is fire-and-forget,
+  so a cold MMKV cache renders "Henüz grup yok 🏖️" mid-fetch. *Fix:* add `_syncing` /
+  `initialSyncDone` to `split-data-store.ts`, gate the empty state, render an opacity-pulse skeleton
+  (reanimated is already a dep; no `expo-linear-gradient`). ~1–1.5h. `needs: nothing (adds the first part of the sync-state flag) · blocks: nothing`
+- **[🧹 Low] Outward-facing pass: privacy policy and website.** *(fold-in, developer, 2026-12-03)*
+  **[Done · 2026-12-03]** The privacy policy was checked against the current Apple Developer
+  Program License Agreement (data scope, security, third-party processing): the OpenAI retention
+  claim was corrected (up to 30 days for abuse monitoring), and group visibility, security,
+  cross-border processing and post-deletion receipt photos were added. The homepage is now a
+  product page in the logo purple. Both deployed; PR #62. `splitsnap@borak.dev` is a YunoHost alias
+  (sends and receives). Search Console: the `borak.dev` Domain property covers
+  `splitsnap.borak.dev`. Gravatar does not show in Gmail/Outlook/Apple Mail; Gmail needs a Google
+  account on that address, everything else BIMI with a paid certificate (not worth it).
+  `needs: nothing · blocks: nothing`
 - **[🚀 Medium] Profile avatars.** *(optional tail — may slip to Backlog)* `profiles.avatar_url`
   exists and `mapProfileToUser` reads it, but nothing writes it and every surface renders initials.
   Needs an image picker, a Storage bucket with its own RLS, resize-on-upload, and a display
@@ -291,10 +312,44 @@ Card Stack UI (which retunes the sheets these screens embed).
   inline `parseFloat(x.replace(',', '.'))` reimplementing `parseAmount`. `needs: nothing · blocks:
   nothing (do alongside the refactor while touching services)`
 
+### Sprint #12 · English & localization — *go global, strings written once* · ships
+
+**Pulled ahead to run right after #8** (developer, 2026-12-03): a Turkish-only app is the
+limiting factor for growth, so English comes before the feature Sprints (#9–#11). It still waits
+for the `ExpenseForm` extraction (#8) so shared strings aren't dictionaried twice. Do the voice
+cleanup *inside* the translation dictionary so ~400 strings aren't rewritten twice. The UI polish
+that used to share this Sprint moved to #14.
+
+- **[🚀 Medium] Localization (en / tr).** ~200 strings with Turkish-specific characters, likely
+  400+ including ASCII-only, across ~10.5k lines. Device-locale or user preference. Write the
+  Activity Log's action-to-sentence mapping against a dictionary from day one. **Auth e-mails too:**
+  Supabase keeps one template per e-mail type for the whole project, so the Turkish recovery mail
+  (`supabase/templates/recovery.html`, pasted into the Dashboard) needs a language switch. Store the
+  user's language in `user_metadata` and branch in the template (`{{ if eq .Data.locale "en" }}`),
+  or move to the Send Email hook. Check whether the subject line accepts the same template syntax;
+  if not, a bilingual subject is the simple fallback. `needs: ExpenseForm
+  extraction (#8) · blocks: nothing`
+- **[🧹 Low] One Turkish voice (settle on formal "siz").** The app mixes formal (auth, validation,
+  expense forms, profile, group detail) and informal (whole dashboard, `balance-groups-sheet`,
+  `expense-ledger-sheet`, strength meter). Formal fits a finance app and is the majority. Fix inside
+  the dictionary. Also: "Eşitsiniz" is odd for a zero balance, "TEHLİKELİ ALAN" is a calque, and
+  "Harcama Dökümüm" vs "Harcama Detayı" use two words for one idea. `needs: Localization · blocks:
+  nothing`
+- **[🚀 Medium] English website and App Store localization.** *(developer, 2026-12-03)* The site
+  (`website/`: home, privacy policy, invite and reset-password fallbacks) is Turkish only. Add
+  English pages (`/en/`, `/en/privacy`, or one page per language with a switch), `hreflang` links,
+  and pick the language from `Accept-Language` or a visible toggle; the privacy policy must say the
+  same thing in both languages. App Store Connect: add the English (U.S.) localization from
+  `docs/store-assets/listing.md`, fixing its open issues 1–3 first, plus English screenshots
+  taken with the app in English. Ships with the same release as the in-app English.
+  `needs: Localization · blocks: nothing`
+
+---
+
 ### Sprint #9 · Trust the numbers & resilience — *one sync-state flag ties several of these* · ships
 
-`Empty-State Flash` and `Sync Failures Swallowed` need the same missing thing — a `syncing /
-succeeded / failed` flag on the store — so they are cheaper done together. The currency-format bug
+`Sync Failures Swallowed` needs a `syncing / succeeded / failed` flag on the store. The first
+part of that flag lands with the empty-state fix pulled into Sprint #7 (1.3.2); extend it here. The currency-format bug
 is the free entry point of multi-currency and can be pulled forward anytime.
 
 - **[🐛 High] Retrying a failed save can create a duplicate expense.** Every write in
@@ -302,12 +357,6 @@ is the free entry point of multi-currency and can be pulled forward anytime.
   fails on a flaky connection, the user retries and books a second identical expense. *Fix:*
   distinguish "write failed" from "write succeeded, refresh failed" and only allow retry on the
   former; or a client-generated idempotency key. `needs: nothing · blocks: nothing`
-- **[🐛 Medium] Empty-state flash on home while syncing (skeleton / shimmer).** No loading state
-  exists; `groups/index.tsx` branches on `groups.length === 0` while Supabase sync is fire-and-forget,
-  so a cold MMKV cache renders "Henüz grup yok 🏖️" mid-fetch. *Fix:* add `_syncing` /
-  `initialSyncDone` to `split-data-store.ts`, gate the empty state, render an opacity-pulse skeleton
-  (reanimated is already a dep; no `expo-linear-gradient`). ~1–1.5h. `needs: sync-state flag · blocks:
-  nothing`
 - **[🐛 Medium] Sync failures are swallowed everywhere.** Empty catches in `groups-sync.ts`,
   `expenses-sync.ts`, `auth-context.tsx`, and the pull-to-refresh handlers. A failed user refresh
   must say so (Toast); background failure should set a flag the home screen surfaces with a "last
@@ -343,6 +392,13 @@ The `activity_log` table, indexes and RLS already exist (`20260405140000_week3_c
 reads or writes it. Building it here unblocks the suggestion explainer and the deleted-account
 write-off audit trail, and completes the "leave a group" banner from #9.
 
+- **[🚀 Medium] Delete a group, leave a group.** *(developer request, 2026-12-01)* Neither exists:
+  `groups.deleted_at` (soft delete, fetches already filter it) and the `group.deleted` activity type
+  are in the schema, but there is no RPC or UI, and no "Gruptan Ayrıl" either. Rules to settle:
+  only the owner deletes; refuse while any balance is open (or require an explicit write-off);
+  soft delete keeps history readable for members per the former-member decision; log
+  `group.deleted` / `member.left` to the activity log. Needs a migration (RPC + grants) planned in
+  `docs/DATABASE.md` first. `needs: Group activity log (for the audit entry) · blocks: nothing`
 - **[🚀 Medium] Group activity log.** Chronological per-group feed (who added/edited/deleted an
   expense, joined/left, recorded/undid a settlement), reachable from the group header, on
   `groups/[groupId]/activity.tsx`. **Write via DB triggers, not app-side inserts** — `AFTER
@@ -420,27 +476,11 @@ changed first. Both the format bug (#9) and the payer/split refactor (#8) come b
   payment QR codes, or link out. Encodes amounts, so it must come after multi-currency. `needs:
   multi-currency · blocks: nothing`
 
-### Sprint #12 · Localization, voice & UI polish — *strings written once* · ships
+### Sprint #14 · UI polish — *sheets, launch, home header* · ships
 
-Do the voice cleanup *inside* the translation dictionary so ~400 strings aren't rewritten twice;
-this comes after the `ExpenseForm` extraction (#8) so shared strings aren't dictionaried twice
-either. Sheet appearance follows sheet behaviour.
+Split out of #12 on 2026-12-03 when English was pulled ahead. Sheet appearance follows sheet
+behaviour.
 
-- **[🚀 Medium] Localization (en / tr).** ~200 strings with Turkish-specific characters, likely
-  400+ including ASCII-only, across ~10.5k lines. Device-locale or user preference. Write the
-  Activity Log's action-to-sentence mapping against a dictionary from day one. **Auth e-mails too:**
-  Supabase keeps one template per e-mail type for the whole project, so the Turkish recovery mail
-  (`supabase/templates/recovery.html`, pasted into the Dashboard) needs a language switch. Store the
-  user's language in `user_metadata` and branch in the template (`{{ if eq .Data.locale "en" }}`),
-  or move to the Send Email hook. Check whether the subject line accepts the same template syntax;
-  if not, a bilingual subject is the simple fallback. `needs: ExpenseForm
-  extraction (#8) · blocks: nothing`
-- **[🧹 Low] One Turkish voice (settle on formal "siz").** The app mixes formal (auth, validation,
-  expense forms, profile, group detail) and informal (whole dashboard, `balance-groups-sheet`,
-  `expense-ledger-sheet`, strength meter). Formal fits a finance app and is the majority. Fix inside
-  the dictionary. Also: "Eşitsiniz" is odd for a zero balance, "TEHLİKELİ ALAN" is a calque, and
-  "Harcama Dökümüm" vs "Harcama Detayı" use two words for one idea. `needs: Localization · blocks:
-  nothing`
 - **[🎨 Medium] Card-stack UI for payer/split selection.** Fine-tune swipe/gesture animations on the
   custom bottom sheets for smooth card-stack sliding. `needs: ExpenseForm extraction (#8) · blocks:
   Liquid Glass`
@@ -460,12 +500,29 @@ either. Sheet appearance follows sheet behaviour.
   can host what the custom bar does today: the center "+" action and the swipe gesture. If they cannot,
   keep the custom bar and give it `expo-glass-effect`.
 
+- **[🎨 Low] Branded splash screen.** *(developer request, 2026-12-01)* `expo-splash-screen` is
+  configured with a background colour only (`app.json`). Try an animated splash first (logo
+  animation with reanimated, or Lottie, handed off from the native splash once fonts and the MMKV
+  store are ready); if it does not feel right, fall back to the static logo + brand colour with a
+  dark-mode variant. Native change, ships with a new build. Pairs with the empty-state skeleton so
+  the launch reads as one sequence. **Same pass: the home screen slides in from the right** on
+  launch and after login, like a pushed page. The root `Stack` (`src/app/_layout.tsx`) keeps the
+  default iOS transition, so the `index` → `/groups` redirect and `router.replace('/groups')` push
+  the `(app)` group onto it (the inner `groups/index` already has `animation: 'none'`). Give the
+  root `(app)` / `(auth)` screens `animation: 'none'` or `'fade'`, chosen together with the splash
+  hand-off. `needs: nothing · blocks: nothing`
 - **[🎨 Low] Biometric app lock (FaceID / TouchID).** Optional privacy shield via
   `expo-local-authentication` on open / before sensitive actions — not for login (session persists).
   `needs: nothing · blocks: nothing`
+- **[🎨 Medium] Home header actions and group creation entry points.** *(developer, 2026-12-03,
+  evaluate first)* The *Katıl* / *+ Oluştur* buttons in the home header have started to look out
+  of place. Options to weigh: keep *Katıl* where it is (or move it into an empty-state / groups
+  section action) and add **"Grup oluştur" as the last row of the group picker** that the centre
+  "+" button opens (`quick-add` group picker), so a new group can be made where a user is already
+  choosing one. Decide the header's final look together with the Liquid Glass / native-tabs
+  question above, so it is redesigned once. `needs: nothing · blocks: nothing`
 
 ---
-
 
 ## Continuous Lane · Independent Chores (grab-bag)
 
@@ -543,6 +600,15 @@ Large, no dependency yet. Pulled up when they become a dependency or you choose 
   suggest draft expenses. *Shared abstraction:* this and Itemized Splitting both produce "here is a
   suggested expense, confirm or edit it" — whichever is built first should introduce the shared
   draft-expense concept so they don't grow two flows. `independent (for now)`
+- **[🚀 Medium] Join and view a group without the app (QR / web link).** *(developer, 2026-12-03)*
+  Today every member needs the iOS app, so a group with one Android user cannot use SplitSnap at all.
+  Idea seen in another app of the same name (r/IMadeThis): a QR code or link opens a web view of the
+  group where a guest sees balances and can add an expense without installing anything. A lighter
+  first step than an Android build, which is far off (receipt OCR has no Android path yet: Apple
+  Vision is iOS-only). Open questions when pulled up: guest identity (anonymous Supabase sign-in or a
+  per-group guest token, and how a guest later claims an account), RLS for guests, what the web view
+  is (a static page on `splitsnap.borak.dev` calling Supabase, or Expo web), and abuse limits on the
+  link. `needs: nothing · blocks: nothing`
 - **Profile avatars** — listed as the optional tail of Sprint #7; drops here if it doesn't make that
   cut. `needs: Storage bucket + RLS`
 - **[🧹 Low] Overnight agent runs the gates (NightShift for SplitSnap).** The idea in

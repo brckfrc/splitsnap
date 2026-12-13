@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SplitSnap — Gizlilik Politikası</title>
+  <link rel="canonical" href="https://splitsnap.borak.dev/privacy" />
   <link rel="icon" type="image/x-icon" href="/favicon.ico" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
@@ -62,7 +63,7 @@
     </header>
 
     <h1>Gizlilik Politikası</h1>
-    <p class="updated">Son güncelleme: 30 Kasım 2026</p>
+    <p class="updated">Son güncelleme: 3 Aralık 2026</p>
 
     <p>
       SplitSnap ("Uygulama"), grup içi harcamaları kaydetmenizi, fiş fotoğraflarından
@@ -78,10 +79,22 @@
       <tr><td>Grup, harcama ve ödeme kayıtları</td><td>Uygulamanın temel işlevi (harcama bölüşümü ve hesaplama)</td></tr>
       <tr><td>Fiş fotoğrafları</td><td>Harcama kaydına ek olarak saklama ve OCR ile otomatik doldurma</td></tr>
       <tr><td>Fişten çıkarılan metin</td><td>İşletme adı, tarih ve tutarın yapılandırılması (aşağıdaki OpenAI maddesine bakınız)</td></tr>
+      <tr><td>Fiş okuma kullanım sayısı</td><td>Günlük kullanım sınırının uygulanması (kötüye kullanımı önlemek için)</td></tr>
       <tr><td>Cihaz üzeri teknik veriler</td><td>Oturumun ve uygulama tercihlerinin cihazda saklanması</td></tr>
     </table>
+    <p>
+      Bu tablo dışında veri toplanmaz. Konum, rehber, sağlık verisi veya cihaz tanımlayıcıları
+      işlenmez; kamera ve fotoğraf arşivine yalnızca siz fiş eklemek istediğinizde erişilir.
+    </p>
 
-    <h2>2. Verilerin Saklandığı Yer</h2>
+    <h2>2. Grup Üyelerinin Gördükleri</h2>
+    <p>
+      Bir gruba katıldığınızda o grubun üyeleri <strong>adınızı</strong>, gruba eklediğiniz
+      harcama ve ödeme kayıtlarını ve bu kayıtlara eklenmiş fiş fotoğraflarını görebilir.
+      E-posta adresiniz diğer kullanıcılara gösterilmez.
+    </p>
+
+    <h2>3. Verilerin Saklandığı Yer</h2>
     <p>
       Hesap ve uygulama verileri, altyapı sağlayıcımız <strong>Supabase</strong> üzerinde
       (PostgreSQL veritabanı ve dosya depolama) güvenli şekilde tutulur. Fiş görselleri özel
@@ -94,41 +107,59 @@
       e-postanın içeriği işlenir; e-postalarda açılma veya tıklama takibi yapılmaz.
     </p>
 
-    <h2>3. Üçüncü Taraf: OCR / Yapay Zekâ</h2>
+    <h2>4. Üçüncü Taraf: OCR / Yapay Zekâ</h2>
     <p>
       Fiş okuma özelliğinde, görüntüden metne dönüştürme işlemi <strong>cihazınızda</strong>
       (Apple Vision) yapılır; <strong>fiş görseli buluta gönderilmez</strong>. Yalnızca elde
       edilen <strong>ham metin</strong>, işletme adı/tarih/tutar alanlarını yapılandırmak üzere
-      <strong>OpenAI</strong> (gpt-6-luna) servisine iletilir. Bu metin OpenAI tarafından model
-      eğitiminde kullanılmaz ve yanıt alındıktan sonra kalıcı olarak saklanmaz.
+      <strong>OpenAI</strong> servisine iletilir. Bu metin hesabınızla ilişkilendirilmeden
+      gönderilir ve OpenAI tarafından model eğitiminde kullanılmaz. OpenAI, API isteklerini
+      kötüye kullanımı tespit etmek amacıyla en fazla 30 gün saklayabilir; SplitSnap bu metni
+      ayrıca saklamaz.
+    </p>
+    <p>
+      Supabase, SMTP2GO ve OpenAI verileri yalnızca bu hizmeti sunmak için, bizim adımıza
+      işler. Bu sağlayıcıların sunucuları Türkiye dışında bulunabilir; Uygulama'yı kullanarak
+      verilerinizin bu amaçla yurt dışına aktarılmasını kabul etmiş olursunuz.
     </p>
 
-    <h2>4. Verilerin Kullanılmadığı Durumlar</h2>
+    <h2>5. Güvenlik</h2>
     <ul>
-      <li>Verileriniz reklam veya pazarlama amacıyla <strong>satılmaz, kiralanmaz, paylaşılmaz</strong>.</li>
-      <li>Uygulama herhangi bir <strong>üçüncü taraf reklam/izleme (tracking) SDK'sı</strong> içermez.</li>
+      <li>Uygulama ile sunucular arasındaki tüm iletişim şifreli bağlantı (HTTPS/TLS) üzerinden yapılır.</li>
+      <li>Veritabanı erişimi satır düzeyinde yetkilendirme ile sınırlıdır: yalnızca kendi verilerinizi ve üyesi olduğunuz grupların kayıtlarını görebilirsiniz.</li>
+      <li>Servis anahtarları uygulamanın içinde değil, sunucu tarafında tutulur.</li>
     </ul>
 
-    <h2>5. Hesap ve Veri Silme</h2>
+    <h2>6. Verilerin Kullanılmadığı Durumlar</h2>
+    <ul>
+      <li>Verileriniz reklam veya pazarlama amacıyla <strong>satılmaz, kiralanmaz, paylaşılmaz</strong>.</li>
+      <li>Uygulama herhangi bir <strong>üçüncü taraf reklam, izleme (tracking), analitik veya çökme raporlama SDK'sı</strong> içermez.</li>
+    </ul>
+
+    <h2>7. Hesap ve Veri Silme</h2>
     <p>
       Uygulama içinden <strong>Profil → Hesabı Sil</strong> ile hesabınızı silebilirsiniz.
       Hesap silindiğinde kişisel bilgileriniz (ad, e-posta) kaldırılır ve hesabınıza tekrar
       erişilemez. Birlikte olduğunuz gruplardaki ortak harcama kayıtları, diğer üyelerin
       hesaplamalarının bozulmaması için <strong>anonimleştirilmiş</strong> ("Silinmiş Kullanıcı")
-      biçimde korunabilir.
+      biçimde korunabilir; bu kayıtlara eklediğiniz fiş fotoğrafları da grubun diğer üyeleri
+      için saklanmaya devam eder.
+    </p>
+    <p>
+      Hesabınız silinmedikçe verileriniz, hizmeti sunmak için gerektiği sürece saklanır.
     </p>
 
-    <h2>6. Haklarınız (KVKK / GDPR)</h2>
+    <h2>8. Haklarınız (KVKK / GDPR)</h2>
     <p>
       Kişisel verilerinize erişme, düzeltilmesini veya silinmesini isteme haklarına sahipsiniz.
       Talepleriniz için <a href="mailto:splitsnap@borak.dev">splitsnap@borak.dev</a> adresinden
       bize ulaşabilirsiniz.
     </p>
 
-    <h2>7. Çocukların Gizliliği</h2>
+    <h2>9. Çocukların Gizliliği</h2>
     <p>Uygulama 13 yaşın altındaki kullanıcılara yönelik değildir ve bu yaş grubundan bilerek veri toplamaz.</p>
 
-    <h2>8. Değişiklikler</h2>
+    <h2>10. Değişiklikler</h2>
     <p>Bu politika zaman zaman güncellenebilir. Önemli değişikliklerde bu sayfadaki "Son güncelleme" tarihi yenilenir.</p>
 
     <footer>

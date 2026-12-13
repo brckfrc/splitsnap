@@ -6,6 +6,9 @@ The store text as it stands in App Store Connect, copied from the developer's no
 here in the same breath. The Turkish text was copied from App Store Connect on 2026-11-24 (version 1.2.1), after
 issues 1–3 below were fixed there.
 
+**Only the Turkish localization is live (checked 2026-12-03).** The English text below is a draft
+for a future English localization; fix its open issues before adding it in App Store Connect.
+
 ## Turkish (primary, 1.2.1)
 
 ### Promotional text
