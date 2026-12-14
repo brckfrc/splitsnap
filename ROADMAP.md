@@ -177,15 +177,25 @@ unified auth screen, so do them together and leave the visual consolidation for 
     stays on the reset screen, link path via `simctl openurl`, reused link → "Bağlantı Geçersiz").
     The simulator run caught a bug: a second link opened while the reset screen was mounted was
     never verified; verification is now keyed by token.
+- **[🚀 High] OTA updates: `expo-updates` + an OTA path in the Release workflow.** *(developer,
+  2026-12-14; do first)* JS-only fixes ship without a build or an App Store review; the developer
+  picks build or OTA per release, CI guards the choice with a fingerprint gate. Plan and decisions:
+  [`docs/plans/ota-updates.md`](docs/plans/ota-updates.md). Ships in the 1.4.0 build with
+  onboarding. `needs: nothing · blocks: shipping later Sprint #7 JS fixes without a build`
 - **[🚀 High] Onboarding & verification flow.** Re-enable email confirmation and handle the
   unconfirmed-session UX; a verification waiting screen, then a profile customization wizard
   (display name, currency, theme) every new sign-up passes through. Architecturally decoupled from
   login/signup — both email and social first-time users route here. `needs: email confirmation
   decision · blocks: Unified Auth Screen`
+  - **Decided 2026-12-14:** confirmation on, link + code; wizard = name (required), theme, join or
+    create a group; currency moves to #11. Plan: [`docs/plans/onboarding.md`](docs/plans/onboarding.md).
 - **[🚀 High] Social & passwordless sign-in.** Native Apple (`expo-apple-authentication`) + Google
   (`@react-native-google-signin/google-signin`) via `signInWithIdToken`, plus email OTP / magic
   link. *Prerequisites:* Apple Developer (App ID, Services ID, key) + Google Cloud OAuth client IDs
   + Supabase Auth config. `needs: developer-account setup · blocks: Unified Auth Screen`
+  - **Passkey (optional, 2026-12-14):** Supabase has passkey sign-in, still beta; React Native needs
+    a native module (a build). `webcredentials:splitsnap.borak.dev` is already set up. After
+    Apple/Google, once Supabase drops the beta label.
 - **[🔐 Medium] Hardened auth storage.** Supabase sessions live in `AsyncStorage`
   (`lib/supabase.ts`), readable from a backup/compromised device. Move to an `expo-secure-store`
   adapter — the package is already installed and listed as a plugin but never used. `needs: nothing
