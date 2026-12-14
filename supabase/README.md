@@ -64,10 +64,12 @@ Bu dosya aynı zamanda "migration'lar tek başına çalışan bir veritabanı ü
 Bu ayarlar migration değil; `config.toml` yalnızca local stack'i ayarlar. Canlıda Dashboard'dan girilir:
 
 - **Authentication → Emails → SMTP Settings:** custom SMTP açık. Host `mail-eu.smtp2go.com`, port `2525` (alternatif `587`), kullanıcı SMTP2GO'daki `splitsnap-auth` (SMTP2GO kullanıcı adları tüm SMTP2GO'da tekil olmak zorunda) (şifresi SMTP2GO'da). Gönderen `noreply@borak.dev`, ad `SplitSnap`. Bu SMTP kullanıcısında tıklama/açılma takibi **kapalı** olmalı: takip linkleri yeniden yazar ve sıfırlama token'ını bozar.
-- **Authentication → URL Configuration:** Site URL `https://splitsnap.borak.dev`; Redirect URLs listesinde `https://splitsnap.borak.dev/reset-password`. Listede olmayan bir `redirectTo` Site URL'e düşer.
+- **Authentication → URL Configuration:** Site URL `https://splitsnap.borak.dev`; Redirect URLs listesinde `https://splitsnap.borak.dev/reset-password` ve `https://splitsnap.borak.dev/verify-email`. Listede olmayan bir `redirectTo` Site URL'e düşer.
+- **Authentication → Sign In / Providers → Email:** **Confirm email** açık (1.4.0 ile zorunlu; mevcut hesaplar önceden onaylı olduğundan etkilenmez).
+- **Authentication → Emails → Templates → Confirm signup:** konu `SplitSnap E-posta Doğrulama`, gövde `supabase/templates/confirmation.html` dosyasının tamamı.
 - **Authentication → Emails → Templates → Reset Password:** konu `SplitSnap Şifre Sıfırlama`, gövde `supabase/templates/recovery.html` dosyasının tamamı. Şablon değişince ikisini birlikte güncelle.
 - **Authentication → Rate Limits:** custom SMTP açılınca e-posta sınırı saatte 30'a çıkar; kullanıcı başına en az 60 sn aralık kalır (uygulamadaki "Tekrar Gönder" sayacı da 60 sn).
-- **Universal link:** `/reset-password` yolu `website/.well-known/apple-app-site-association` içinde. Apple bu dosyayı kendi CDN'inden önbellekler; site deploy'undan sonra yeni yol cihazlara gecikmeli ulaşabilir.
+- **Universal link:** `/reset-password` ve `/verify-email` yolları `website/.well-known/apple-app-site-association` içinde. Apple bu dosyayı kendi CDN'inden önbellekler; site deploy'undan sonra yeni yol cihazlara gecikmeli ulaşabilir.
 
 ## Denetim (prod, salt okunur)
 

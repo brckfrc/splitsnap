@@ -1,6 +1,6 @@
 # Plan: onboarding and email verification
 
-Status: planned 2026-12-14, not started; after OTA updates. ROADMAP item: Sprint #7 →
+Status: implemented 2026-12-14 (awaiting 1.4.0 build, site deploy, and hosted Supabase Auth settings). ROADMAP item: Sprint #7 →
 *Onboarding & verification flow*. Ships in the 1.4.0 build.
 
 ## Decisions (developer, 2026-12-14)
@@ -12,6 +12,11 @@ Status: planned 2026-12-14, not started; after OTA updates. ROADMAP item: Sprint
   theme (skippable), join or create a group (skippable). Default currency moves to the currency
   sprint (#11).
 - Apple/Google first-time users go through the same wizard once social sign-in lands.
+- **Existing-account cutoff (developer, 2026-12-14):** the wizard appears **only** when
+  `user_metadata.onboarding_completed_at` is absent **and** auth `created_at` is strictly after a
+  single date constant in code (`ONBOARDING_CUTOFF_ISO` in `src/utils/onboarding.ts`, set to the
+  1.4.0 release date). Nothing is stored on the device, and nothing is written to existing users'
+  metadata.
 
 ## App
 
@@ -23,8 +28,10 @@ Status: planned 2026-12-14, not started; after OTA updates. ROADMAP item: Sprint
    verifies with `verifyOtp({ token_hash, type: 'email' })`, like `reset-password.tsx` (keyed by
    token, invalid/expired state). Reuse the reset components and error mapping.
 4. Wizard after the first verified sign-in. "Done" lives in `user_metadata`
-   (`onboarding_completed_at`), so no migration. Accounts created before the release never see it:
-   decide the cutoff by `created_at` or set the flag on first launch for existing users.
+   (`onboarding_completed_at`), so no migration. Accounts created on or before
+   `ONBOARDING_CUTOFF_ISO` skip the wizard without any device state or metadata write.
+   Local/staging seed accounts (`supabase/seed.sql`) set `onboarding_completed_at` so Maestro and
+   local dev runs land straight on `/groups`.
 5. Register screen: the privacy-policy line under the CTA (separate ROADMAP item, same screen).
 6. Tests: pure helpers (param parsing, error mapping) in Jest; the flow against Mailpit locally.
 
@@ -38,8 +45,13 @@ Status: planned 2026-12-14, not started; after OTA updates. ROADMAP item: Sprint
 - Hosted settings, done by the developer with values handed over: "Confirm email" on, the
   template pasted, `https://splitsnap.borak.dev/verify-email` in Redirect URLs.
 
-## Open questions for implementation
+## Open questions for implementation (resolved 2026-12-14)
 
-- Cutoff rule for existing accounts (above).
-- Whether a signed-in but unconfirmed session can exist at all with confirmation on (it should
-  not for email sign-up; check Supabase's behaviour for email change).
+- **Cutoff rule for existing accounts:** settled above — `shouldShowOnboarding` requires missing
+  `onboarding_completed_at` AND `created_at > ONBOARDING_CUTOFF_ISO` (single code constant, no
+  device flag, no write to existing accounts).
+- **Signed-in but unconfirmed session:** with `enable_confirmations = true`, GoTrue returns
+  `session: null` from `signUp` and rejects `signInWithPassword` with `email_not_confirmed`, so an
+  unconfirmed email sign-up never receives a session. For an email change (`updateUser({ email })`),
+  the user is already confirmed on their current address while `new_email` awaits confirmation (and
+  SplitSnap does not expose email changes in-app). Verified locally against GoTrue + Mailpit.

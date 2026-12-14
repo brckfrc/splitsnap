@@ -46,6 +46,8 @@ E-mails the local stack would send (sign-up confirmation, password reset) show u
 
 A token works once and expires after an hour (`otp_expiry`). Restore a seed account's password afterwards with `supabase db reset` (or reset it to `localdev123` from Studio → Authentication).
 
+**Testing email confirmation locally.** `supabase/config.toml` enables `enable_confirmations = true` and uses `supabase/templates/confirmation.html` (restart the stack after template/config changes and wait a second before requesting mail). Sign up with a fresh address, read the code or `token_hash` in Mailpit, and test either the 6-digit code on **E-postanızı Doğrulayın** or the custom-scheme link: `xcrun simctl openurl booted "splitsnap://verify-email?token_hash=<hash>&type=email"`. Seeded accounts (`deniz@`, `mert@`, `sude@`) carry `onboarding_completed_at` in `seed.sql` so local dev and Maestro smoke runs bypass the onboarding wizard.
+
 **Edge Functions** run inside the local stack. `delete-account` works with no setup, because the CLI injects the local service-role key. `parse-receipt` needs an OpenAI key in `supabase/functions/.env` (gitignored), one line `OPENAI_API_KEY=sk-...`. Without it the function fails and the app falls back to its on-device heuristic parser.
 
 ## 2. Production configuration

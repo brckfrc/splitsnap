@@ -28,14 +28,24 @@ Covers changes since 1.3.2 (Build 20, tag `v1.3.2-build.20`).
 **TR**
 
 ```text
+Yenilikler:
+• E-posta doğrulama: Yeni hesaplar kayıt sonrasında e-postadaki bağlantı ya da kodla kolayca doğrulanır.
+• İlk kurulum sihirbazı: Yeni kullanıcılar hesap açtıktan sonra görünen adlarını, temalarını ve ilk gruplarını adım adım ayarlayabilir.
+
 İyileştirmeler:
+• Kayıt ekranına Gizlilik Politikası bağlantısı eklendi.
 • Uygulama sürümü artık Profil ve giriş ekranlarının altında görünüyor; küçük düzeltmeler App Store güncellemesi beklemeden daha hızlı ulaşabilecek.
 ```
 
 **EN**
 
 ```text
+Features:
+• Email verification: new accounts can be confirmed right after sign-up with the link or code sent by email.
+• Welcome setup wizard: new users can set their display name, pick a theme, and create or join their first group step by step.
+
 Improvements:
+• Added a Privacy Policy link on the registration screen.
 • The app version is now shown at the bottom of the Profile and sign-in screens, and small fixes can now be delivered faster without waiting for an App Store update.
 ```
 

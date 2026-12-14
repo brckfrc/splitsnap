@@ -11,6 +11,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { href } from '@/lib/href';
 import { signIn } from '@/services/auth';
+import { isEmailNotConfirmedError } from '@/utils/onboarding';
 import { validateEmail, validateLoginPassword } from '@/utils/validation';
 
 export default function LoginScreen() {
@@ -37,8 +38,13 @@ export default function LoginScreen() {
 
     setLoading(true);
     try {
-      const { error: err } = await signIn(email.trim(), password);
+      const trimmedEmail = email.trim();
+      const { error: err } = await signIn(trimmedEmail, password);
       if (err) {
+        if (isEmailNotConfirmedError(err)) {
+          router.push(href(`/verify-email?email=${encodeURIComponent(trimmedEmail)}`));
+          return;
+        }
         setError(err.message);
         return;
       }
