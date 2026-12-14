@@ -1,6 +1,6 @@
 # Plan: OTA updates (`expo-updates` + an OTA path in the Release workflow)
 
-Status: planned 2026-12-14, not started. ROADMAP item: Sprint #7 → *OTA updates*.
+Status: implemented 2026-12-14 (Phase A + B, awaiting 1.4.0 build). ROADMAP item: Sprint #7 → *OTA updates*.
 Ships in the 1.4.0 build together with onboarding; the first production OTA can go out only once
 1.4.0 (the first build that contains `expo-updates`) is live.
 
@@ -85,12 +85,18 @@ This is the same model as today's e2e build versus production build.
 - `docs/DEVELOPMENT_WORKFLOW.md` §4: the e2e reuse rule in OTA mode, the channels.
 - `docs/AGENTS.md`: gotchas found while building it.
 
-## Open checks while implementing
+## Open checks while implementing (resolved 2026-12-14)
 
-- The exact `eas fingerprint:compare` flags in EAS CLI 27.x (pinned in the workflow).
-- How long the e2e build takes to download the update on the CI simulator; the Maestro wait must
-  cover it without a fixed sleep.
-- Whether the dev client and `expo-updates` need any extra config on SDK 58.
+- **Exact `eas fingerprint:compare` flags in EAS CLI 27.11.0:**
+  `eas fingerprint:compare [HASH1...] [HASH2...] [--build-id <value>...] [--update-id <value>...] [--environment <value>] [--json] [--non-interactive] [--open]`.
+  Two traps verified against `eas-cli@27.11.0`:
+  1. `eas fingerprint:compare` exits `0` even when fingerprints differ (so it cannot be used alone as an exit-code gate).
+  2. When `--environment` is passed, `eas fingerprint:generate --json` / `compare --json` / `update --json` print an `Environment variables with visibility ...` notice to **stdout** ahead of the JSON payload.
+  Solution in `release.yml`: compute HEAD's iOS fingerprint with `npx expo-updates fingerprint:generate --platform ios | jq -r '.hash'` (pure JSON, verified identical hash to `eas fingerprint:generate` under both `production` and `preview` environments), compare explicitly against the latest finished `production` build's `runtimeVersion` from `eas build:list --json`, and call `eas fingerprint:compare --build-id "$prod_id" --environment production --non-interactive` only to print the human-readable diff when they diverge.
+- **Maestro wait without a fixed sleep:**
+  `AppVersionLabel` subscribes to `Updates.useUpdates()` and flips its `testID` from `app-version-label` to `app-version-update-ready` the moment `isUpdatePending` becomes `true`, with zero visual change for users. `.maestro/subflows/launch-ota.yaml` waits on `extendedWaitUntil: { visible: { id: "app-version-update-ready" }, timeout: 90000 }` (covers fast or slow CI downloads with no fixed sleep), then `stopApp` → `launchApp: { clearState: false }` → asserts `.*güncelleme ${EXPECTED_UPDATE_ID}.*` (the 6-char prefix of the iOS platform update `id`, not the shared `group` id) before continuing straight into `.maestro/smoke.yaml`. Exact CI download duration will be observed on the first `mode=ota` workflow run.
+- **Dev client + `expo-updates` on SDK 58:**
+  No extra plugin or `app.json` configuration is required beyond `runtimeVersion: { "policy": "fingerprint" }` and `updates.url`. Verified with `npx expo-doctor` (20/20), `EXPO_OFFLINE=1 npx expo install --check`, and `npx expo prebuild --clean --platform ios`. Note: `eas update:configure -p ios` in EAS CLI 27.11.0 has a bug that duplicates `ios.associatedDomains` and `ios.privacyManifests.NSPrivacyAccessedAPITypes` and adds `"android": {}`; those were cleaned up in `app.json`.
 
 Sources: [Runtime versions](https://docs.expo.dev/eas-update/runtime-versions/),
 [OTA best practices](https://expo.dev/blog/5-ota-update-best-practices-every-mobile-team-should-know),

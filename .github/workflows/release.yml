@@ -1,27 +1,41 @@
 # One-button iOS release: Actions → Release → Run workflow (on main).
 #
-#   CI checks → reset staging ┐
-#             → e2e build    ─┴→ Maestro on staging → production build + TestFlight
+#   mode=build (default):
+#     CI checks → reset staging ┐
+#               → e2e build    ─┴→ Maestro on staging → production build + TestFlight
 #
-# Each step needs the previous ones green. Builds and the App Store upload run
-# on EAS; the Maestro run uses a GitHub macOS runner (free for this public repo)
-# against the hosted staging Supabase project, never production.
-# A successful production run tags the commit (v<version>-build.<n>).
-# Builds are reused when no app file changed since the last one
-# (scripts/reusable-eas-build.sh): the Free plan has 15 iOS builds a month.
-# What stays manual: the TestFlight check on the phone and "Add for Review".
-# Details: docs/APP-STORE.md → Release.
+#   mode=ota (JS/assets only, no native changes):
+#     CI checks → fingerprint gate → reset staging              ┐
+#                                  → e2e build (same fp) → e2e ─┴→ Maestro (verify update + smoke)
+#                                    OTA (preview env)               → pending migration guard
+#                                                                    → production OTA (production env)
+#                                                                    → tag v<version>-ota.<n>
+#
+# Each step needs the previous ones green. Builds, OTA publishes and App Store
+# uploads run on EAS; Maestro runs on a GitHub macOS runner (free for this
+# public repo) against the hosted staging Supabase project, never production.
+# Never republish the tested e2e update to production: it embeds staging's
+# EXPO_PUBLIC_* values. Instead publish twice from the same commit (`preview`
+# env for e2e, `production` env for users).
+# Details: docs/APP-STORE.md → Release & OTA.
 name: Release
 
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: "Release mode: 'build' (full native build + TestFlight) or 'ota' (JS/assets OTA update)"
+        type: choice
+        default: build
+        options:
+          - build
+          - ota
       production_build:
-        description: "Build for production and upload to TestFlight (off = test only)"
+        description: "Publish to production (TestFlight in build mode, production channel in ota mode; off = test only)"
         type: boolean
         default: true
       new_builds:
-        description: "Build again even if no app file changed (e.g. after changing EAS environment variables)"
+        description: "Build again even if reusable (e.g. after changing EAS environment variables)"
         type: boolean
         default: false
 
@@ -50,16 +64,98 @@ jobs:
         with:
           fetch-depth: 0
       - run: |
-          last="$(git tag --list 'v*-build.*' --sort=-creatordate | head -1)"
+          if [ "${{ inputs.mode }}" = "ota" ]; then
+            last="$(git tag --list 'v*-build.*' 'v*-ota.*' --sort=-creatordate | head -1)"
+          else
+            last="$(git tag --list 'v*-build.*' --sort=-creatordate | head -1)"
+          fi
           {
             echo "## Changes since ${last:-the first commit (no release tag yet)}"
             echo
             git log --no-merges --format='- %h %s' ${last:+"$last"..}HEAD | head -200
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # Guards OTA releases: HEAD's native fingerprint must match the latest
+  # finished production build's runtimeVersion. Without this gate an update
+  # with native changes would publish cleanly, reach zero users, and look live.
+  fingerprint_gate:
+    name: Fingerprint gate (OTA eligibility)
+    needs: ci
+    if: inputs.mode == 'ota'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      fingerprint: ${{ steps.check.outputs.fingerprint }}
+      prod_version: ${{ steps.check.outputs.prod_version }}
+      prod_build_number: ${{ steps.check.outputs.prod_build_number }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: expo/expo-github-action@v9
+        with:
+          eas-version: ${{ env.EAS_CLI_VERSION }}
+          packager: npm
+          token: ${{ secrets.EXPO_TOKEN }}
+      - id: check
+        run: |
+          head_fp="$(npx expo-updates fingerprint:generate --platform ios | jq -r '.hash')"
+          [ -n "$head_fp" ] && [ "$head_fp" != "null" ] || { echo "Failed to compute iOS fingerprint" >&2; exit 1; }
+          echo "fingerprint=$head_fp" >> "$GITHUB_OUTPUT"
+
+          prod_build="$(eas build:list --platform ios --build-profile production --status finished \
+            --limit 1 --json --non-interactive 2>/dev/null | sed -n '/^\[/,$p' | jq -c '.[0] // empty')"
+          prod_id="$(jq -r '.id // empty' <<<"$prod_build")"
+          prod_rv="$(jq -r '.runtimeVersion // empty' <<<"$prod_build")"
+          prod_channel="$(jq -r '.channel // empty' <<<"$prod_build")"
+          prod_version="$(jq -r '.appVersion // empty' <<<"$prod_build")"
+          prod_build_number="$(jq -r '.appBuildVersion // empty' <<<"$prod_build")"
+          {
+            echo "prod_version=$prod_version"
+            echo "prod_build_number=$prod_build_number"
+          } >> "$GITHUB_OUTPUT"
+
+          strict="false"
+          if [ "${{ inputs.production_build }}" = "true" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            strict="true"
+          fi
+
+          if [ -z "$prod_id" ] || [ -z "$prod_rv" ] || [ "$prod_channel" != "production" ]; then
+            msg="Latest production build (${prod_version:-none} build ${prod_build_number:-none}) has no OTA runtimeVersion or production channel yet. Run mode=build first."
+            echo "**Fingerprint gate:** $msg" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$strict" = "true" ]; then
+              echo "::error::$msg"
+              exit 1
+            fi
+            echo "::warning::Test-only / non-main run: $msg Continuing e2e OTA test."
+            exit 0
+          fi
+
+          if [ "$head_fp" != "$prod_rv" ]; then
+            echo "Native fingerprint mismatch: live production build $prod_id ($prod_version build $prod_build_number) has runtimeVersion $prod_rv, HEAD is $head_fp." >&2
+            eas fingerprint:compare --build-id "$prod_id" --environment production --non-interactive || true
+            msg="This change needs a build; run mode=build (production runtimeVersion $prod_rv != HEAD $head_fp)."
+            echo "**Fingerprint gate:** $msg" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$strict" = "true" ]; then
+              echo "::error::$msg"
+              exit 1
+            fi
+            echo "::warning::Test-only / non-main run: $msg Continuing e2e OTA test."
+            exit 0
+          fi
+
+          echo "**Fingerprint gate:** passed — HEAD \`$head_fp\` matches live production build $prod_version (build $prod_build_number)." >> "$GITHUB_STEP_SUMMARY"
+
   staging:
     name: Reset staging database
-    needs: ci
+    needs: [ci, fingerprint_gate]
+    if: >-
+      !cancelled() &&
+      needs.ci.result == 'success' &&
+      (inputs.mode == 'build' || needs.fingerprint_gate.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -76,7 +172,11 @@ jobs:
 
   e2e_build:
     name: EAS simulator build (staging)
-    needs: ci
+    needs: [ci, fingerprint_gate]
+    if: >-
+      !cancelled() &&
+      needs.ci.result == 'success' &&
+      (inputs.mode == 'build' || needs.fingerprint_gate.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 90
     outputs:
@@ -100,6 +200,7 @@ jobs:
           echo "**e2e build:** $(grep '^reason=' reuse.txt | cut -d= -f2-)" >> "$GITHUB_STEP_SUMMARY"
         env:
           FORCE_NEW_BUILD: ${{ inputs.new_builds }}
+          REUSE_BY_FINGERPRINT: ${{ inputs.mode == 'ota' && needs.fingerprint_gate.outputs.fingerprint || '' }}
       - if: steps.reuse.outputs.reuse != 'true'
         run: npm ci
       # The e2e profile builds an unsigned simulator .app against the EAS
@@ -110,9 +211,70 @@ jobs:
           eas build --platform ios --profile e2e --non-interactive --wait --json > build.json
           echo "artifact_url=$(jq -r '.[0].artifacts.buildUrl' build.json)" >> "$GITHUB_OUTPUT"
 
+  ota_publish_e2e:
+    name: Publish OTA update (e2e channel)
+    needs: e2e_build
+    if: inputs.mode == 'ota'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      update_id: ${{ steps.publish.outputs.update_id }}
+      short_update_id: ${{ steps.publish.outputs.short_update_id }}
+      update_group_id: ${{ steps.publish.outputs.update_group_id }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: expo/expo-github-action@v9
+        with:
+          eas-version: ${{ env.EAS_CLI_VERSION }}
+          packager: npm
+          token: ${{ secrets.EXPO_TOKEN }}
+      # Uses the `preview` EAS environment (staging Supabase URL/key), matching
+      # the e2e simulator build. Never republish this update to production.
+      - id: publish
+        run: |
+          sha_short="$(git rev-parse --short HEAD)"
+          eas update \
+            --channel e2e \
+            --environment preview \
+            --platform ios \
+            --message "$sha_short" \
+            --json \
+            --non-interactive \
+            > update-raw.txt
+          sed -n '/^\[/,$p' update-raw.txt > update.json
+          update_id="$(jq -r '[.[] | select(.platform == "ios")][0].id // empty' update.json)"
+          group_id="$(jq -r '[.[] | select(.platform == "ios")][0].group // empty' update.json)"
+          if [ -z "$update_id" ]; then
+            echo "Failed to parse iOS update id from eas update output:" >&2
+            cat update-raw.txt >&2
+            exit 1
+          fi
+          short_id="$(printf '%s' "$update_id" | cut -c1-6 | tr '[:upper:]' '[:lower:]')"
+          {
+            echo "update_id=$update_id"
+            echo "short_update_id=$short_id"
+            echo "update_group_id=$group_id"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "### e2e OTA update"
+            echo "- **Update ID (iOS):** \`$update_id\` (label: \`güncelleme $short_id\`)"
+            echo "- **Update Group ID:** \`$group_id\`"
+            echo "- **Channel / Env:** \`e2e\` / \`preview\` (staging)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   maestro:
     name: Maestro smoke flow
-    needs: [staging, e2e_build]
+    needs: [staging, e2e_build, ota_publish_e2e]
+    if: >-
+      !cancelled() &&
+      needs.staging.result == 'success' &&
+      needs.e2e_build.result == 'success' &&
+      (inputs.mode == 'build' || needs.ota_publish_e2e.result == 'success')
     # The default macOS images only ship iOS 26 simulators; the app targets
     # iOS 27, so use GitHub's Xcode 27 image (preview label, actions/runner-images#14404).
     runs-on: xcode-27
@@ -143,14 +305,26 @@ jobs:
           xcrun simctl install "$udid" "$(find app -maxdepth 2 -name '*.app' | head -1)"
       - name: Run the smoke flow
         run: |
-          maestro test \
-            -e APP_TARGET=release \
-            -e SMOKE_EMAIL=deniz@borak.dev \
-            -e SMOKE_PASSWORD="$SMOKE_PASSWORD" \
-            --format junit --output maestro-report.xml \
-            --debug-output maestro-debug \
-            .maestro/smoke.yaml
+          if [ "${{ inputs.mode }}" = "ota" ]; then
+            maestro test \
+              -e APP_TARGET=ota \
+              -e EXPECTED_UPDATE_ID="$EXPECTED_UPDATE_ID" \
+              -e SMOKE_EMAIL=deniz@borak.dev \
+              -e SMOKE_PASSWORD="$SMOKE_PASSWORD" \
+              --format junit --output maestro-report.xml \
+              --debug-output maestro-debug \
+              .maestro/smoke.yaml
+          else
+            maestro test \
+              -e APP_TARGET=release \
+              -e SMOKE_EMAIL=deniz@borak.dev \
+              -e SMOKE_PASSWORD="$SMOKE_PASSWORD" \
+              --format junit --output maestro-report.xml \
+              --debug-output maestro-debug \
+              .maestro/smoke.yaml
+          fi
         env:
+          EXPECTED_UPDATE_ID: ${{ needs.ota_publish_e2e.outputs.short_update_id }}
           SMOKE_PASSWORD: ${{ secrets.STAGING_TEST_PASSWORD }}
           MAESTRO_CLI_NO_ANALYTICS: "1"
           MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true"
@@ -224,7 +398,7 @@ jobs:
   production:
     name: EAS production build → TestFlight
     needs: maestro
-    if: inputs.production_build && github.ref == 'refs/heads/main'
+    if: inputs.mode == 'build' && inputs.production_build && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
@@ -280,3 +454,99 @@ jobs:
         env:
           TAG: v${{ steps.reuse.outputs.version || steps.build.outputs.version }}-build.${{ steps.reuse.outputs.build_number || steps.build.outputs.build_number }}
           COMMIT: ${{ steps.reuse.outputs.commit || github.sha }}
+
+  ota_publish_production:
+    name: Publish OTA update (production)
+    needs: [fingerprint_gate, maestro]
+    if: inputs.mode == 'ota' && inputs.production_build && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # the v<version>-ota.<n> tag
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # needed to compute the next v<version>-ota.<n> tag
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.6.0
+      - uses: expo/expo-github-action@v9
+        with:
+          eas-version: ${{ env.EAS_CLI_VERSION }}
+          packager: npm
+          token: ${{ secrets.EXPO_TOKEN }}
+      # Guard: stop if supabase/migrations/ has any migration not yet applied
+      # on production. Push migrations deliberately with `supabase db push --remote` first.
+      - name: Check for pending production migrations
+        run: |
+          PRODUCTION_REF="vlrbkplylwoejnkwnaab"
+          raw="$(supabase migration list --remote="$PRODUCTION_REF" --output-format json 2>&1)"
+          json="$(printf '%s\n' "$raw" | sed -n '/^{/,$p')"
+          if [ -z "$json" ]; then
+            echo "Failed to read production migration list:" >&2
+            printf '%s\n' "$raw" >&2
+            exit 1
+          fi
+          pending="$(jq -r '[.migrations[] | select((.local // "") != "" and ((.remote // "") == "")) | .local] | join(", ")' <<<"$json")"
+          if [ -n "$pending" ]; then
+            echo "::error::Pending migrations not applied on production ($PRODUCTION_REF): $pending. Push them with 'supabase db push --remote' first."
+            exit 1
+          fi
+          echo "All local migrations are applied on production ($PRODUCTION_REF)."
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      - run: npm ci
+      # Publish fresh from this commit with `--environment production` (never
+      # `eas update:republish` the e2e update, which carries staging's URL/key).
+      - id: publish
+        name: Publish update to production channel
+        run: |
+          sha_short="$(git rev-parse --short HEAD)"
+          eas update \
+            --channel production \
+            --environment production \
+            --platform ios \
+            --message "$sha_short" \
+            --json \
+            --non-interactive \
+            > update-raw.txt
+          sed -n '/^\[/,$p' update-raw.txt > update.json
+          update_id="$(jq -r '[.[] | select(.platform == "ios")][0].id // empty' update.json)"
+          group_id="$(jq -r '[.[] | select(.platform == "ios")][0].group // empty' update.json)"
+          if [ -z "$update_id" ]; then
+            echo "Failed to parse iOS update id from eas update output:" >&2
+            cat update-raw.txt >&2
+            exit 1
+          fi
+          short_id="$(printf '%s' "$update_id" | cut -c1-6 | tr '[:upper:]' '[:lower:]')"
+          {
+            echo "update_id=$update_id"
+            echo "short_update_id=$short_id"
+            echo "update_group_id=$group_id"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "### Production OTA update"
+            echo "- **Update ID (iOS):** \`$update_id\` (label: \`güncelleme $short_id\`)"
+            echo "- **Update Group ID:** \`$group_id\`"
+            echo "- **Rollback:** \`npx -y eas-cli@latest update:rollback $group_id --platform ios --message \"Rollback\"\`"
+            echo "- **Channel / Env:** \`production\` / \`production\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Tag the OTA commit
+        run: |
+          version="${PROD_VERSION:-$(jq -r '.expo.version' app.json)}"
+          last_n="$(git tag --list "v${version}-ota.*" | awk -F'-ota.' '{print $2}' | sort -n | tail -1)"
+          next_n="$(( ${last_n:-0} + 1 ))"
+          tag="v${version}-ota.${next_n}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$tag" -m "iOS $tag (EAS OTA update $UPDATE_ID, group $GROUP_ID)" "$GITHUB_SHA"
+          git push origin "$tag"
+          echo "- **Tag:** \`$tag\`" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          PROD_VERSION: ${{ needs.fingerprint_gate.outputs.prod_version }}
+          UPDATE_ID: ${{ steps.publish.outputs.update_id }}
+          GROUP_ID: ${{ steps.publish.outputs.update_group_id }}

@@ -182,6 +182,12 @@ unified auth screen, so do them together and leave the visual consolidation for 
   picks build or OTA per release, CI guards the choice with a fingerprint gate. Plan and decisions:
   [`docs/plans/ota-updates.md`](docs/plans/ota-updates.md). Ships in the 1.4.0 build with
   onboarding. `needs: nothing · blocks: shipping later Sprint #7 JS fixes without a build`
+  - **[Code done · 2026-12-14, for 1.4.0]** Phase A (`expo-updates`, `runtimeVersion: fingerprint`,
+    `production`/`e2e` channels, `AppVersionLabel` on Profile and Login with `isUpdatePending`
+    `testID` for Maestro, `website/privacy.html` Expo disclosure) and Phase B (`release.yml`
+    `mode: build | ota`, fingerprint gate, fingerprint-based e2e reuse, `e2e` preview publish,
+    `launch-ota.yaml`, pending-migration guard, separate `production` publish, `v<version>-ota.<n>`
+    tag) + docs. Site privacy deploy and first `1.4.0` production build remain for release.
 - **[🚀 High] Onboarding & verification flow.** Re-enable email confirmation and handle the
   unconfirmed-session UX; a verification waiting screen, then a profile customization wizard
   (display name, currency, theme) every new sign-up passes through. Architecturally decoupled from

@@ -50,6 +50,7 @@
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
     "expo-text-extractor": "^2.0.0",
+    "expo-updates": "~58.0.23",
     "expo-web-browser": "~58.1.0",
     "lucide-react-native": "^0.577.0",
     "react": "19.3.0",

@@ -154,6 +154,13 @@ These are standing agreements from real sessions — follow them even when a pro
   - Every new function gets `revoke all … from public`, plus an explicit `grant execute … to authenticated` when the client calls it.
   - `service_role` is covered automatically by the default privileges in `20261103120000_codify_service_role_grants.sql`.
   - A migration that forgets the `authenticated` grant fails locally with `42501 permission denied`. That is the intended early warning.
+- **EAS Update & `eas-cli` 27.x gotchas (found 2026-12-14):**
+  - `eas update:configure -p ios` duplicates `ios.associatedDomains` and `ios.privacyManifests.NSPrivacyAccessedAPITypes` arrays in `app.json`, writes `runtimeVersion` under `ios` as `appVersion`, adds `"android": {}`, and adds channels to `development`/`preview` in `eas.json`. Always inspect `git diff app.json eas.json` after running it.
+  - `eas fingerprint:generate --json`, `eas fingerprint:compare --json`, and `eas update --json` with `--environment` print an `Environment variables with visibility ...` banner to **stdout** before the JSON payload, which breaks raw `jq`. Strip preamble lines (`sed -n '/^[{[]/,$p'`) before `jq`, or use `npx expo-updates fingerprint:generate --platform ios` (pure JSON, same hash).
+  - `eas fingerprint:compare --build-id <id> --environment production --non-interactive` exits `0` even when fingerprints differ — compare the hashes directly for CI gates and use `fingerprint:compare` only to print the human-readable diff.
+  - `Updates.updateId` on iOS is the platform-specific update `id` (`eas update --json` → `.[0].id`), not the update `group` (`eas update:rollback <GROUPID>` takes the group id).
+  - Never `eas update:republish` an `e2e` update to `production`: it embeds staging's `EXPO_PUBLIC_*` values. Always publish twice from the same commit (`--environment preview` → `e2e`, `--environment production` → `production`).
+  - `expo-updates` + `expo-dev-client` on SDK 58 need no extra plugin or config beyond `runtimeVersion` and `updates.url` (verified with `expo-doctor` 20/20 and `prebuild --clean`).
 
 ## Release Notes Guidelines (What's New)
 

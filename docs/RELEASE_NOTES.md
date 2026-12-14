@@ -15,12 +15,33 @@ How it is kept:
   *Unreleased* above it.
 - Notes describe the change **since the last version on the App Store**, not since the last
   build: builds that never left TestFlight do not reset the list.
+- **OTA updates** (`mode=ota`, tags `v<version>-ota.<n>`) never appear in App Store "What's New".
+  Log each shipped OTA under its live version in a `#### OTA` subsection (date, tag, short update
+  id, and a one-line user-facing summary).
 
 ---
 
 ## Unreleased
 
 Covers changes since 1.3.2 (Build 20, tag `v1.3.2-build.20`).
+
+**TR**
+
+```text
+İyileştirmeler:
+• Uygulama sürümü artık Profil ve giriş ekranlarının altında görünüyor; küçük düzeltmeler App Store güncellemesi beklemeden daha hızlı ulaşabilecek.
+```
+
+**EN**
+
+```text
+Improvements:
+• The app version is now shown at the bottom of the Profile and sign-in screens, and small fixes can now be delivered faster without waiting for an App Store update.
+```
+
+#### OTA
+
+_No OTA updates yet (first OTA-capable build is 1.4.0). Format once live: `- YYYY-MM-DD · v1.4.0-ota.1 (a1b2c3): <summary>`._
 
 ---
 

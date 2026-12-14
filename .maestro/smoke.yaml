@@ -11,9 +11,9 @@
 appId: dev.borak.splitsnap
 name: Smoke — expense and payment
 ---
-# Fail at once if APP_TARGET is missing or misspelled; otherwise both launch
+# Fail at once if APP_TARGET is missing or misspelled; otherwise all launch
 # subflows below are skipped and the flow fails later, far from the cause.
-- assertTrue: ${APP_TARGET == 'dev' || APP_TARGET == 'release'}
+- assertTrue: ${APP_TARGET == 'dev' || APP_TARGET == 'release' || APP_TARGET == 'ota'}
 - runFlow:
     when:
       true: ${APP_TARGET == 'dev'}
@@ -22,6 +22,10 @@ name: Smoke — expense and payment
     when:
       true: ${APP_TARGET == 'release'}
     file: subflows/launch-release.yaml
+- runFlow:
+    when:
+      true: ${APP_TARGET == 'ota'}
+    file: subflows/launch-ota.yaml
 - runFlow: subflows/login.yaml
 
 - tapOn: "Grup Test grubu"
