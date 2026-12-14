@@ -29,7 +29,10 @@ select
   id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', email,
   extensions.crypt('localdev123', extensions.gen_salt('bf')), now(),
   '{"provider":"email","providers":["email"]}'::jsonb,
-  jsonb_build_object('full_name', full_name), now(), now(),
+  jsonb_build_object(
+    'full_name', full_name,
+    'onboarding_completed_at', to_char(now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+  ), now(), now(),
   '', '', '', ''
 from accounts;
 

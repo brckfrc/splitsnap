@@ -7,6 +7,8 @@ export type AppAuthUser = {
   id: string;
   email: string;
   name: string;
+  createdAt: string | null;
+  onboardingCompletedAt: string | null;
 };
 
 function mapUser(user: SupabaseUser | null): AppAuthUser | null {
@@ -18,11 +20,15 @@ function mapUser(user: SupabaseUser | null): AppAuthUser | null {
       : typeof meta?.name === 'string'
         ? meta.name
         : null;
+  const onboardingCompletedAt =
+    typeof meta?.onboarding_completed_at === 'string' ? meta.onboarding_completed_at : null;
   const email = user.email ?? '';
   return {
     id: user.id,
     email,
     name: nameFromMeta?.trim() || email.split('@')[0] || 'Kullanıcı',
+    createdAt: user.created_at ?? null,
+    onboardingCompletedAt,
   };
 }
 
@@ -37,6 +43,13 @@ export async function signIn(email: string, password: string): Promise<{ user: A
   return { user: mapUser(data.user), error };
 }
 
+/**
+ * Where the confirmation email's button points (`{{ .RedirectTo }}` in the
+ * confirmation template). Always the universal link, dev builds included, for
+ * the same Go html/template reason as PASSWORD_RESET_REDIRECT_URL.
+ */
+export const EMAIL_VERIFICATION_REDIRECT_URL = 'https://splitsnap.borak.dev/verify-email';
+
 export async function signUp(
   email: string,
   password: string,
@@ -45,9 +58,59 @@ export async function signUp(
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { full_name: fullName } },
+    options: {
+      data: { full_name: fullName },
+      emailRedirectTo: EMAIL_VERIFICATION_REDIRECT_URL,
+    },
   });
   return { user: mapUser(data.user), session: data.session ?? null, error };
+}
+
+/** Re-sends the sign-up confirmation email (subject to Supabase's 60 s per-user cooldown). */
+export async function resendConfirmationEmail(email: string): Promise<{ error: AuthError | null }> {
+  const { error } = await supabase.auth.resend({
+    type: 'signup',
+    email,
+    options: { emailRedirectTo: EMAIL_VERIFICATION_REDIRECT_URL },
+  });
+  return { error };
+}
+
+/** Verifies the confirmation email button's `token_hash`; on success the user is signed in. */
+export async function verifyEmailLink(
+  tokenHash: string,
+): Promise<{ user: AppAuthUser | null; error: AuthError | null }> {
+  const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'email' });
+  return { user: mapUser(data.user), error };
+}
+
+/** Verifies the confirmation OTP code typed from the email; on success the user is signed in. */
+export async function verifyEmailCode(
+  email: string,
+  code: string,
+): Promise<{ user: AppAuthUser | null; error: AuthError | null }> {
+  const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: 'email' });
+  return { user: mapUser(data.user), error };
+}
+
+/** Updates the signed-in user's display name in `user_metadata` (synced to `profiles` by trigger). */
+export async function updateDisplayName(fullName: string): Promise<{ error: AuthError | null }> {
+  const { error } = await supabase.auth.updateUser({
+    data: { full_name: fullName.trim() },
+  });
+  return { error };
+}
+
+/** Marks the first-time onboarding wizard complete in `user_metadata`. */
+export async function completeOnboarding(fullName?: string): Promise<{ error: AuthError | null }> {
+  const data: Record<string, string> = {
+    onboarding_completed_at: new Date().toISOString(),
+  };
+  if (fullName?.trim()) {
+    data.full_name = fullName.trim();
+  }
+  const { error } = await supabase.auth.updateUser({ data });
+  return { error };
 }
 
 /**

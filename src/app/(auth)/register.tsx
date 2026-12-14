@@ -1,7 +1,7 @@
 import { Link, router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Toast from 'react-native-toast-message';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,8 @@ import {
   validateEmail,
   validateNewPassword,
 } from '@/utils/validation';
+
+export const PRIVACY_POLICY_URL = 'https://splitsnap.borak.dev/privacy';
 
 export default function RegisterScreen() {
   const t = useTheme();
@@ -44,24 +46,17 @@ export default function RegisterScreen() {
 
     setLoading(true);
     try {
-      const { error: err, session } = await signUp(email.trim(), password, name.trim());
+      const trimmedEmail = email.trim();
+      const { error: err, session } = await signUp(trimmedEmail, password, name.trim());
       if (err) {
         setError(err.message);
         return;
       }
+      setPassword('');
       if (!session) {
-        setPassword('');
-        Toast.show({
-          type: 'success',
-          text1: 'Kaydınız alındı',
-          text2: 'E-postanızdaki doğrulama bağlantısına tıklayın; ardından buradan giriş yapın.',
-          visibilityTime: 5000,
-          position: 'bottom',
-        });
-        router.replace(href('/login'));
+        router.replace(href(`/verify-email?email=${encodeURIComponent(trimmedEmail)}&sent=1`));
         return;
       }
-      setPassword('');
       router.replace(href('/groups'));
     } finally {
       setLoading(false);
@@ -126,6 +121,21 @@ export default function RegisterScreen() {
               <Button size="lg" loading={loading} onPress={onSubmit} accessibilityLabel="Kayıt ol">
                 Kayıt Ol
               </Button>
+              <Text style={[styles.privacyNote, { color: t.mutedForeground }]}>
+                Kaydolarak{' '}
+                <Text
+                  accessibilityRole="link"
+                  accessibilityLabel="Gizlilik Politikası"
+                  testID="register-privacy-link"
+                  onPress={() => {
+                    void WebBrowser.openBrowserAsync(PRIVACY_POLICY_URL);
+                  }}
+                  style={{ color: t.primary, fontWeight: '600' }}
+                >
+                  Gizlilik Politikası
+                </Text>
+                &apos;nı kabul etmiş olursunuz.
+              </Text>
             </View>
 
             <View style={styles.footer}>
@@ -171,6 +181,11 @@ const styles = StyleSheet.create({
   form: {
     gap: Spacing.four,
     marginTop: Spacing.four,
+  },
+  privacyNote: {
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
   },
   footer: {
     flexDirection: 'row',

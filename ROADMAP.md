@@ -195,6 +195,14 @@ unified auth screen, so do them together and leave the visual consolidation for 
   decision · blocks: Unified Auth Screen`
   - **Decided 2026-12-14:** confirmation on, link + code; wizard = name (required), theme, join or
     create a group; currency moves to #11. Plan: [`docs/plans/onboarding.md`](docs/plans/onboarding.md).
+  - **[Code done · 2026-12-14, for 1.4.0]** Sign-up confirmation screen (`(auth)/verify-email.tsx`:
+    6-digit code + 60 s resend cooldown + universal link `verifyOtp` `type: 'email'`), `login.tsx`
+    routing `email_not_confirmed` to it, Turkish formal-voice `supabase/templates/confirmation.html`,
+    local `config.toml` (`enable_confirmations = true`), `website/verify-email.html` + AASA
+    `/verify-email`, 3-step onboarding wizard (`(app)/onboarding.tsx`: name, theme, create/join
+    group) gated by `shouldShowOnboarding` (`ONBOARDING_CUTOFF_ISO` + `user_metadata.onboarding_completed_at`,
+    no device flag, no writes to existing users), `seed.sql` updated so Maestro seed accounts skip
+    onboarding. Hosted Dashboard settings and site deploy remain for release.
 - **[🚀 High] Social & passwordless sign-in.** Native Apple (`expo-apple-authentication`) + Google
   (`@react-native-google-signin/google-signin`) via `signInWithIdToken`, plus email OTP / magic
   link. *Prerequisites:* Apple Developer (App ID, Services ID, key) + Google Cloud OAuth client IDs
@@ -213,6 +221,8 @@ unified auth screen, so do them together and leave the visual consolidation for 
   it. Add a small line under the register CTA ("Kaydolarak Gizlilik Politikası'nı kabul etmiş
   olursunuz"). No consent checkbox needed (free app, no subscription). Free fold-in since the
   register screen is being rewritten here. `needs: register-screen rewrite · blocks: nothing`
+  - **[Code done · 2026-12-14, for 1.4.0]** Added under the register CTA in `(auth)/register.tsx`,
+    opening `https://splitsnap.borak.dev/privacy` in an in-app browser sheet (`expo-web-browser`).
 - **[🐛 High] Sign-out can leave a half-signed-in app.** Seen on the 1.3.0 phone check (2026-12-01):
   the first "Çıkış Yap" left the app on Ayarlar; the group list still showed but expenses were
   empty, creating a group brought them back, a second tap signed out. `signOutApp`
