@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View, useColorScheme as
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppBottomBar } from '@/components/app-bottom-bar';
+import { AppVersionLabel } from '@/components/app-version-label';
 import { Card } from '@/components/ui/card';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { APP_TAB_BAR_CONTENT_INSET } from '@/constants/layout';
@@ -121,6 +122,10 @@ export default function ProfileScreen() {
             <Text style={[styles.listLabel, { color: t.destructive, fontWeight: '600' }]}>Çıkış Yap</Text>
           </Pressable>
         </Card>
+
+        <View style={styles.versionFooter}>
+          <AppVersionLabel />
+        </View>
       </ScrollView>
 
       <BottomSheet
@@ -297,5 +302,9 @@ const styles = StyleSheet.create({
   divider: {
     height: StyleSheet.hairlineWidth,
     marginLeft: 52, // icon width + margin
+  },
+  versionFooter: {
+    marginTop: Spacing.six,
+    alignItems: 'center',
   },
 });

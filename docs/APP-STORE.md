@@ -84,6 +84,45 @@ Uygulama kodu değiştiyse bir release aylık 15 iOS build'inden 2'sini kullanı
 
 Elle yedek (workflow çalışmazsa ya da ayın build hakkı bittiyse): önce test kapısının tamamı elle, sonra bu Mac'te `npx eas-cli@latest build --platform ios --profile production --local --output build.ipa` → `npx eas-cli@latest submit --platform ios --profile production --path build.ipa` (yerel build EAS hakkından düşmez) ve commit'e `v<version>-build.<n>` tag'i. Ayrıntı: `DEVELOPMENT_WORKFLOW.md` §4.
 
+### OTA güncellemeleri (`mode=ota`)
+
+1.4.0 build'inden (`expo-updates` + `runtimeVersion: fingerprint`) sonra yalnızca JS ve asset değişiklikleri App Store incelemesi beklemeden dakikalar içinde kullanıcılara ulaşabilir.
+
+**OTA mı, build mi?**
+
+| Değişiklik | Yol |
+|---|---|
+| JS/TS kodu, ekranlar, metinler, stiller, görseller/asset'ler | **`mode=ota`** |
+| Expo SDK veya native paket ekleme/güncelleme, `app.json` native ayarları (izinler, associated domains, config plugin'ler), splash screen | **`mode=build`** |
+
+Kararı geliştirici verir; workflow'daki **fingerprint kapısı** HEAD'in native fingerprint'ini canlıdaki son production build'in `runtimeVersion` değeriyle karşılaştırır. Farklıysa OTA yayınlamadan durur ("run `mode=build`").
+
+**Çalıştırma:**
+
+1. Değişiklikler `main`'de olmalı. Yeni bir Supabase migration'ı varsa önce canlıya uygula (`supabase db push --remote`; workflow canlıya uygulanmamış migration görürse durur).
+2. GitHub → **Actions → Release → Run workflow**, dal `main`, **mode:** `ota`, **production_build:** açık (kapalıysa veya `main` dışındaki bir dalda çalıştırılıyorsa yalnızca staging + `e2e` kanalında dener, canlıya yayınlamaz).
+3. Zincir sırayla: CI → fingerprint kapısı → staging sıfırlama + aynı fingerprint'li `e2e` simülatör build'i (mevcutsa 0 build harcar) → `e2e` kanalına `--environment preview` (staging) ile yayın → Maestro (güncellemenin inmesini bekler, yeniden açar, giriş ekranındaki sürüm etiketinde yeni `updateId` ön ekini doğrular, ardından smoke testini koşar) → canlıya uygulanmamış migration kontrolü → `production` kanalına `--environment production` ile ayrı yayın → `v<version>-ota.<n>` etiketi.
+4. [`RELEASE_NOTES.md`](RELEASE_NOTES.md) altında ilgili sürümün *OTA* bölümüne kısa bir kayıt ekle (App Store "What's New" OTA değişikliklerini göstermez).
+
+> **Kesin kural:** `e2e` kanalında test edilen güncelleme **asla** `eas update:republish` ile `production`'a taşınmaz — test güncellemesi `preview` ortamının (staging) `EXPO_PUBLIC_*` adreslerini taşır. Workflow aynı commit'ten iki ayrı yayın yapar (`preview` → `e2e`, `production` → `production`).
+
+**Geri alma (Rollback):**
+
+Canlıya çıkan bir OTA güncellemesinde sorun görülürse grup ID'si Release run özetinde (veya `npx -y eas-cli@latest update:list --branch production --non-interactive` çıktısında) yer alır:
+
+```bash
+# 1. En son production OTA'sını bir önceki OTA'ya (yoksa gömülü sürüme) geri al
+npx -y eas-cli@latest update:rollback <GROUP_ID> --platform ios --message "Rollback"
+
+# 2. Doğrudan belirli bir eski production grubuna dön (asla e2e grubu değil!)
+npx -y eas-cli@latest update:republish --group <ESKI_PROD_GROUP_ID> --destination-channel production --platform ios
+
+# 3. Tüm OTA'ları atlayıp App Store'daki gömülü JS'e dön
+npx -y eas-cli@latest update:roll-back-to-embedded --branch production --platform ios --message "Rollback to embedded"
+```
+
+Güncellemeler sessizce indirilir ve kullanıcının sonraki soğuk açılışında etkinleşir. Destek için sürüm etiketi (`sürüm 1.4.0 (21) · güncelleme a1b2c3`) giriş ekranının altında ve Profil ekranının en altında görünür.
+
 ### Versiyon yönetimi
 
 ```bash
@@ -278,7 +317,8 @@ Uygulama şu veri tiplerini toplar, hepsi **App Functionality** amaçlı:
   "build": {
     "development": { "developmentClient": true, "distribution": "internal", "ios": { "simulator": true } },
     "preview":     { "distribution": "internal", "ios": { "simulator": true } },
-    "production":  { "autoIncrement": true }
+    "e2e":         { "withoutCredentials": true, "environment": "preview", "ios": { "simulator": true }, "channel": "e2e" },
+    "production":  { "environment": "production", "autoIncrement": true, "channel": "production" }
   },
   "submit": {
     "production": { "ios": { "ascAppId": "6774394620", "appleTeamId": "762X6VC8GW" } }

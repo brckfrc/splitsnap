@@ -75,6 +75,12 @@
         "projectId": "8e4f6003-7d50-4798-8f12-629afdce2834"
       }
     },
-    "owner": "brckfrc"
+    "owner": "brckfrc",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/8e4f6003-7d50-4798-8f12-629afdce2834"
+    }
   }
 }

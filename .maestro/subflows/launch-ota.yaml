@@ -1,0 +1,30 @@
+# Cold-starts the standalone e2e build, waits for expo-updates to download the
+# newly published e2e OTA update, relaunches without clearing state, and asserts
+# the login screen's version label shows that update's short id.
+# smoke.yaml then continues directly on the new JS bundle.
+appId: dev.borak.splitsnap
+---
+- assertTrue: ${EXPECTED_UPDATE_ID != ''}
+# 1. Start clean on the embedded bundle so no older cached update interferes.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Giriş Yap"
+    timeout: 60000
+# 2. Wait for the background OTA download to finish (no fixed sleep:
+#    AppVersionLabel switches its testID to app-version-update-ready as soon as
+#    Updates.useUpdates().isUpdatePending flips to true).
+- extendedWaitUntil:
+    visible:
+      id: "app-version-update-ready"
+    timeout: 90000
+# 3. Cold-restart with state intact so expo-updates launches the new bundle.
+- stopApp
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: "Giriş Yap"
+    timeout: 60000
+# 4. Assert the exact published update is running (the old embedded JS can
+#    never satisfy this).
+- assertVisible: ".*güncelleme ${EXPECTED_UPDATE_ID}.*"

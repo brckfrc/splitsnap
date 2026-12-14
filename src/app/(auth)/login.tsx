@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppVersionLabel } from '@/components/app-version-label';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spacing } from '@/constants/theme';
@@ -127,6 +128,10 @@ export default function LoginScreen() {
                 </Pressable>
               </Link>
             </View>
+
+            <View style={styles.version}>
+              <AppVersionLabel faint />
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -178,5 +183,9 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'center',
     marginTop: Spacing.two,
+  },
+  version: {
+    marginTop: Spacing.two,
+    alignItems: 'center',
   },
 });

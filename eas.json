@@ -22,11 +22,13 @@
       "environment": "preview",
       "ios": {
         "simulator": true
-      }
+      },
+      "channel": "e2e"
     },
     "production": {
       "environment": "production",
-      "autoIncrement": true
+      "autoIncrement": true,
+      "channel": "production"
     }
   },
   "submit": {
