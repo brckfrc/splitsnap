@@ -61,7 +61,7 @@ These are standing agreements from real sessions — follow them even when a pro
 | Framework | Expo SDK 58 | React Native 0.88, TypeScript built-in |
 | Navigation | Expo Router | File-based routing under **`src/app/`** |
 | Backend | @supabase/supabase-js | Auth, PostgreSQL, Storage |
-| Auth session storage | @react-native-async-storage/async-storage | Default `auth.storage` for Supabase (official Expo tutorial pattern) |
+| Auth session storage | expo-secure-store + MMKV + @noble/ciphers | Hardened auth adapter (`src/lib/auth-storage.ts`): 256-bit key in Keychain (`AFTER_FIRST_UNLOCK`), AES-256-GCM ciphertext in MMKV; auto-migrates legacy AsyncStorage sessions |
 | State Management | Zustand | Client state; store’lar **`src/stores/`** altında (ör. [`split-data-store.ts`](../src/stores/split-data-store.ts)); yeni özellikler için aynı düzeni izle |
 | Local Storage | react-native-mmkv + react-native-nitro-modules | Fast key-value; Zustand persist backend |
 | Secure Storage | expo-secure-store | Optional: extra-sensitive non-Supabase secrets, or future hardened auth adapter |
@@ -129,7 +129,7 @@ These are standing agreements from real sessions — follow them even when a pro
 - **Expo Go** does not load this project reliably — **MMKV / Nitro** need a **development build**. Use `npm run ios` or `npx expo run:ios`.
 - **After an Xcode upgrade (or a temporary beta toolchain):** every build shares one DerivedData directory (keyed by workspace path, not Xcode version), so a compiler change can produce Swift/module mismatch errors unrelated to your code — clear with `rm -rf ~/Library/Developer/Xcode/DerivedData/SplitSnap-*`, then `npx expo prebuild --clean --platform ios` (always pass the flag: without it Expo also generates `android/` and adds `android.package` to the tracked `app.json`). A beta phone is a one-off `DEVELOPER_DIR=… npm run ios:pick`, not a permanent script. Details: [`DEVELOPMENT_WORKFLOW.md`](./DEVELOPMENT_WORKFLOW.md) §4.
 - **Node comes from `.nvmrc` and nowhere else:** Xcode script phases read `NODE_BINARY` from `ios/.xcode.env.local`, which [`plugins/withXcodeEnvNvm.js`](../plugins/withXcodeEnvNvm.js) regenerates on every prebuild and resolves through nvm. Never hardcode a Node path there — absolute paths break on the next Homebrew or nvm update, and the build then fails with `node: No such file or directory` plus misleading `Internal inconsistency error` cascades. `npm install` also hard-fails outside the pin (`engine-strict` in [`.npmrc`](../.npmrc)), so run `nvm use` first.
-- **Storage roles:** AsyncStorage = Supabase auth session (tutorial default). MMKV = app/Zustand persistence. Do not store the same session in two backends without an explicit migration plan.
+- **Storage roles:** `src/lib/auth-storage.ts` = encrypted Supabase auth session (key in `expo-secure-store` Keychain, ciphertext in MMKV; legacy AsyncStorage sessions migrate once and are removed). MMKV = app/Zustand persistence and reinstall marker. Do not store unencrypted sessions in AsyncStorage.
 - **OCR package:** `expo-text-extractor` (installed, Week 8). Earlier notes mention `expo-doc-vision` — that package does not exist; ignore any reference to it.
 - Path aliases in `tsconfig.json` must stay in sync with Metro if you add them.
 - Receipt uploads: validate size/format before Storage.
