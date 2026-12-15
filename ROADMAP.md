@@ -54,8 +54,8 @@ App Store text, release notes, website, README) so nothing users or readers see 
 - **Migrations:** 13 of 13 applied on production (`20261103120000_codify_service_role_grants.sql` pushed on 2026-11-03 after a dry-run; verified no-op on existing production objects).
 - **Framework:** Expo SDK 58 (React Native 0.88.1) + React 19.3 + TypeScript. **iOS only.**
 - **Backend:** Supabase (Auth, DB, Edge Functions, Storage) — **local-first development** since 2026-11-03 (`supabase start` + `.env.development.local` + `supabase/seed.sql` for simulator runs and SQL tests; production credentials live in EAS environment variables). Details in `docs/DEVELOPMENT_WORKFLOW.md` §1–§3.
-- **Build toolchain:** one toolchain, stable **Xcode 27.2** (iOS 27.2 SDK), for the simulators and the
-  iOS 27.2 phone alike; the project's line is iOS 27 (no iOS 26/27.0/27.1 runtimes or targets). `npm run ios:pick`
+- **Build toolchain:** one toolchain, stable **Xcode 27.3** (iOS 27.3 SDK), for the simulators and the
+  iOS 27 phone alike; the project's line is iOS 27 (no iOS 26/27.0/27.1 runtimes or targets). `npm run ios:pick`
   is the default run command (terminal device list); `ios:27` boots the Pro Max screenshot simulator.
   Xcode's script phases resolve Node through nvm from `.nvmrc`, via `ios/.xcode.env.local` generated
   by `plugins/withXcodeEnvNvm.js` on each prebuild; `engines` plus `engine-strict` fail an install on
@@ -656,6 +656,16 @@ Large, no dependency yet. Pulled up when they become a dependency or you choose 
   per-group guest token, and how a guest later claims an account), RLS for guests, what the web view
   is (a static page on `splitsnap.borak.dev` calling Supabase, or Expo web), and abuse limits on the
   link. `needs: nothing · blocks: nothing`
+- **[🚀 Medium] Siri and Shortcuts integration (App Intents).** *(developer, 2026-12-15)* Voice and
+  Shortcuts entry points such as "SplitSnap'te harcama ekle" (opens a pre-filled Add Expense for a
+  group) and "SplitSnap'te kime borcum var?" (answers from the dashboard balances), also usable from
+  Spotlight and the Action button. Needs native Swift: an `AppIntent` + `AppShortcutsProvider`
+  added through an Expo config plugin or local Expo module, with Turkish trigger phrases. Open
+  questions when pulled up: whether the intent runs inside the app process (simplest: it reuses the
+  signed-in session) or in an extension (needs the session and MMKV data in a shared App Group),
+  and what Siri says while the app is signed out. If a voice "add expense" lands, it should produce
+  the same draft-expense concept as Bank/card auto-import and Itemized Splitting.
+  `needs: nothing · blocks: nothing (phrases follow Sprint #12 if English lands first)`
 - **Profile avatars** — listed as the optional tail of Sprint #7; drops here if it doesn't make that
   cut. `needs: Storage bucket + RLS`
 - **[🧹 Low] Overnight agent runs the gates (NightShift for SplitSnap).** The idea in

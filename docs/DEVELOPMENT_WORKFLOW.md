@@ -70,12 +70,12 @@ Rule: a migration is proven locally before it reaches production, and production
 
 ## 4. iOS Toolchain and Run Targets
 
-There is **one** toolchain: stable **Xcode 27.2** (iOS 27.2 SDK), the `xcode-select` default. It builds for the simulators and for the physical iPhone (on the iOS 27.2 release) alike, so no command needs a `DEVELOPER_DIR` override. The project's line is **iOS 27**: there is no iOS 26 runtime or simulator on the development machine, and no script targets one.
+There is **one** toolchain: stable **Xcode 27.3** (iOS 27.3 SDK), the `xcode-select` default. It builds for the simulators and for the physical iPhone (on an iOS 27 release) alike, so no command needs a `DEVELOPER_DIR` override. The project's line is **iOS 27**: there is no iOS 26 runtime or simulator on the development machine, and no script targets one.
 
 | Target | Command |
 |--------|---------|
 | **Pick from a list** — every simulator plus the connected iPhone, printed in the terminal on each run | `npm run ios:pick` |
-| iOS 27.2 `iPhone 17 Pro Max`, booted for you — the App Store screenshot geometry (1320 × 2868, see [`APP-STORE.md`](./APP-STORE.md)) | `npm run ios:27` |
+| iOS 27.3 `iPhone 18 Pro Max`, booted for you — the App Store screenshot geometry (1320 × 2868, see [`APP-STORE.md`](./APP-STORE.md)) | `npm run ios:27` |
 | Whatever simulator Xcode picks by default, no list | `npm run ios` |
 
 `ios:pick` is the default. In its list the phone carries 🌐 (Wi-Fi) or 🔌 (USB), and a simulator that is already running is shown in bold.
@@ -83,7 +83,7 @@ There is **one** toolchain: stable **Xcode 27.2** (iOS 27.2 SDK), the `xcode-sel
 ```json
 "ios": "expo run:ios",
 "ios:pick": "expo run:ios --device",
-"ios:27": "./scripts/run-ios-simulator.sh \"iPhone 17 Pro Max\""
+"ios:27": "./scripts/run-ios-simulator.sh \"iPhone 18 Pro Max\""
 ```
 
 > [!WARNING]
@@ -124,7 +124,7 @@ Staging exists for one consumer: `.github/workflows/release.yml`, which needs a 
 - **EAS Update channels (`eas.json`):** `production` profile → `production` channel; `e2e` profile → `e2e` channel; `development` and `preview` have no channel (the dev client loads from Metro). In `mode=ota`, `release.yml` runs a fingerprint gate against the live production build's `runtimeVersion`, publishes a staging-configured update to `e2e` (`--environment preview`), verifies download + restart + short `updateId` on the login version label via `subflows/launch-ota.yaml` before running the smoke flow, checks for pending production migrations (`supabase migration list --remote=vlrbkplylwoejnkwnaab`), then publishes a **separate** production-configured update (`--environment production`) to `production` and tags `v<version>-ota.<n>`. Never `eas update:republish` the `e2e` update to `production` — it carries staging's `EXPO_PUBLIC_*` values.
 - **Forcing a new build:** run the workflow with "new_builds" on, for example after changing EAS environment variables, which the check cannot see.
 - **When only Maestro fails** (or only the upload), re-run just the failed jobs instead of starting a new run: `gh run rerun <run-id> --failed`, or **Re-run failed jobs** on the run page. The successful jobs and the e2e build URL are kept.
-- **Which simulator Maestro gets:** the newest *general* iOS runtime on the `xcode-27` runner and its iPhone 17 Pro Max, falling back to the last iPhone. On 2026-11-30 the runner also carried a device-specific runtime (`iOS-27-2-iPhone19-4`) with the same version; picking "the last 27.2" landed on it in one run and not the next, and its short screen pushed the settlement screen's lower half out of view, so the flow failed on "Henüz ödeme kaydı bulunmuyor." with nothing wrong in the app. The boot step prints the chosen device; check it first when a flow fails on something below the fold.
+- **Which simulator Maestro gets:** the newest *general* iOS runtime on the `xcode-27` runner and its Pro Max (any model), falling back to the last iPhone. On 2026-11-30 the runner also carried a device-specific runtime (`iOS-27-2-iPhone19-4`) with the same version; picking "the last 27.2" landed on it in one run and not the next, and its short screen pushed the settlement screen's lower half out of view, so the flow failed on "Henüz ödeme kaydı bulunmuyor." with nothing wrong in the app. The boot step prints the chosen device; check it first when a flow fails on something below the fold.
 - **When the month's builds run out,** build on this Mac instead; local builds do not count. Run the test gate first (`APP-STORE.md`), then `npx eas-cli@latest build --platform ios --profile production --local --output build.ipa` and `npx eas-cli@latest submit --platform ios --profile production --path build.ipa`, and tag the commit as the workflow would (`v<version>-build.<n>`). The Free plan's count resets on the 1st of each month (UTC).
 
 GitHub configuration (Settings → Secrets and variables → Actions):
@@ -143,8 +143,8 @@ GitHub configuration (Settings → Secrets and variables → Actions):
 Realtime and stale-suggestion checks need two signed-in users at once. Build once, then put the same binary on a second simulator. Every `simctl` call is wrapped in `timeout`, because CoreSimulator can hang (see `AGENTS.md` → Known Gotchas).
 
 ```bash
-A=AE30C037-520C-4167-A3CF-21F7F3BA2BBC   # iPhone 17 Pro Max (27.2), the ios:27 target
-B=70069C4B-6059-459A-8848-612EEA1412E3   # iPhone 17 (27.2)
+A=23458EB0-3464-4AA9-97A2-289E33ECC38A   # iPhone 18 Pro Max (27.3), the ios:27 target
+B=C86C93C8-EE94-49AD-86A9-DE4C2413708D   # iPhone 17 (27.3)
 APP=~/Library/Developer/Xcode/DerivedData/SplitSnap-*/Build/Products/Debug-iphonesimulator/SplitSnap.app
 
 npm run ios:27                                   # builds, installs on A, starts Metro
