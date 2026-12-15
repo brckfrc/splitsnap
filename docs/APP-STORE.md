@@ -27,7 +27,7 @@ Kişisel referans — SplitSnap'in App Store yayın sürecine dair kararlar ve y
 # Cihaz listesinden seç: tüm simülatörler + bağlı iPhone (varsayılan)
 npm run ios:pick
 
-# Ekran görüntülerinin çekildiği cihaz: iPhone 17 Pro Max, iOS 27 (boot edip açar)
+# Ekran görüntülerinin çekildiği cihaz: iPhone 18 Pro Max, iOS 27 (boot edip açar)
 npm run ios:27
 
 # Varsayılan simülatör, liste yok
@@ -204,9 +204,9 @@ Okul projesinin haftalık geliştirme günlüğündeki ekran görüntüleri bunl
 
 ### Boyut
 
-Tek boyut yeterli: **1320 × 2868** (6.9", iPhone 17 / 16 Pro Max'in tam çözünürlüğü). Apple 1290×2796 ve 1260×2736'yı da kabul ediyor, ve verdiğin bu tek seti küçük cihazlara kendisi ölçekliyor. Yerelleştirme başına **en fazla 10** kare yüklenebilir.
+Tek boyut yeterli: **1320 × 2868** (6.9", iPhone 18 / 17 / 16 Pro Max'in tam çözünürlüğü). Apple 1290×2796 ve 1260×2736'yı da kabul ediyor, ve verdiğin bu tek seti küçük cihazlara kendisi ölçekliyor. Yerelleştirme başına **en fazla 10** kare yüklenebilir.
 
-Kareleri `npm run ios:27` ile açılan `iPhone 17 Pro Max` simülatöründe (iOS 27) çek: pencere tam bu çözünürlüğe denk geliyor.
+Kareleri `npm run ios:27` ile açılan `iPhone 18 Pro Max` simülatöründe (iOS 27) çek: pencere tam bu çözünürlüğe denk geliyor.
 
 **İlk 3 kare** arama sonuçlarında ve yükleme sayfasında görünen tek karelerdir; gerisini çoğu kullanıcı hiç görmez.
 

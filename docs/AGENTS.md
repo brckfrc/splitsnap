@@ -216,7 +216,7 @@ These are standing agreements from real sessions — follow them even when a pro
 |--------|-------------|
 | `npm start` | Start Metro (use with dev build on simulator/device) |
 | `npm run ios:pick` | **Default.** Terminal list of every simulator plus the connected iPhone; builds for the one you pick (stable Xcode 27) |
-| `npm run ios:27` | iOS 27.2 **Pro Max** simulator (screenshot geometry) — boots via `scripts/run-ios-simulator.sh`, then Expo |
+| `npm run ios:27` | iOS 27.3 **Pro Max** simulator (screenshot geometry) — boots via `scripts/run-ios-simulator.sh`, then Expo |
 | `npm run ios` | Default simulator, no list (`simctl` path — boots it itself) |
 | `npm run check` | **Typecheck + lint** — run before finishing work / before the developer commits |
 | `npm test` | Jest unit tests (money logic, parsers) |
