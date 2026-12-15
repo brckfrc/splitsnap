@@ -222,6 +222,14 @@ unified auth screen, so do them together and leave the visual consolidation for 
   (`lib/supabase.ts`), readable from a backup/compromised device. Move to an `expo-secure-store`
   adapter — the package is already installed and listed as a plugin but never used. `needs: nothing
   · blocks: nothing (fold in while auth is open)`
+  - **[Code done · 2026-12-15, for next build]** Replaced `AsyncStorage` in `src/lib/supabase.ts`
+    with `authStorage` (`src/lib/auth-storage.ts` + `src/utils/auth-storage.ts`): 256-bit master
+    key stored in iOS Keychain (`expo-secure-store`, `AFTER_FIRST_UNLOCK` for background token
+    refresh) and AES-256-GCM ciphertext (`@noble/ciphers`, fresh 96-bit IV per write) stored in
+    MMKV to avoid SecureStore's 2 KB limit. Transparent one-time migration moves existing plaintext
+    AsyncStorage sessions without signing users out and deletes the legacy key; fresh-install
+    detection via an MMKV marker purges stale Keychain keys after app uninstall/reinstall. Pure JS
+    change on top of PR #78 (ships in the same next native build).
 - **[🚀 Medium] Auth rate-limiting UX.** Client-side feedback + temporary cooldowns for repeated
   failed logins. `needs: nothing · blocks: nothing`
 - **[🎨 Low] Privacy-policy link on the register screen.** No in-app reference to
