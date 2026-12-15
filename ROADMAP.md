@@ -208,6 +208,13 @@ unified auth screen, so do them together and leave the visual consolidation for 
   (`@react-native-google-signin/google-signin`) via `signInWithIdToken`, plus email OTP / magic
   link. *Prerequisites:* Apple Developer (App ID, Services ID, key) + Google Cloud OAuth client IDs
   + Supabase Auth config. `needs: developer-account setup · blocks: Unified Auth Screen`
+  - **[Code done · 2026-12-15, for next build]** Apple + Google native sign-in via `signInWithIdToken`
+    with shared `SocialSignInButtons` on Login and Register, first-time Apple `fullName` →
+    `user_metadata.full_name` + `profiles.display_name` sync, onboarding integration, Apple
+    5.1.1(v) token revocation in `delete-account` Edge Function + re-auth step, privacy policy and
+    local `config.toml` updates. Plan: [`docs/plans/social-sign-in.md`](docs/plans/social-sign-in.md).
+    Adds native modules/config, so the next release **must use `mode=build`** (cannot ship via OTA).
+    Passwordless email OTP remains deferred to the Unified Auth Screen item.
   - **Passkey (optional, 2026-12-14):** Supabase has passkey sign-in, still beta; React Native needs
     a native module (a build). `webcredentials:splitsnap.borak.dev` is already set up. After
     Apple/Google, once Supabase drops the beta label.

@@ -10,6 +10,7 @@
     "ios": {
       "icon": "./assets/icon/icon.png",
       "bundleIdentifier": "dev.borak.splitsnap",
+      "usesAppleSignIn": true,
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -59,11 +60,13 @@
           "photosPermission": "Galeriden fiş seçebilmek için fotoğraflarınıza erişim gereklidir."
         }
       ],
+      "expo-apple-authentication",
       "expo-web-browser",
       "expo-font",
       "expo-image",
       "expo-status-bar",
-      "./plugins/withXcodeEnvNvm"
+      "./plugins/withXcodeEnvNvm",
+      "./plugins/withGoogleSignIn"
     ],
     "experiments": {
       "typedRoutes": true,

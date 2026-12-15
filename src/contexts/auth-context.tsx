@@ -1,6 +1,13 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
-import { getSession, mapUser, SIGN_OUT_TIMEOUT_MS, signOut as authSignOut, subscribeAuth } from '@/services/auth';
+import {
+  getSession,
+  mapUser,
+  SIGN_OUT_TIMEOUT_MS,
+  signOut as authSignOut,
+  signOutGoogleBestEffort,
+  subscribeAuth,
+} from '@/services/auth';
 import { settleWithin } from '@/utils/async';
 import type { AppAuthUser } from '@/services/auth';
 import { stopExpensesBackgroundSync } from '@/services/expenses-sync';
@@ -82,6 +89,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // The local sign-out removes the session before its network request, so
       // waiting is only for the server-side revoke; never wait on it for long.
       await settleWithin(authSignOut(), SIGN_OUT_TIMEOUT_MS);
+      await signOutGoogleBestEffort();
     } catch {
       // Signing out of this device must not fail on a network error.
     } finally {

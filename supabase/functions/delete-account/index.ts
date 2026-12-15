@@ -3,6 +3,21 @@
  *
  * Deletes the calling user's account (Apple App Store Guideline 5.1.1(v)).
  *
+ * Apple Sign-In token revocation (5.1.1(v)):
+ *   When the user has a linked Apple identity, the client re-authenticates with
+ *   Apple on the confirmation screen and passes the fresh single-use
+ *   `appleAuthorizationCode` in the JSON body. This function signs an ES256
+ *   client_secret JWT from the Apple `.p8` key stored in Supabase secrets,
+ *   exchanges the code at `https://appleid.apple.com/auth/token`, and revokes
+ *   the returned token at `https://appleid.apple.com/auth/revoke` BEFORE
+ *   anonymizing/banning the account.
+ *
+ * Required secrets for Apple revocation (never committed):
+ *   APPLE_TEAM_ID      (e.g. 762X6VC8GW)
+ *   APPLE_KEY_ID       (10-char Sign in with Apple key ID)
+ *   APPLE_PRIVATE_KEY  (full PEM contents of AuthKey_<KEY_ID>.p8; literal `\n` supported)
+ *   APPLE_CLIENT_ID    (optional; defaults to `dev.borak.splitsnap`)
+ *
  * Why anonymize instead of hard-delete:
  *   profiles.id → auth.users ON DELETE CASCADE, and expenses.paid_by /
  *   groups.owner_id are NOT NULL + RESTRICT. Hard-deleting the auth user would
@@ -25,11 +40,163 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+const DEFAULT_APPLE_CLIENT_ID = 'dev.borak.splitsnap';
+
 function json(body: unknown, status: number) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   });
+}
+
+function base64UrlEncode(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function pemToDerBytes(rawPem: string): Uint8Array<ArrayBuffer> {
+  const normalized = rawPem
+    .replace(/\\n/g, '\n')
+    .replace(/-----BEGIN PRIVATE KEY-----/g, '')
+    .replace(/-----END PRIVATE KEY-----/g, '')
+    .replace(/\s+/g, '');
+  const binary = atob(normalized);
+  const bytes = new Uint8Array(new ArrayBuffer(binary.length));
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+async function generateAppleClientSecret(params: {
+  teamId: string;
+  keyId: string;
+  clientId: string;
+  privateKeyPem: string;
+}): Promise<string> {
+  const encoder = new TextEncoder();
+  const keyData = pemToDerBytes(params.privateKeyPem);
+  const cryptoKey = await crypto.subtle.importKey(
+    'pkcs8',
+    keyData,
+    { name: 'ECDSA', namedCurve: 'P-256' },
+    false,
+    ['sign'],
+  );
+
+  const now = Math.floor(Date.now() / 1000);
+  const header = base64UrlEncode(
+    encoder.encode(JSON.stringify({ alg: 'ES256', kid: params.keyId, typ: 'JWT' })),
+  );
+  const payload = base64UrlEncode(
+    encoder.encode(
+      JSON.stringify({
+        iss: params.teamId,
+        iat: now,
+        exp: now + 300,
+        aud: 'https://appleid.apple.com',
+        sub: params.clientId,
+      }),
+    ),
+  );
+
+  const signingInput = `${header}.${payload}`;
+  const signature = await crypto.subtle.sign(
+    { name: 'ECDSA', hash: 'SHA-256' },
+    cryptoKey,
+    encoder.encode(signingInput),
+  );
+
+  return `${signingInput}.${base64UrlEncode(new Uint8Array(signature))}`;
+}
+
+async function revokeAppleAuthorization(authorizationCode: string): Promise<{ ok: true } | { ok: false; code: string }> {
+  const teamId = Deno.env.get('APPLE_TEAM_ID')?.trim();
+  const keyId = Deno.env.get('APPLE_KEY_ID')?.trim();
+  const privateKeyPem = Deno.env.get('APPLE_PRIVATE_KEY')?.trim();
+  const clientId = Deno.env.get('APPLE_CLIENT_ID')?.trim() || DEFAULT_APPLE_CLIENT_ID;
+
+  if (!teamId || !keyId || !privateKeyPem) {
+    console.error('delete-account: missing APPLE_TEAM_ID / APPLE_KEY_ID / APPLE_PRIVATE_KEY secrets');
+    return { ok: false, code: 'apple_revoke_not_configured' };
+  }
+
+  let clientSecret: string;
+  try {
+    clientSecret = await generateAppleClientSecret({ teamId, keyId, clientId, privateKeyPem });
+  } catch (err) {
+    console.error('delete-account: failed to sign Apple client_secret', err instanceof Error ? err.message : String(err));
+    return { ok: false, code: 'apple_revoke_failed' };
+  }
+
+  const tokenBody = new URLSearchParams({
+    client_id: clientId,
+    client_secret: clientSecret,
+    code: authorizationCode,
+    grant_type: 'authorization_code',
+  });
+
+  const tokenRes = await fetch('https://appleid.apple.com/auth/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: tokenBody.toString(),
+  });
+
+  if (!tokenRes.ok) {
+    const errText = await tokenRes.text().catch(() => '');
+    console.error('delete-account: Apple /auth/token failed', tokenRes.status, errText);
+    return { ok: false, code: 'apple_revoke_failed' };
+  }
+
+  const tokenJson = (await tokenRes.json().catch(() => ({}))) as {
+    refresh_token?: string;
+    access_token?: string;
+  };
+  const tokenToRevoke = tokenJson.refresh_token || tokenJson.access_token;
+  const tokenTypeHint = tokenJson.refresh_token ? 'refresh_token' : 'access_token';
+
+  if (!tokenToRevoke) {
+    console.error('delete-account: Apple /auth/token returned neither refresh_token nor access_token');
+    return { ok: false, code: 'apple_revoke_failed' };
+  }
+
+  const revokeBody = new URLSearchParams({
+    client_id: clientId,
+    client_secret: clientSecret,
+    token: tokenToRevoke,
+    token_type_hint: tokenTypeHint,
+  });
+
+  const revokeRes = await fetch('https://appleid.apple.com/auth/revoke', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: revokeBody.toString(),
+  });
+
+  if (!revokeRes.ok) {
+    const errText = await revokeRes.text().catch(() => '');
+    console.error('delete-account: Apple /auth/revoke failed', revokeRes.status, errText);
+    return { ok: false, code: 'apple_revoke_failed' };
+  }
+
+  return { ok: true };
+}
+
+function userHasAppleIdentity(user: {
+  app_metadata?: { provider?: unknown; providers?: unknown };
+  identities?: { provider?: unknown }[];
+}): boolean {
+  if (user.app_metadata?.provider === 'apple') return true;
+  if (Array.isArray(user.app_metadata?.providers) && user.app_metadata.providers.includes('apple')) {
+    return true;
+  }
+  if (Array.isArray(user.identities) && user.identities.some((i) => i.provider === 'apple')) {
+    return true;
+  }
+  return false;
 }
 
 Deno.serve(async (req: Request) => {
@@ -43,6 +210,19 @@ Deno.serve(async (req: Request) => {
   const authHeader = req.headers.get('Authorization');
   if (!authHeader) {
     return json({ error: 'unauthorized' }, 401);
+  }
+
+  let appleAuthorizationCode = '';
+  try {
+    const rawBody = await req.text();
+    if (rawBody.trim().length > 0) {
+      const parsed = JSON.parse(rawBody) as { appleAuthorizationCode?: unknown };
+      if (typeof parsed?.appleAuthorizationCode === 'string') {
+        appleAuthorizationCode = parsed.appleAuthorizationCode.trim();
+      }
+    }
+  } catch {
+    // Ignore malformed/empty body for backward compatibility with older clients.
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -59,12 +239,24 @@ Deno.serve(async (req: Request) => {
   }
   const userId = userData.user.id;
 
-  // 2. Service-role client (bypasses RLS + admin API).
+  // 2. Revoke Sign in with Apple token when the account has an Apple identity.
+  if (userHasAppleIdentity(userData.user)) {
+    if (!appleAuthorizationCode) {
+      return json({ error: 'apple_authorization_code_required' }, 400);
+    }
+    const revokeResult = await revokeAppleAuthorization(appleAuthorizationCode);
+    if (!revokeResult.ok) {
+      const status = revokeResult.code === 'apple_revoke_not_configured' ? 500 : 502;
+      return json({ error: revokeResult.code }, status);
+    }
+  }
+
+  // 3. Service-role client (bypasses RLS + admin API).
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 
-  // 3. Anonymize the profile (kept so shared expense/settlement history stays valid).
+  // 4. Anonymize the profile (kept so shared expense/settlement history stays valid).
   const { error: profileErr } = await admin
     .from('profiles')
     .update({
@@ -80,7 +272,7 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'profile_anonymize_failed' }, 500);
   }
 
-  // 4. Disable login: ban + scramble email/password → account inaccessible, PII removed.
+  // 5. Disable login: ban + scramble email/password → account inaccessible, PII removed.
   const { error: banErr } = await admin.auth.admin.updateUserById(userId, {
     email: `deleted-${userId}@deleted.splitsnap.app`,
     password: crypto.randomUUID() + crypto.randomUUID(),

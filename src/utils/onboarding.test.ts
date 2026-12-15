@@ -55,6 +55,23 @@ describe('shouldShowOnboarding', () => {
     expect(shouldShowOnboarding({ createdAt: null, onboardingCompletedAt: null })).toBe(false);
     expect(shouldShowOnboarding({ createdAt: 'not-a-date', onboardingCompletedAt: null })).toBe(false);
   });
+
+  it('routes new Apple/Google accounts to onboarding and keeps linked pre-cutoff accounts out of it', () => {
+    // Brand-new social sign-up after cutoff without completion marker → wizard
+    expect(
+      shouldShowOnboarding({
+        createdAt: '2026-12-16T08:30:00Z',
+        onboardingCompletedAt: null,
+      }),
+    ).toBe(true);
+    // Existing pre-cutoff email account that later links Google/Apple keeps its original created_at → skip wizard
+    expect(
+      shouldShowOnboarding({
+        createdAt: '2026-06-01T12:00:00Z',
+        onboardingCompletedAt: null,
+      }),
+    ).toBe(false);
+  });
 });
 
 describe('parseEmailVerificationParams', () => {

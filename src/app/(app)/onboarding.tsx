@@ -40,6 +40,7 @@ import { reloadGroupsAndExpenses } from '@/services/groups-sync';
 import { type AppThemeMode, useAppSettingsStore } from '@/stores/app-settings-store';
 import { pendingInviteStore } from '@/stores/pending-invite-store';
 import { looksLikeInviteBlob, parseInviteCode } from '@/utils/invite';
+import { buildOnboardingInitialName } from '@/utils/social-auth';
 import {
   MAX_GROUP_DESCRIPTION_LENGTH,
   validateDisplayName,
@@ -64,9 +65,14 @@ export default function OnboardingScreen() {
   const initialPendingInvite = pendingInviteStore.get() ?? '';
 
   const [step, setStep] = useState<Step>(1);
-  const [name, setName] = useState(user?.name ?? '');
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const [savingName, setSavingName] = useState(false);
+
+  // Derived initial value: if Apple's first-time full_name update finishes
+  // just after onboarding mounts, the input picks it up automatically until
+  // the user edits the field manually.
+  const name = nameDraft ?? buildOnboardingInitialName(user);
 
   const [groupMode, setGroupMode] = useState<GroupMode>(initialPendingInvite ? 'join' : 'create');
   const [groupName, setGroupName] = useState('');
@@ -272,7 +278,7 @@ export default function OnboardingScreen() {
                 testID="onboarding-name"
                 value={name}
                 onChangeText={(v) => {
-                  setName(v);
+                  setNameDraft(v);
                   if (nameError) setNameError(null);
                 }}
                 placeholder="Ahmet Yılmaz"

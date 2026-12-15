@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppVersionLabel } from '@/components/app-version-label';
+import { SocialSignInButtons } from '@/components/social-sign-in-buttons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spacing } from '@/constants/theme';
@@ -24,6 +25,7 @@ export default function LoginScreen() {
   const [emailError, setEmailError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [socialLoading, setSocialLoading] = useState(false);
 
   async function onSubmit() {
     setError(null);
@@ -121,9 +123,21 @@ export default function LoginScreen() {
                   {error}
                 </Text>
               ) : null}
-              <Button size="lg" loading={loading} onPress={onSubmit} accessibilityLabel="Giriş yap">
+              <Button
+                size="lg"
+                loading={loading}
+                disabled={socialLoading}
+                onPress={onSubmit}
+                accessibilityLabel="Giriş yap"
+              >
                 Giriş Yap
               </Button>
+              <SocialSignInButtons
+                mode="signin"
+                disabled={loading}
+                onLoadingChange={setSocialLoading}
+                onSuccess={() => router.replace(href('/groups'))}
+              />
             </View>
 
             <View style={styles.footer}>
