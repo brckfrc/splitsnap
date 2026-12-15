@@ -11,55 +11,129 @@ import { useAuth } from '@/contexts/auth-context';
 import { useTheme } from '@/hooks/use-theme';
 import { supabase } from '@/lib/supabase';
 import { deleteAccount } from '@/services/account';
+import {
+  requestAppleRevocationCode,
+  revokeGoogleBestEffort,
+  signInWithGoogle,
+} from '@/services/auth';
+import {
+  hasAppleProvider,
+  hasGoogleProvider,
+  hasPasswordProvider,
+  socialAuthErrorMessage,
+} from '@/utils/social-auth';
 
-type DeleteStep = 'warning' | 'password';
+type DeleteStep = 'warning' | 'confirm';
 
 export default function DeleteAccountScreen() {
   const t = useTheme();
   const { user, signOutApp } = useAuth();
 
+  const providers = user?.providers ?? [];
+  const usesApple = hasAppleProvider(providers);
+  const usesGoogle = hasGoogleProvider(providers);
+  const usesPassword = hasPasswordProvider(providers);
+
+  // Apple Guideline 5.1.1(v): any account with an Apple identity must revoke
+  // its Apple token on deletion, so Apple re-auth takes priority in Step 2.
+  const confirmMode: 'apple' | 'password' | 'google' = usesApple
+    ? 'apple'
+    : usesPassword
+      ? 'password'
+      : 'google';
+
   const [step, setStep] = useState<DeleteStep>('warning');
   const [password, setPassword] = useState('');
-  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  async function handleDelete() {
-    setPasswordError(null);
+  async function finishDeletion(appleAuthorizationCode?: string) {
+    await deleteAccount(appleAuthorizationCode ? { appleAuthorizationCode } : undefined);
+    if (usesGoogle) {
+      await revokeGoogleBestEffort();
+    }
+    await signOutApp();
+    Alert.alert('Hesabınız Silindi', 'Hesabınız başarıyla kalıcı olarak kapatıldı ve silindi.');
+  }
+
+  async function handlePasswordDelete() {
+    setConfirmError(null);
     const trimmedPassword = password.trim();
 
     if (!trimmedPassword) {
-      setPasswordError('Lütfen şifrenizi girin.');
+      setConfirmError('Lütfen şifrenizi girin.');
       return;
     }
 
     setLoading(true);
     try {
-      // 1. Şifre doğrulaması yap (Supabase Auth ile re-authenticate)
       const { error: authError } = await supabase.auth.signInWithPassword({
         email: user?.email ?? '',
         password: trimmedPassword,
       });
 
       if (authError) {
-        setPasswordError('Şifre hatalı. Lütfen tekrar deneyin.');
-        setLoading(false);
+        setConfirmError('Şifre hatalı. Lütfen tekrar deneyin.');
         return;
       }
 
-      // 2. Şifre doğru ise Edge Function çağırıp hesabı sil
-      await deleteAccount();
-      
-      // 3. Çıkış yap ve temizle
-      await signOutApp();
-      
-      Alert.alert('Hesabınız Silindi', 'Hesabınız başarıyla kalıcı olarak kapatıldı ve silindi.');
+      await finishDeletion();
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Hesap silinemedi.';
-      setPasswordError(msg);
+      setConfirmError(msg);
     } finally {
       setLoading(false);
     }
   }
+
+  async function handleAppleDelete() {
+    setConfirmError(null);
+    setLoading(true);
+    try {
+      const { authorizationCode, cancelled, error } = await requestAppleRevocationCode();
+      if (cancelled) return;
+      if (error || !authorizationCode) {
+        setConfirmError(socialAuthErrorMessage(error));
+        return;
+      }
+
+      await finishDeletion(authorizationCode);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Hesap silinemedi.';
+      setConfirmError(msg);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleGoogleDelete() {
+    setConfirmError(null);
+    setLoading(true);
+    try {
+      const result = await signInWithGoogle();
+      if (result.cancelled) return;
+      if (result.error || !result.user) {
+        setConfirmError(socialAuthErrorMessage(result.error));
+        return;
+      }
+      if (user && result.user.id !== user.id) {
+        setConfirmError('Lütfen silmek istediğiniz mevcut Google hesabıyla doğrulama yapın.');
+        return;
+      }
+
+      await finishDeletion();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Hesap silinemedi.';
+      setConfirmError(msg);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const confirmStepTitle =
+    confirmMode === 'password' ? 'Şifre Doğrulama' : 'Kimlik Doğrulama';
+  const warningNextLabel =
+    confirmMode === 'password' ? 'Anladım, Şifre Adımına Geç' : 'Anladım, Doğrulama Adımına Geç';
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: t.background }]} edges={['top', 'bottom']}>
@@ -69,10 +143,10 @@ export default function DeleteAccountScreen() {
           accessibilityRole="button"
           accessibilityLabel="Geri"
           onPress={() => {
-            if (step === 'password') {
+            if (step === 'confirm') {
               setStep('warning');
               setPassword('');
-              setPasswordError(null);
+              setConfirmError(null);
             } else {
               router.back();
             }
@@ -82,7 +156,7 @@ export default function DeleteAccountScreen() {
           <ArrowLeft size={22} color={t.foreground} />
         </Pressable>
         <Text style={[styles.topTitle, { color: t.foreground }]} accessibilityRole="header">
-          {step === 'warning' ? 'Hesabı Kapat ve Sil' : 'Şifre Doğrulama'}
+          {step === 'warning' ? 'Hesabı Kapat ve Sil' : confirmStepTitle}
         </Text>
       </View>
 
@@ -92,7 +166,6 @@ export default function DeleteAccountScreen() {
       >
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           {step === 'warning' ? (
-            /* ADIM 1: UYARI VE KOŞULLAR */
             <View style={styles.content}>
               <View style={styles.warnIconWrapper}>
                 <View style={[styles.warnIconBox, { backgroundColor: `${t.destructive}1A` }]}>
@@ -103,7 +176,7 @@ export default function DeleteAccountScreen() {
               <Text style={[styles.warnTitle, { color: t.foreground }]}>
                 Bunu yapmak istediğinizden emin misiniz?
               </Text>
-              
+
               <Text style={[styles.warnDesc, { color: t.mutedForeground }]}>
                 Hesabınızı silmek kalıcı bir işlemdir ve aşağıdaki sonuçları doğuracaktır:
               </Text>
@@ -118,7 +191,7 @@ export default function DeleteAccountScreen() {
                 <View style={styles.bulletRow}>
                   <Text style={[styles.bulletPoint, { color: t.destructive }]}>•</Text>
                   <Text style={[styles.bulletText, { color: t.foreground }]}>
-                    {"Katıldığınız gruplardaki harcama geçmişiniz ve borç/alacak kayıtlarınız korunur ancak isminiz anonimleştirilir (\"Silinmiş Kullanıcı\")."}
+                    {'Katıldığınız gruplardaki harcama geçmişiniz ve borç/alacak kayıtlarınız korunur ancak isminiz anonimleştirilir ("Silinmiş Kullanıcı").'}
                   </Text>
                 </View>
                 <View style={styles.bulletRow}>
@@ -131,14 +204,13 @@ export default function DeleteAccountScreen() {
 
               <Button
                 variant="destructive"
-                onPress={() => setStep('password')}
+                onPress={() => setStep('confirm')}
                 style={styles.actionBtn}
               >
-                Anladım, Şifre Adımına Geç
+                {warningNextLabel}
               </Button>
             </View>
-          ) : (
-            /* ADIM 2: ŞİFRE DOĞRULAMA VE ONAY */
+          ) : confirmMode === 'password' ? (
             <View style={styles.content}>
               <Text style={[styles.formTitle, { color: t.foreground }]}>
                 Güvenliğiniz için şifrenizi doğrulayın
@@ -156,17 +228,67 @@ export default function DeleteAccountScreen() {
                 onChangeText={setPassword}
                 autoCapitalize="none"
                 autoCorrect={false}
-                error={passwordError ?? undefined}
+                error={confirmError ?? undefined}
               />
 
               <Button
                 variant="destructive"
                 loading={loading}
                 disabled={!password.trim()}
-                onPress={handleDelete}
+                onPress={handlePasswordDelete}
                 style={styles.actionBtn}
               >
                 Hesabımı Kalıcı Olarak Sil
+              </Button>
+            </View>
+          ) : confirmMode === 'apple' ? (
+            <View style={styles.content}>
+              <Text style={[styles.formTitle, { color: t.foreground }]}>
+                Apple ile Kimliğinizi Doğrulayın
+              </Text>
+              <Text style={[styles.formDesc, { color: t.mutedForeground }]}>
+                Hesabınızı kalıcı olarak silmek ve Apple ile Giriş bağlantısını iptal etmek için
+                aşağıdaki düğmeye dokunarak Apple kimliğinizi yeniden doğrulayın.
+              </Text>
+
+              {confirmError ? (
+                <Text style={{ color: t.destructive }} accessibilityRole="alert">
+                  {confirmError}
+                </Text>
+              ) : null}
+
+              <Button
+                variant="destructive"
+                loading={loading}
+                onPress={handleAppleDelete}
+                style={styles.actionBtn}
+              >
+                Apple ile Doğrula ve Hesabı Sil
+              </Button>
+            </View>
+          ) : (
+            <View style={styles.content}>
+              <Text style={[styles.formTitle, { color: t.foreground }]}>
+                Google ile Kimliğinizi Doğrulayın
+              </Text>
+              <Text style={[styles.formDesc, { color: t.mutedForeground }]}>
+                Hesabınızı kalıcı olarak silmek için lütfen Google hesabınızla kimliğinizi yeniden
+                doğrulayın.
+              </Text>
+
+              {confirmError ? (
+                <Text style={{ color: t.destructive }} accessibilityRole="alert">
+                  {confirmError}
+                </Text>
+              ) : null}
+
+              <Button
+                variant="destructive"
+                loading={loading}
+                onPress={handleGoogleDelete}
+                style={styles.actionBtn}
+              >
+                Google ile Doğrula ve Hesabı Sil
               </Button>
             </View>
           )}

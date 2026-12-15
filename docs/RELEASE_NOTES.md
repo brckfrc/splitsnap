@@ -29,6 +29,7 @@ Covers changes since 1.3.2 (Build 20, tag `v1.3.2-build.20`).
 
 ```text
 Yenilikler:
+• Apple ve Google ile giriş: Yeni hesap açarken ya da oturum açarken Apple veya Google hesabınızla tek dokunuşla devam edebilirsiniz.
 • E-posta doğrulama: Yeni hesaplar kayıt sonrasında e-postadaki bağlantı ya da kodla kolayca doğrulanır.
 • İlk kurulum sihirbazı: Yeni kullanıcılar hesap açtıktan sonra görünen adlarını, temalarını ve ilk gruplarını adım adım ayarlayabilir.
 
@@ -41,6 +42,7 @@ Yenilikler:
 
 ```text
 Features:
+• Sign in with Apple and Google: create an account or sign in with one tap using your Apple or Google account.
 • Email verification: new accounts can be confirmed right after sign-up with the link or code sent by email.
 • Welcome setup wizard: new users can set their display name, pick a theme, and create or join their first group step by step.
 

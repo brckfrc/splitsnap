@@ -13,10 +13,12 @@ import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useTheme } from '@/hooks/use-theme';
 import { useAppSettingsStore } from '@/stores/app-settings-store';
+import { hasPasswordProvider } from '@/utils/social-auth';
 
 export default function ProfileScreen() {
   const t = useTheme();
   const { user, signOutApp } = useAuth();
+  const canChangePassword = hasPasswordProvider(user?.providers ?? []);
   const { themeMode, setThemeMode } = useAppSettingsStore();
   const [themeSheetVisible, setThemeSheetVisible] = useState(false);
 
@@ -69,17 +71,21 @@ export default function ProfileScreen() {
             <Text style={[styles.listLabel, { color: t.foreground }]}>Kişisel Bilgiler</Text>
             <ChevronRight size={18} color={t.mutedForeground} style={styles.chevron} />
           </Pressable>
-          <View style={[styles.divider, { backgroundColor: t.border }]} />
-          <Pressable
-            style={({ pressed }) => [styles.listItem, pressed && { backgroundColor: t.accent }]}
-            onPress={() => router.push('/change-password' as never)}
-          >
-            <View style={[styles.iconBox, { backgroundColor: t.primary }]}>
-              <Key size={16} color={t.primaryForeground} />
-            </View>
-            <Text style={[styles.listLabel, { color: t.foreground }]}>Şifre Değiştir</Text>
-            <ChevronRight size={18} color={t.mutedForeground} style={styles.chevron} />
-          </Pressable>
+          {canChangePassword ? (
+            <>
+              <View style={[styles.divider, { backgroundColor: t.border }]} />
+              <Pressable
+                style={({ pressed }) => [styles.listItem, pressed && { backgroundColor: t.accent }]}
+                onPress={() => router.push('/change-password' as never)}
+              >
+                <View style={[styles.iconBox, { backgroundColor: t.primary }]}>
+                  <Key size={16} color={t.primaryForeground} />
+                </View>
+                <Text style={[styles.listLabel, { color: t.foreground }]}>Şifre Değiştir</Text>
+                <ChevronRight size={18} color={t.mutedForeground} style={styles.chevron} />
+              </Pressable>
+            </>
+          ) : null}
         </Card>
 
         {/* UYGULAMA (APP SETTINGS) */}

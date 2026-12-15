@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { SocialSignInButtons } from '@/components/social-sign-in-buttons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PasswordStrengthMeter } from '@/components/ui/password-strength-meter';
@@ -29,6 +30,7 @@ export default function RegisterScreen() {
   const [emailError, setEmailError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [socialLoading, setSocialLoading] = useState(false);
 
   async function onSubmit() {
     setError(null);
@@ -118,9 +120,21 @@ export default function RegisterScreen() {
                   {error}
                 </Text>
               ) : null}
-              <Button size="lg" loading={loading} onPress={onSubmit} accessibilityLabel="Kayıt ol">
+              <Button
+                size="lg"
+                loading={loading}
+                disabled={socialLoading}
+                onPress={onSubmit}
+                accessibilityLabel="Kayıt ol"
+              >
                 Kayıt Ol
               </Button>
+              <SocialSignInButtons
+                mode="signup"
+                disabled={loading}
+                onLoadingChange={setSocialLoading}
+                onSuccess={() => router.replace(href('/groups'))}
+              />
               <Text style={[styles.privacyNote, { color: t.mutedForeground }]}>
                 Kaydolarak{' '}
                 <Text
