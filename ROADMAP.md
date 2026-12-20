@@ -682,6 +682,15 @@ Large, no dependency yet. Pulled up when they become a dependency or you choose 
   and what Siri says while the app is signed out. If a voice "add expense" lands, it should produce
   the same draft-expense concept as Bank/card auto-import and Itemized Splitting.
   `needs: nothing · blocks: nothing (phrases follow Sprint #12 if English lands first)`
+- **[🚀 Low] Shared shopping list that turns into an expense.** *(developer, 2026-12-21 · idea
+  only, not planned)* Seen in [ManaWG](https://github.com/Abuarchiv/manawg), an open-source
+  flatmates app listed in the December 2026 Supabase newsletter (shared expenses, cleaning rota,
+  shopping list, calendar, chat). The only part that fits SplitSnap is the shopping list: members add
+  items to a group list, whoever buys them ticks them off, and the ticked items become a pre-filled
+  expense (payer = the buyer, items carried into the description or into Itemized Splitting). The
+  rest of ManaWG (rota, calendar, chat) is outside SplitSnap's scope. If pulled up, it should produce
+  the same draft-expense concept as Bank/card auto-import, Siri and Itemized Splitting, and the list
+  needs its own table, RLS and realtime sync like expenses. `needs: nothing · blocks: nothing`
 - **Profile avatars** — listed as the optional tail of Sprint #7; drops here if it doesn't make that
   cut. `needs: Storage bucket + RLS`
 - **[🧹 Low] Overnight agent runs the gates (NightShift for SplitSnap).** The idea in
