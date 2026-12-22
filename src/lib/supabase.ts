@@ -20,6 +20,11 @@ if (!isSupabaseConfigured) {
   );
 }
 
+// supabase-js derives this name from the URL's hostname by default. It is pinned to
+// the value production already uses, so existing sessions are still found and a
+// later change of backend URL does not orphan the stored session.
+const AUTH_STORAGE_KEY = 'sb-vlrbkplylwoejnkwnaab-auth-token';
+
 // Use harmless placeholders when unconfigured so module evaluation never throws.
 // Requests will fail gracefully and `isSupabaseConfigured` lets the UI react.
 export const supabase = createClient(
@@ -28,6 +33,7 @@ export const supabase = createClient(
   {
     auth: {
       storage: authStorage,
+      storageKey: AUTH_STORAGE_KEY,
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,
