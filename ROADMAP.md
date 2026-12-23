@@ -273,6 +273,8 @@ unified auth screen, so do them together and leave the visual consolidation for 
   login/register screens with one segmented screen housing Google/Apple + email OTP, redesigned
   (logo/wordmark, typography, card/gradient), keeping shared validation, strength meter and
   eye-toggles. First-time OAuth/email completion routes into the Onboarding Wizard.
+  Try square, logo-only Apple and Google buttons side by side (developer, 2026-12-21; check both
+  brands' button guidelines first).
   `needs: the auth items above · blocks: nothing`
 - **[🎨 Low] Group expense order: newest added first by default.** *(fold-in, not auth: squeezed
   into the next shipping sprint on the developer's request, 2026-11-23)* The group's expense list

@@ -14,6 +14,11 @@
       "config": {
         "usesNonExemptEncryption": false
       },
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": false,
+        "CFBundleDevelopmentRegion": "tr",
+        "CFBundleLocalizations": ["tr"]
+      },
       "associatedDomains": [
         "applinks:splitsnap.borak.dev",
         "webcredentials:splitsnap.borak.dev"

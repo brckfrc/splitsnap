@@ -39,7 +39,7 @@ name: Smoke — expense and payment
 - inputText: "Maestro testi"
 - tapOn: "0"
 - inputText: "300"
-- tapOn: "Done"
+- tapOn: "Done|Bitti"
 - scrollUntilVisible:
     element: "Kaydet"
     direction: DOWN
