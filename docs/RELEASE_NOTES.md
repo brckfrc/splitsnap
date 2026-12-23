@@ -31,6 +31,9 @@ Covers changes since 1.4.0. JS only so far, so these can go out over the air.
 İyileştirmeler:
 • Girişten sonra gruplarınız yüklenirken artık boş ekran yerine yükleniyor görünümü gösteriliyor.
 • Giriş ve kayıt hataları artık daha anlaşılır; arka arkaya yanlış şifre girildiğinde ne kadar beklemeniz gerektiği gösteriliyor.
+
+Düzeltmeler:
+• Gece yarısından sonra eklenen harcamalar artık bir önceki günün tarihiyle kaydedilmiyor.
 ```
 
 **EN**
@@ -39,6 +42,9 @@ Covers changes since 1.4.0. JS only so far, so these can go out over the air.
 Improvements:
 • After signing in, a loading view is shown while your groups arrive, instead of an empty screen.
 • Sign-in and sign-up errors are clearer, and after several wrong passwords the app shows how long to wait.
+
+Fixes:
+• Expenses added just after midnight are no longer saved with the previous day's date.
 ```
 
 ## 1.4.0 (in the Release workflow, not submitted yet)
