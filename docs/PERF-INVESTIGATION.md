@@ -254,6 +254,30 @@ looks at.
 Not covered by the probe: Realtime's own connection setup and Auth. Both were slow only inside the
 database stalls (token refresh 0.6 s on 2026-12-13).
 
+### Verdict (2026-12-21, updated 2026-12-23): keeping it warm is not enough
+
+Edge logs, 24 h windows, probe every 2 minutes:
+
+| Window (Turkey time) | Probes | Over 5 s | Worst | Failed |
+|---|---|---|---|---|
+| until 2026-12-21 17:30 | 724 | 15 | 38 s | one 500 (statement timeout, `57014`) |
+| until 2026-12-23 03:30 | 705 | 12 | 90 s | three 500, three 522 |
+
+- The database stalls while a probe reads it every two minutes, so idle time and cold pages are
+  not the whole cause. **The swap-after-idle explanation does not hold on its own.**
+- On 2026-12-22 from 23:18 to 23:47 it was down, not slow: requests reached Supabase and ended in
+  500 or 522 after 60 to 90 s. The monitoring host was up the whole time.
+- No app request fell into either window, so there is no direct measurement of what a user saw. A
+  user opening the app during a stall would have waited as long as the probe did.
+- Supabase sent a second Disk IO budget warning on 2026-12-21. The dashboard showed a 68 % balance
+  a few hours later. That the budget running out causes the stalls is likely, not proven.
+- The PostgREST log line `Warp server error: Thread killed by timeout manager` appears once per
+  probe. It is the idle keep-alive connection being closed, not a stall.
+
+This matches none of the three outcomes above cleanly: the probe takes some of the hits, but it
+does not protect anyone from the rest. It stays on because it is the only record of the stalls. The
+developer ruled out the Pro plan; the way forward is self-hosting after 1.4.0 ships.
+
 ## Client fix (branch `fix/sync-dedupe-and-warmup`)
 
 - `groups-sync`: one sync per signed-in user id. `TOKEN_REFRESHED`, `USER_UPDATED` and a repeated
@@ -302,6 +326,6 @@ behind an MMKV flag (a hidden toggle on the profile screen), off by default:
 
 ## Status of the proposals
 
-1. Server: free path chosen; keep-warm experiment above. Compute upgrade (Pro, about $25/month,
-   Micro with 1 GB) stays the fallback if the experiment shows the stalls are not swap.
+1. Server: the keep-warm experiment did not stop the stalls (verdict above). No Pro plan;
+   self-hosting after 1.4.0 is the plan.
 2. Client: done as described in *Client fix*.

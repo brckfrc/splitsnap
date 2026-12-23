@@ -23,6 +23,26 @@ How it is kept:
 
 ## Unreleased
 
+Covers changes since 1.4.0. JS only so far, so these can go out over the air.
+
+**TR**
+
+```text
+İyileştirmeler:
+• Girişten sonra gruplarınız yüklenirken artık boş ekran yerine yükleniyor görünümü gösteriliyor.
+• Giriş ve kayıt hataları artık daha anlaşılır; arka arkaya yanlış şifre girildiğinde ne kadar beklemeniz gerektiği gösteriliyor.
+```
+
+**EN**
+
+```text
+Improvements:
+• After signing in, a loading view is shown while your groups arrive, instead of an empty screen.
+• Sign-in and sign-up errors are clearer, and after several wrong passwords the app shows how long to wait.
+```
+
+## 1.4.0 (in the Release workflow, not submitted yet)
+
 Covers changes since 1.3.2 (Build 20, tag `v1.3.2-build.20`).
 
 **TR**
