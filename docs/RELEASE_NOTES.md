@@ -35,7 +35,6 @@ Yenilikler:
 
 İyileştirmeler:
 • Kayıt ekranına Gizlilik Politikası bağlantısı eklendi.
-• Telefonunuzun dili ne olursa olsun, izin pencereleri gibi sistem ekranları da artık Türkçe.
 • Uygulama sürümü artık Profil ve giriş ekranlarının altında görünüyor; küçük düzeltmeler App Store güncellemesi beklemeden daha hızlı ulaşabilecek.
 ```
 
@@ -49,7 +48,6 @@ Features:
 
 Improvements:
 • Added a Privacy Policy link on the registration screen.
-• System screens inside the app, such as permission prompts, now match the app's Turkish interface.
 • The app version is now shown at the bottom of the Profile and sign-in screens, and small fixes can now be delivered faster without waiting for an App Store update.
 ```
 
