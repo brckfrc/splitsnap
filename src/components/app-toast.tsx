@@ -30,7 +30,7 @@ function makeToastRenderer(name: string, accentColor: string, t: AppThemeColors)
 
 /**
  * Global toast host for React Native (react-native-toast-message).
- * Renders above navigation; keep mounted under Tamagui + SafeAreaProvider.
+ * Renders above navigation; keep mounted under SafeAreaProvider.
  */
 export function AppToast() {
   const insets = useSafeAreaInsets();
