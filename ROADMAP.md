@@ -320,11 +320,72 @@ unified auth screen, so do them together and leave the visual consolidation for 
   component with initials fallback. **Use the ArrayBuffer upload path, not `Blob`** (same RN
   `FormData` trap as receipts). `needs: Storage bucket + RLS · blocks: nothing`
 
-### Sprint #8 · Foundation refactor — *makes every later feature cheaper* · internal
+### Sprint #15 · Backend move to the developer's own server — *runs before the rest of #7* · ships with 1.4.0
+
+Pulled ahead on 2026-12-24: hosted Supabase stopped answering for at least 40 minutes, and there are almost no active
+users to migrate. Plan, conditions and steps: [`docs/plans/self-hosted-supabase.md`](docs/plans/self-hosted-supabase.md)
+→ *Fast track*. The rest of Sprint #7 (unified auth screen, avatars) follows it.
+
+- **[🚀 High] New API address in 1.4.0** (`api.splitsnap.borak.dev`). `needs: nothing · blocks: the 1.4.0 submission`
+  - **[Done · 2026-12-24]** Build 22, on TestFlight. The address leads straight to the new server.
+- **[🚀 High] Self-hosted stack, rehearsal and cutover.** `needs: nothing · blocks: the 1.4.0 submission`
+  - **[Done · 2026-12-24, 23:46]** Hosted is read-only (`scripts/self-host/freeze-hosted.sql`), rows, totals, policies
+    and grants compared equal, the API flow passed through the public address, the privacy policy is live. The server's
+    twice-daily backup includes the database and the receipts. Left for the phone: Apple and Google sign-in, both mails.
+- **[🚀 High] "Update required" screen (minimum supported version).** *(developer, 2026-12-24)* Nothing in the app can tell
+  a user that a version is no longer supported. Design: [`docs/plans/minimum-version.md`](docs/plans/minimum-version.md).
+  JS only, so it goes to 1.4.0 over the air. The next server change depends on it. `needs: 1.4.0 live · blocks: any
+  change that old versions cannot survive`
+- **[🐛 High] The first group could not be left without an expense.** *(developer, build 22, 2026-12-24)* Onboarding opened
+  the group with nothing under it, so its back button did nothing until a restart. `needs: nothing · blocks: nothing`
+  - **[Code done · 2026-12-25, PR #98]** The list goes under the group; every header back button has a fallback.
+- **[🐛 High] Sign-up with an existing e-mail waited for a code that never came.** *(developer, build 22, 2026-12-24)*
+  `needs: nothing · blocks: nothing`
+  - **[Done · 2026-12-25, server setting]** Auth hides existing accounts when e-mail and phone confirmation are both on.
+    It now answers `user_already_exists`, and the app's existing message appears: "Bu e-posta adresiyle bir hesap zaten
+    var. Giriş yapmayı deneyin." Works in build 22.
+- **[🧹 Medium] Point the tools at the new server.** `needs: a production migration (developer's go-ahead) · blocks: the next
+  OTA and the next migration`
+  - **[Code done · 2026-12-25, PR #97]** `release.yml` asks production for its migration list over the public API,
+    `scripts/self-host/migrate.sh` applies migrations through an SSH tunnel, the docs no longer say `db push --remote`.
+    Left: apply `20261225090000_applied_migrations_rpc.sql`. **Until then no OTA release.**
+- **[🔐 High] A deleted account's name stays in its sign-in record.** *(found 2026-12-25)* `delete-account` clears the profile,
+  the e-mail and the user metadata, but `auth.identities.identity_data` keeps `full_name`. The privacy policy promises that
+  the name is removed. Server-side fix, no app release; clean the accounts deleted so far as well. `independent`
+- **[🧹 Medium] The confirmation mail lands in spam.** *(developer, Hotmail, 2026-12-25)* Same as the recovery mail before: SPF,
+  DKIM and DMARC pass, so it is reputation and content. First steps: add a plain-text part, fewer links and images, the
+  same sender for all mails; meanwhile tell the user on the code screen to look in spam. `independent`
+- **[🧹 Low] Studio on demand.** Supabase's dashboard cannot be pointed at our server, but its Studio (tables, SQL, users) can
+  run next to it. Start it only when needed, reachable through an SSH tunnel. Sign-in providers and mail templates stay
+  in files; the self-hosted Studio has no page for them. `independent`
+- **[🔐 Medium] Backup drill from restic, and an hourly dump.** `needs: nothing · blocks: deleting the hosted project`
+- **[🧹 Medium] Health monitors, updates, image scan.** `needs: nothing`
+- **[🧹 Low] Delete the hosted project** on 2027-01-23 or later, after a last encrypted dump. `needs: the backup drill`
+
+### Sprint #8 · Foundation refactor & telemetry — *makes every later feature cheaper* · ships with the next store build
 
 The single largest maintenance win, and a prerequisite for both Localization (chain 7) and the
 Card Stack UI (which retunes the sheets these screens embed).
 
+- **[🐛 High] Crash and error reporting with Expo Observe (`expo-observe`).** Today nothing reports
+  what breaks on users' phones. Apple does collect crashes (Xcode → Organizer → Crashes), but only from
+  users who opted in to share analytics, usually a day late, and for a React Native app it shows the
+  native frames of a JS crash, not the JS line. Expo Observe became generally available on 2026-12-10.
+  It records JS errors and native crashes and ties each one to the build or OTA update that caused it.
+  It works on SDK 57+ (we are on 58), and the Free plan keeps the last 3 days, which is enough for us.
+  Chosen over Sentry, Bugsnag and Crashlytics because it needs no extra account or config plugin
+  (developer, 2026-12-11). *To do:* install `expo-observe`; turn on source-map upload so stack traces
+  point at our file and line, and wire it into `release.yml`; check whether handled errors (a failed
+  Supabase call, a "Ödeme kaydedilemedi" alert) can be reported by hand, since they do not crash;
+  send no personal data in events (user id only, never e-mail or amounts); add a privacy-policy line
+  and the App Store privacy label "Crash Data / Diagnostics". Full test pass before the build that
+  ships it.
+  *Placed here on 2026-12-24 (developer):* do it first in this sprint, so the refactor's own regressions are
+  visible. Handled errors are reported from the one place that the feedback and service-layer items below
+  create. It adds a native module, so it ships with the next **store build**, together with the removal of
+  `expo-device`; it cannot go out as an OTA. The privacy policy says today that the app has no crash-reporting
+  SDK: change that line before the build ships. Which app builds are in use needs no SDK: it is in production's
+  `auth.sessions.user_agent`. `needs: nothing · blocks: nothing (do first)`
 - **[🧹 High] Extract a shared `ExpenseForm` from Add and Edit.** `add-expense.tsx` (~1,047 lines)
   and `expenses/[expenseId]/edit.tsx` (~855) share 400+ near-identical lines (payer/split sheets,
   manual entry, sum validation, submit, styles) that have already diverged (add has OCR/receipt,
@@ -400,12 +461,36 @@ that used to share this Sprint moved to #14.
 
 ---
 
-### Sprint #9 · Trust the numbers & resilience — *one sync-state flag ties several of these* · ships
+### Sprint #9 · Network, local data & trust in the numbers — *one sync-state flag ties several of these* · ships
 
 `Sync Failures Swallowed` needs a `syncing / succeeded / failed` flag on the store. The first
 part of that flag lands with the empty-state fix pulled into Sprint #7 (1.3.2); extend it here. The currency-format bug
 is the free entry point of multi-currency and can be pulled forward anytime.
 
+- **[🚀 High] The app during a bad connection, a server restart or an outage.** *(developer, 2026-12-24; talk it through
+  before building)* Nobody should have to switch anything on: the app notices by itself and says whose problem it is.
+  Today every case reads "Bağlantı kurulamadı. İnternet bağlantınızı kontrol edin.", also when our server is down.
+  - *Telling the cases apart.* The server answers 503 → it is restarting or down. No answer at all → the app asks the
+    small file on the website (`app-config.json`, on Cloudflare, not on our server): it answers → our server is away; it does
+    not → the user's connection. No answer within 10 seconds, but later → slow connection.
+  - *Messages.* "İnternet bağlantınız yok gibi görünüyor." · "Sunucumuza şu an ulaşılamıyor, yeniden deniyoruz." ·
+    "Bağlantı yavaş, deniyoruz." The planned-work text comes from the same file (`maintenance`).
+  - *Reading.* Cached data stays on screen under a thin line with the message; retries slow down from 2 to 30 seconds;
+    the line disappears by itself.
+  - *Saving.* The form stays filled in and retries for about two minutes, then offers "Tekrar Dene". **Never twice:** the
+    client sends its own id with each new expense and payment, and the server ignores a repeat (this also closes the
+    duplicate-expense item below).
+  - *Server.* The reverse proxy answers 503 with `Retry-After` when the stack is down. A restart after an update took about a
+    minute on 2026-12-17.
+  - *Not covered on purpose:* adding expenses with no connection for hours and syncing later. Two people editing the same
+    group offline needs conflict rules; look again after the Activity Log (Sprint #10).
+  `needs: a migration for the client id, the website file from the minimum version plan · blocks: nothing`
+- **[🧹 High] Check the local data for consistency.** *(developer, 2026-12-25)* The groups, members, expenses and payments
+  cached on the phone (MMKV, `split-data-store.ts`) date from the first weeks and were never reviewed as a whole. Answer in
+  writing, with tests: what is stored and for whom; what happens on sign-out, account switch, app update (is the stored
+  shape versioned?), a half-finished sync, a deleted group, two devices at once; whether a balance can ever be computed
+  from half-old, half-new data; how the user sees that data is old ("son güncelleme"). `needs: nothing · pairs with: the
+  item above and "Sync failures are swallowed"`
 - **[🐛 High] App stalls for minutes on first use after idle; startup and save multiply it.**
   Measured 2026-12-09 from production logs ([`docs/PERF-INVESTIGATION.md`](docs/PERF-INVESTIGATION.md)):
   in two windows (06:45–06:56 and 14:22–14:27 UTC, first use after idle) every request took
@@ -530,6 +615,10 @@ write-off audit trail, and completes the "leave a group" banner from #9.
 Currency plumbing must precede currency features; line-item splitting needs the OCR output shape
 changed first. Both the format bug (#9) and the payer/split refactor (#8) come before this.
 
+- **[🧹 Medium] Review the receipt-reading model.** *(developer, 2026-12-24, no hurry)* Check OpenAI's current models and
+  prices against `gpt-6-luna` with the same set of real receipts: correct total, date and merchant, time, cost per
+  receipt. The model is a server setting (`OPENAI_RECEIPT_MODEL`), so a switch needs no app release. Repeat about every
+  six months. `independent`
 - **[🚀 Medium] Flexible multi-currency support.** Transactions in EUR/USD/etc. with conversion
   rules (historical rate at transaction date, current live rate, or keep original currencies
   unconverted). `calculateBalances` / `calculateSettlements` currently assume one currency. `needs:
@@ -600,19 +689,13 @@ behaviour.
 
 Touch nothing else and nobody waits on them — pick up between Sprints, ordered by priority tag.
 
-- **[🐛 Medium] Crash and error reporting with Expo Observe (`expo-observe`).** Today nothing reports
-  what breaks on users' phones. Apple does collect crashes (Xcode → Organizer → Crashes), but only from
-  users who opted in to share analytics, usually a day late, and for a React Native app it shows the
-  native frames of a JS crash, not the JS line. Expo Observe became generally available on 2026-12-10.
-  It records JS errors and native crashes and ties each one to the build or OTA update that caused it.
-  It works on SDK 57+ (we are on 58), and the Free plan keeps the last 3 days, which is enough for us.
-  Chosen over Sentry, Bugsnag and Crashlytics because it needs no extra account or config plugin
-  (developer, 2026-12-11). *To do:* install `expo-observe`; turn on source-map upload so stack traces
-  point at our file and line, and wire it into `release.yml`; check whether handled errors (a failed
-  Supabase call, a "Ödeme kaydedilemedi" alert) can be reported by hand, since they do not crash;
-  send no personal data in events (user id only, never e-mail or amounts); add a privacy-policy line
-  and the App Store privacy label "Crash Data / Diagnostics". Full test pass before the build that
-  ships it. `independent`
+- **[🧹 Low] Campaign links for the App Store.** *(developer, 2026-12-24)* App Analytics → Acquisition shows where downloads
+  come from. A link made there (App Analytics → Acquisition → Campaigns) carries a provider token and a campaign name (`ct=`), so
+  use one per place: personal site, CV, the SplitSnap site. Without it a visit from a site may still show under *Web
+  Referrer*. Campaigns with very few downloads may not be listed. `independent`
+- **[🧹 Low] iOS builds without EAS quota.** *(developer, 2026-12-24)* iOS builds need macOS and Xcode, so the Linux server
+  cannot make them. EAS stays the default (15 a month). When the quota is used up: `eas build --local` on the Mac, same
+  signing, no quota; needs `fastlane` and about 15 GB of free disk. Try it once so it is known to work. `independent`
 - **[🧹 Low] Deploy the website from `main` automatically.** The site is a Workers static-assets
   project (`white-frog-f7b6`) uploaded by hand (`docs/APP-STORE.md` → Website), so a merged
   `website/` change is not live until someone deploys it. The 2026-11-30 deploy found the live
