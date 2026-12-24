@@ -1,4 +1,6 @@
-# Smoke flow: sign in → add an expense → record a payment → balances follow.
+# Smoke flow: a wrong password is refused → sign in → add an expense → record a
+# payment → balances follow → the session survives a restart → sign out, and a
+# restart does not bring the session back.
 # Runs as Deniz against a freshly seeded backend: Test grubu starts at Deniz
 # +₺3.000, Mert and Sude −₺1.500. Locally `npm run test:e2e` resets the local
 # stack and drives the dev build; the release workflow resets staging and
@@ -9,7 +11,7 @@
 # too (2026-11-22). On iOS 27 its deep link raises a late "Open in SplitSnap?"
 # prompt that covered the login form of the release build.
 appId: dev.borak.splitsnap
-name: Smoke — expense and payment
+name: Smoke — sign-in, expense, payment, sign-out
 ---
 # Fail at once if APP_TARGET is missing or misspelled; otherwise all launch
 # subflows below are skipped and the flow fails later, far from the cause.
@@ -26,6 +28,7 @@ name: Smoke — expense and payment
     when:
       true: ${APP_TARGET == 'ota'}
     file: subflows/launch-ota.yaml
+- runFlow: subflows/wrong-password.yaml
 - runFlow: subflows/login.yaml
 
 - tapOn: "Grup Test grubu"
@@ -79,3 +82,5 @@ name: Smoke — expense and payment
 - assertNotVisible:
     text: "Ödendi"
     index: 1
+
+- runFlow: subflows/session.yaml

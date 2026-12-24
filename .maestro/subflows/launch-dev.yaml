@@ -29,7 +29,8 @@ appId: dev.borak.splitsnap
     optional: true
 # Dismissing the intro leaves the dev menu itself open on top of the app; a tap
 # meant for the login form would land on its "Go home" button.
+# (its close button follows the app's language)
 - tapOn:
-    text: "Close"
+    text: "Close|Kapat"
     optional: true
 - assertNotVisible: "Go home"
