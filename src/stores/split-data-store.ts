@@ -16,6 +16,15 @@ type SplitState = {
   sessionUserId: string | null;
   /** True once MMKV rehydration is complete. */
   _hydrated: boolean;
+  /**
+   * True once this user's groups and expenses have been loaded in full. Until
+   * then an empty list means "not known yet", not "no groups". Persisted, so a
+   * later launch shows its cache straight away.
+   */
+  initialSyncDone: boolean;
+  /** The last full load failed. Only matters while `initialSyncDone` is false. */
+  syncFailed: boolean;
+  setSyncResult: (forUserId: string | null, result: 'started' | 'done' | 'failed') => void;
   resetForUser: (user: User) => void;
   clearSessionData: () => void;
   replaceGroupsAndMembers: (groups: Group[], groupMembers: GroupMember[]) => void;
@@ -60,12 +69,23 @@ export const useSplitDataStore = create<SplitState>()(persist((set, get) => ({
   settlements: [],
   sessionUserId: null,
   _hydrated: false,
+  initialSyncDone: false,
+  syncFailed: false,
+
+  setSyncResult: (forUserId, result) => {
+    // A load that outlived its session says nothing about the current one.
+    if (get().sessionUserId !== forUserId) return;
+    if (result === 'done') set({ initialSyncDone: true, syncFailed: false });
+    else set({ syncFailed: result === 'failed' });
+  },
 
   resetForUser: (user) => {
     const next = buildEmptySplitStateForUser(user);
     set({
       ...next,
       sessionUserId: user.id,
+      initialSyncDone: false,
+      syncFailed: false,
     });
   },
 
@@ -79,6 +99,8 @@ export const useSplitDataStore = create<SplitState>()(persist((set, get) => ({
       expensePayers: [],
       settlements: [],
       sessionUserId: null,
+      initialSyncDone: false,
+      syncFailed: false,
     });
   },
 
@@ -232,7 +254,17 @@ export const useSplitDataStore = create<SplitState>()(persist((set, get) => ({
     expensePayers: state.expensePayers,
     settlements: state.settlements,
     sessionUserId: state.sessionUserId,
+    initialSyncDone: state.initialSyncDone,
   }),
+  merge: (persisted, current) => {
+    const saved = (persisted ?? {}) as Partial<SplitState>;
+    return {
+      ...current,
+      ...saved,
+      // Caches written before this flag existed belong to a session that had synced.
+      initialSyncDone: saved.initialSyncDone ?? saved.sessionUserId != null,
+    };
+  },
   onRehydrateStorage: () => {
     return () => {
       queueMicrotask(() => {
