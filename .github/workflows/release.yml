@@ -398,7 +398,13 @@ jobs:
   production:
     name: EAS production build → TestFlight
     needs: maestro
-    if: inputs.mode == 'build' && inputs.production_build && github.ref == 'refs/heads/main'
+    # `!cancelled()` is required: without a status function GitHub also demands
+    # that every job further up the chain succeeded, and in build mode the OTA
+    # jobs are skipped. The run then ends green without a TestFlight build.
+    if: >-
+      !cancelled() &&
+      needs.maestro.result == 'success' &&
+      inputs.mode == 'build' && inputs.production_build && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
@@ -458,7 +464,11 @@ jobs:
   ota_publish_production:
     name: Publish OTA update (production)
     needs: [fingerprint_gate, maestro]
-    if: inputs.mode == 'ota' && inputs.production_build && github.ref == 'refs/heads/main'
+    if: >-
+      !cancelled() &&
+      needs.fingerprint_gate.result == 'success' &&
+      needs.maestro.result == 'success' &&
+      inputs.mode == 'ota' && inputs.production_build && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
