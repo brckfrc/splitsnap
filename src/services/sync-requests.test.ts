@@ -39,7 +39,7 @@ const mockRows: Record<string, unknown[]> = {
 function mockBuilder(table: string) {
   const result = Promise.resolve({ data: mockRows[table] ?? [], error: null, status: 200 });
   const b: Record<string, unknown> = {};
-  for (const m of ['select', 'eq', 'is', 'in', 'order', 'update', 'insert', 'single', 'limit']) {
+  for (const m of ['select', 'eq', 'is', 'in', 'order', 'update', 'insert', 'single', 'limit', 'range']) {
     b[m] = () => b;
   }
   b.then = (res: (v: unknown) => unknown, rej: (e: unknown) => unknown) => result.then(res, rej);

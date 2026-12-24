@@ -30,6 +30,7 @@ How it is kept:
 - Ödeme özetinde önerilerin nasıl hesaplandığı kısaca açıklanıyor.
 - Harcama ya da ödeme kaydettiğinizde ekranın üstünde kısa bir onay görünüyor.
 - Bir şey ters gittiğinde uygulama artık neyin olmadığını Türkçe ve anlaşılır biçimde söylüyor.
+- Çok sayıda harcaması olan gruplarda bakiyeler artık her zaman tam hesaplanıyor.
 
 **EN**
 
@@ -38,6 +39,7 @@ How it is kept:
 - The payment summary explains briefly how suggestions are worked out.
 - Saving an expense or a payment now shows a short confirmation at the top of the screen.
 - When something goes wrong, the app now says clearly what did not work.
+- Balances are now always complete in groups with a very large number of expenses.
 
 ---
 

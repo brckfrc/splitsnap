@@ -15,7 +15,7 @@ import {
   fetchSettlementsForGroup,
   fetchSettlementsForGroups,
 } from '@/services/settlements-supabase';
-import { useSplitDataStore } from '@/stores/split-data-store';
+import { sameSession, useSplitDataStore } from '@/stores/split-data-store';
 import type { User } from '@/types';
 import { settleWithin } from '@/utils/async';
 import { createRecentIds } from '@/utils/recent-ids';
@@ -95,10 +95,12 @@ export function clearSplitSessionData() {
 
 export function loadExpensesForGroup(groupId: string): Promise<void> {
   return singleFlight(`group:${groupId}`, async () => {
+    const stillSignedIn = sameSession();
     const [payload, settlements] = await Promise.all([
       fetchExpensesForGroupPayload(groupId),
       fetchSettlementsForGroup(groupId),
     ]);
+    if (!stillSignedIn()) return;
     useSplitDataStore
       .getState()
       .replaceExpensesAndSharesForGroup(
@@ -112,13 +114,19 @@ export function loadExpensesForGroup(groupId: string): Promise<void> {
 }
 
 export function loadExpensesForAllGroups(groupIds: string[]): Promise<void> {
-  if (groupIds.length === 0) return Promise.resolve();
+  if (groupIds.length === 0) {
+    // The last group is gone: so is everything that belonged to it.
+    useSplitDataStore.getState().replaceAllExpensesAndShares([], [], [], []);
+    return Promise.resolve();
+  }
   const key = `all:${[...groupIds].sort().join(',')}`;
   return singleFlight(key, async () => {
+    const stillSignedIn = sameSession();
     const [payload, settlements] = await Promise.all([
       fetchExpensesForGroupsPayload(groupIds),
       fetchSettlementsForGroups(groupIds),
     ]);
+    if (!stillSignedIn()) return;
     useSplitDataStore
       .getState()
       .replaceAllExpensesAndShares(

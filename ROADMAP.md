@@ -527,6 +527,9 @@ is the free entry point of multi-currency and can be pulled forward anytime.
   shape versioned?), a half-finished sync, a deleted group, two devices at once; whether a balance can ever be computed
   from half-old, half-new data; how the user sees that data is old ("son güncelleme"). `needs: nothing · pairs with: the
   item above and "Sync failures are swallowed"`
+  - **[Done · 2026-12-25]** [`docs/LOCAL-DATA.md`](docs/LOCAL-DATA.md): answers, tests and four decisions to talk through. Fixed on
+    the way: lists cut off at 1000 rows, a load that wrote after the sign-out, payments kept on a direct account switch,
+    expenses of the last group, and "Bu ay" in an app left open over the end of a month.
 - **[🐛 High] App stalls for minutes on first use after idle; startup and save multiply it.**
   Measured 2026-12-09 from production logs ([`docs/PERF-INVESTIGATION.md`](docs/PERF-INVESTIGATION.md)):
   in two windows (06:45–06:56 and 14:22–14:27 UTC, first use after idle) every request took

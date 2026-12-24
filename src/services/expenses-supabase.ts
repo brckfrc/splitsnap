@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { mapProfileToUser, unwrapProfile, type ProfileRow } from '@/services/profile-mapper';
+import { readAll, readAllByIds } from '@/services/read-all';
 import type { Expense, ExpenseShare, ExpensePayer } from '@/types';
 import { UserFacingError } from '@/utils/api-errors';
 import { NETWORK_ERROR_MESSAGE, retryOnNetworkFailure } from '@/utils/async';
@@ -122,91 +123,63 @@ const EXPENSE_COLUMNS = `
 `;
 
 async function resolvePayerProfiles(payerIds: string[]): Promise<Map<string, ProfileRow>> {
-  const payerById = new Map<string, ProfileRow>();
-  if (payerIds.length === 0) return payerById;
-
-  const { data: profRows, error: pErr } = await supabase
-    .from('profiles')
-    .select('id, display_name, avatar_url')
-    .in('id', payerIds);
-  if (pErr) throw new Error(pErr.message);
-  for (const p of (profRows ?? []) as ProfileIdRow[]) {
-    payerById.set(p.id, {
-      display_name: p.display_name,
-      avatar_url: p.avatar_url,
-    });
-  }
-  return payerById;
+  const rows = await readAllByIds<ProfileIdRow>(payerIds, (ids, from, to) =>
+    supabase.from('profiles').select('id, display_name, avatar_url').in('id', ids).order('id').range(from, to),
+  );
+  return new Map(rows.map((p) => [p.id, { display_name: p.display_name, avatar_url: p.avatar_url }]));
 }
 
 async function resolveShares(expenseIds: string[]): Promise<ExpenseShare[]> {
-  if (expenseIds.length === 0) return [];
-
-  const { data: shRows, error: sErr } = await supabase
-    .from('expense_shares')
-    .select('expense_id, user_id, amount, profiles:user_id(display_name, avatar_url)')
-    .in('expense_id', expenseIds);
-
-  if (sErr) throw new Error(sErr.message);
-  return ((shRows ?? []) as ShareRow[]).map(mapShareRow);
+  const rows = await readAllByIds<ShareRow>(expenseIds, (ids, from, to) =>
+    supabase
+      .from('expense_shares')
+      .select('expense_id, user_id, amount, profiles:user_id(display_name, avatar_url)')
+      .in('expense_id', ids)
+      .order('expense_id')
+      .order('user_id')
+      .range(from, to),
+  );
+  return rows.map(mapShareRow);
 }
 
 async function resolvePayers(expenseIds: string[]): Promise<ExpensePayer[]> {
-  if (expenseIds.length === 0) return [];
-
-  const { data: payRows, error: pErr } = await supabase
-    .from('expense_payers')
-    .select('expense_id, user_id, amount, profiles:user_id(display_name, avatar_url)')
-    .in('expense_id', expenseIds);
-
-  if (pErr) throw new Error(pErr.message);
-  return ((payRows ?? []) as PayerRow[]).map(mapPayerRow);
+  const rows = await readAllByIds<PayerRow>(expenseIds, (ids, from, to) =>
+    supabase
+      .from('expense_payers')
+      .select('expense_id, user_id, amount, profiles:user_id(display_name, avatar_url)')
+      .in('expense_id', ids)
+      .order('expense_id')
+      .order('user_id')
+      .range(from, to),
+  );
+  return rows.map(mapPayerRow);
 }
 
-export async function fetchExpensesForGroupPayload(groupId: string): Promise<{
+type ExpensesPayload = {
   expenses: Expense[];
   expenseShares: ExpenseShare[];
   expensePayers: ExpensePayer[];
-}> {
-  const { data: expRows, error: eErr } = await supabase
-    .from('expenses')
-    .select(EXPENSE_COLUMNS)
-    .eq('group_id', groupId)
-    .is('deleted_at', null)
-    .order('expense_date', { ascending: false })
-    .order('created_at', { ascending: false });
+};
 
-  if (eErr) throw new Error(eErr.message);
-
-  const rawExpenses = (expRows ?? []) as ExpenseRow[];
-  const expenseIds = rawExpenses.map((r) => r.id);
-  const [payerById, expenseShares, expensePayers] = await Promise.all([
-    resolvePayerProfiles([...new Set(rawExpenses.map((r) => r.paid_by).filter(Boolean))]),
-    resolveShares(expenseIds),
-    resolvePayers(expenseIds),
-  ]);
-  const expenses = rawExpenses.map((row) => mapExpenseRow(row, payerById));
-  return { expenses, expenseShares, expensePayers };
+export function fetchExpensesForGroupPayload(groupId: string): Promise<ExpensesPayload> {
+  return fetchExpensesForGroupsPayload([groupId]);
 }
 
-export async function fetchExpensesForGroupsPayload(groupIds: string[]): Promise<{
-  expenses: Expense[];
-  expenseShares: ExpenseShare[];
-  expensePayers: ExpensePayer[];
-}> {
+export async function fetchExpensesForGroupsPayload(groupIds: string[]): Promise<ExpensesPayload> {
   if (groupIds.length === 0) return { expenses: [], expenseShares: [], expensePayers: [] };
 
-  const { data: expRows, error: eErr } = await supabase
-    .from('expenses')
-    .select(EXPENSE_COLUMNS)
-    .in('group_id', groupIds)
-    .is('deleted_at', null)
-    .order('expense_date', { ascending: false })
-    .order('created_at', { ascending: false });
+  const rawExpenses = await readAll<ExpenseRow>((from, to) =>
+    supabase
+      .from('expenses')
+      .select(EXPENSE_COLUMNS)
+      .in('group_id', groupIds)
+      .is('deleted_at', null)
+      .order('expense_date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, to),
+  );
 
-  if (eErr) throw new Error(eErr.message);
-
-  const rawExpenses = (expRows ?? []) as ExpenseRow[];
   const expenseIds = rawExpenses.map((r) => r.id);
   const [payerById, expenseShares, expensePayers] = await Promise.all([
     resolvePayerProfiles([...new Set(rawExpenses.map((r) => r.paid_by).filter(Boolean))]),
