@@ -90,15 +90,16 @@ select pg_temp.check_same(
 \echo ''
 \echo '--- function privileges ---------------------------------------------------'
 
--- The one deliberate exception: the keep-warm probe (20261213120000), called
--- by an external monitor with the anon key.
+-- Two deliberate exceptions, both called from outside with the anon key: the
+-- keep-warm probe (20261213120000) and the migration list for the release
+-- workflow (20261225090000).
 select pg_temp.check_same(
-  'anon can execute only the keep-warm probe',
+  'anon can execute only the keep-warm probe and the migration list',
   array(select p.proname::text
         from pg_proc p
         where p.pronamespace = 'public'::regnamespace
           and has_function_privilege('anon', p.oid, 'execute')),
-  array['warmup']);
+  array['applied_migrations', 'warmup']);
 
 select pg_temp.check_same(
   'authenticated can execute exactly the RLS helpers and the RPCs',
