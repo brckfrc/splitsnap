@@ -14,6 +14,7 @@ import { useReceiptScan } from '@/hooks/use-receipt-scan';
 import { useTheme } from '@/hooks/use-theme';
 import { uploadReceipt } from '@/services/receipts';
 import { splitData } from '@/services/split-data';
+import { goBackOr } from '@/utils/navigation';
 
 export default function AddExpenseScreen() {
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
@@ -67,7 +68,7 @@ export default function AddExpenseScreen() {
         receiptStoragePath,
         ocrSuggestions: receipt.suggestions,
       });
-      router.back();
+      goBackOr(router, `/groups/${gid}`);
     } catch (e) {
       Alert.alert('Hata', e instanceof Error ? e.message : 'Harcama kaydedilemedi.');
     } finally {
