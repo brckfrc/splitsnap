@@ -79,6 +79,10 @@ App Store text, release notes, website, README) so nothing users or readers see 
   - **2026-12-15:** OTA updates (PR #74) and email verification + onboarding (PR #75) are on `main`; the simulator checklist passed on the local stack. Site deployed (privacy policy's EAS Update line, `/verify-email` fallback page, AASA path). Production Dashboard: `https://splitsnap.borak.dev/verify-email` added to the redirect URLs and the Confirm signup template saved; **Confirm email stays off until 1.4.0 is live** (1.3.2 has no verification screen). Toolchain moved to Xcode 27.3 / iOS 27.3, `ios:27` is the iPhone 18 Pro Max (PR #76). A Supabase Disk IO budget warning on 2026-12-14 came from one burst around 23:00 the day before, not the warmup probe's steady load; the monitor stays. 1.4.0 prep: version bumped; next the Release workflow with `mode=build`, then the phone check.
   - **2026-12-23:** 1.4.0 grew: Apple and Google sign-in (PR #78) and encrypted session storage (PR #79) ship with OTA and onboarding. Provider setup is done on production (Google and Apple providers, Apple key as Edge Function secrets, `delete-account` deployed, Google client IDs in the EAS `production` and `preview` environments). PR #86 aligned Expo with SDK 58.1.5; PR #87 made Turkish the app's only localization, so the Apple button and other in-app system controls are Turkish on any device, and pinned the auth storage key. Checked on the simulator against the local stack: Google sign-in for a new and an existing password account (linked, no second account), cancelling both providers, session kept across a restart, no session after a reinstall. **Left for TestFlight:** Apple sign-in end to end (the simulator got no answer from Apple's servers), Apple account deletion with token revocation, the 1.3.2 → 1.4.0 upgrade keeping the session, sign-up with a real e-mail. **Then:** submit, turn on Confirm email when 1.4.0 is live, deploy the site (privacy policy mentions Apple and Google sign-in).
   - **2026-12-23, keep-warm verdict:** the probe did not stop the stalls (`docs/PERF-INVESTIGATION.md` → *Verdict*). No Pro plan. The plan is to move production to the developer's own server after 1.4.0 ships, once feasibility is studied.
+  - **2026-12-25:** **1.4.0 (Build 24) submitted for review**, automatic release, France off sale. Built on the Mac because the
+    EAS quota was used up. Production runs on our own server since 2026-12-24 (Sprint #15). **When it is live:** the hosted
+    project's error text for old versions ("App Store'dan güncelleyin"), PR #95 as the first OTA after the production
+    migration `20261225090000`, then the "update required" screen. Open: the Apple account deletion test on a phone.
   - **Standing rule:** every production build passes the full pre-release test gate first (`docs/APP-STORE.md` → *Yayın öncesi test kapısı*); in practice that is the Release workflow plus the phone check.
 
 ---
@@ -487,6 +491,12 @@ is the free entry point of multi-currency and can be pulled forward anytime.
   - *Not covered on purpose:* adding expenses with no connection for hours and syncing later. Two people editing the same
     group offline needs conflict rules; look again after the Activity Log (Sprint #10).
   `needs: a migration for the client id, the website file from the minimum version plan · blocks: nothing`
+- **[🔐 Medium] Use Apple's encryption for the stored session.** *(developer, 2026-12-25)* Replace `@noble/ciphers` in
+  `src/utils/auth-storage.ts` with the AES-GCM of `expo-crypto`, which is Apple's CryptoKit and already in the app. One library
+  less, native speed, and the App Store encryption answer is simple again: France was taken off sale for 1.4.0 because of this
+  (`docs/APP-STORE.md` → *Export Compliance*). Same algorithm and key, so sessions stored by 1.4.0 must stay readable: prove it
+  with a test that decrypts a stored 1.4.0 value, and with an update on a phone that stays signed in. France reopens with the
+  first **store build** without the old library; an OTA does not change what the build contains. `independent`
 - **[🧹 High] Check the local data for consistency.** *(developer, 2026-12-25)* The groups, members, expenses and payments
   cached on the phone (MMKV, `split-data-store.ts`) date from the first weeks and were never reviewed as a whole. Answer in
   writing, with tests: what is stored and for whom; what happens on sign-out, account switch, app update (is the stored
