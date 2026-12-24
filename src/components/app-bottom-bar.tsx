@@ -213,6 +213,9 @@ export function AppBottomBar() {
               key={item.key}
               onPress={() => navigateToIndex(index)}
               style={styles.item}
+              accessibilityRole="tab"
+              accessibilityLabel={item.label}
+              accessibilityState={{ selected: active }}
             >
               <Icon size={28} color={color} />
             </Pressable>

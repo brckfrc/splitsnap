@@ -104,7 +104,7 @@
    - `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321`
    - `EXPO_PUBLIC_SUPABASE_KEY=<the local publishable key>`
 
-   Receipt parsing locally needs an OpenAI key in `supabase/functions/.env` (`OPENAI_API_KEY=…`); without it the app falls back to its on-device parser. The model defaults to `gpt-6-luna` (optional `OPENAI_RECEIPT_MODEL`). Production values live in EAS environment variables and Supabase secrets, not in files. Full details: [`docs/DEVELOPMENT_WORKFLOW.md`](docs/DEVELOPMENT_WORKFLOW.md) §1–§3; migrations and RPCs: [`supabase/README.md`](supabase/README.md); schema: [`docs/DATABASE.md`](docs/DATABASE.md).
+   Receipt parsing locally needs an OpenAI key in `supabase/functions/.env` (`OPENAI_API_KEY=…`); without it the app falls back to its on-device parser. The model defaults to `gpt-6-luna` (optional `OPENAI_RECEIPT_MODEL`). Production values live in EAS environment variables and on the server, not in this repo. Full details: [`docs/DEVELOPMENT_WORKFLOW.md`](docs/DEVELOPMENT_WORKFLOW.md) §1–§3; migrations and RPCs: [`supabase/README.md`](supabase/README.md); schema: [`docs/DATABASE.md`](docs/DATABASE.md).
 
 3. **Checks**
 
@@ -132,6 +132,7 @@
 
 - **Every pull request** runs the Expo version check, TypeScript, ESLint, the Jest unit tests and the SQL suites in GitHub Actions; `main` accepts nothing that is red. Renovate's dependency PRs go through the same checks, and safe patch updates merge themselves when green.
 - **Releases are one button** (Actions → Release): the same checks, a hosted staging database rebuilt from migrations, an EAS simulator build, a [Maestro](https://maestro.mobile.dev) end-to-end flow on an iOS 27 simulator (sign in, add an expense, record a payment, check the balances), then the EAS production build and the upload to TestFlight. A red step stops the chain before anything reaches the App Store.
+- **Production** runs on a self-hosted Supabase (Auth, Postgres, Realtime, Storage, Edge Functions) on the developer's own server since December 2026; the move and its scripts are in [`scripts/self-host/`](scripts/self-host/README.md).
 - Locally, `npm run test:e2e` runs the same Maestro flow against the dev build. Details: [`docs/APP-STORE.md`](docs/APP-STORE.md), [`docs/DEVELOPMENT_WORKFLOW.md`](docs/DEVELOPMENT_WORKFLOW.md) §4.
 
 ## Learn more

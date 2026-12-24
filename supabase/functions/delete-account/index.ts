@@ -7,7 +7,7 @@
  *   When the user has a linked Apple identity, the client re-authenticates with
  *   Apple on the confirmation screen and passes the fresh single-use
  *   `appleAuthorizationCode` in the JSON body. This function signs an ES256
- *   client_secret JWT from the Apple `.p8` key stored in Supabase secrets,
+ *   client_secret JWT from the Apple `.p8` key in the server's function secrets,
  *   exchanges the code at `https://appleid.apple.com/auth/token`, and revokes
  *   the returned token at `https://appleid.apple.com/auth/revoke` BEFORE
  *   anonymizing/banning the account.
@@ -30,7 +30,7 @@
  * verify_jwt = true (default) — only authenticated users can call this.
  *
  * Deploy:
- *   supabase functions deploy delete-account
+ *   scripts/self-host/deploy-backend.sh
  */
 
 import { createClient } from 'npm:@supabase/supabase-js@^2';
@@ -283,6 +283,16 @@ Deno.serve(async (req: Request) => {
   });
   if (banErr) {
     console.error('delete-account: auth disable failed', banErr.message);
+    return json({ error: 'auth_disable_failed' }, 500);
+  }
+
+  // 6. Soft-delete the auth user. Step 5 does not reach auth.identities, which keeps the
+  //    name (and photo URL) Apple/Google or the sign-up form sent, and the provider's own user id:
+  //    signing in again with the same Apple or Google account would find this banned user for
+  //    good. A soft delete clears both and keeps the row, so profiles and shared history stay.
+  const { error: softDeleteErr } = await admin.auth.admin.deleteUser(userId, true);
+  if (softDeleteErr) {
+    console.error('delete-account: soft delete failed', softDeleteErr.message);
     return json({ error: 'auth_disable_failed' }, 500);
   }
 

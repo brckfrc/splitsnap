@@ -1,0 +1,28 @@
+# Starts signed in, on any screen. The stored session must survive a restart, and
+# signing out must remove it for good (a half sign-out came back after a restart
+# on 1.3.0). Ends on the login screen without typing the password again.
+appId: dev.borak.splitsnap
+---
+- runFlow: relaunch.yaml
+- extendedWaitUntil:
+    visible: "Gruplarım"
+    timeout: 60000
+- tapOn: "Profil"
+- tapOn: "Çıkış Yap"
+- extendedWaitUntil:
+    visible: "Hesabınızdan çıkmak istediğinize emin misiniz?"
+    timeout: 5000
+# The alert, its title and the row behind it all read "Çıkış Yap"; only the
+# button sits below the question and above that row's section title.
+- tapOn:
+    text: "Çıkış Yap"
+    below: "Hesabınızdan çıkmak istediğinize emin misiniz?"
+    above: "GÜVENLİK"
+- extendedWaitUntil:
+    visible: "Şifremi Unuttum"
+    timeout: 15000
+- runFlow: relaunch.yaml
+- extendedWaitUntil:
+    visible: "Şifremi Unuttum"
+    timeout: 60000
+- assertNotVisible: "Gruplarım"

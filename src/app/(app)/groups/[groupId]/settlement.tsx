@@ -16,6 +16,7 @@ import { splitData } from '@/services/split-data';
 import { formatCurrencyTry, formatShortDate } from '@/utils/format';
 import { calculateBalances, calculateSettlements } from '@/utils/settlement';
 import { MONEY_EPSILON } from '@/utils/validation';
+import { goBackOr } from '@/utils/navigation';
 
 export default function SettlementScreen() {
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
@@ -230,7 +231,7 @@ export default function SettlementScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: t.background }]} edges={['top']}>
       <View style={[styles.topBar, { borderBottomColor: t.border }]}>
-        <Pressable accessibilityLabel="Geri" accessibilityRole="button" onPress={() => router.back()} style={styles.iconBtn}>
+        <Pressable accessibilityLabel="Geri" accessibilityRole="button" onPress={() => goBackOr(router, `/groups/${gid}`)} style={styles.iconBtn}>
           <ArrowLeft size={22} color={t.foreground} />
         </Pressable>
         <Text style={[styles.topTitle, { color: t.foreground }]} accessibilityRole="header">

@@ -1,6 +1,6 @@
 # Plan: onboarding and email verification
 
-Status: implemented 2026-12-14 (awaiting 1.4.0 build, site deploy, and hosted Supabase Auth settings). ROADMAP item: Sprint #7 →
+Status: implemented 2026-12-14 ; shipped in 1.4.0 build 24, submitted 2026-12-25, site and Auth settings live. ROADMAP item: Sprint #7 →
 *Onboarding & verification flow*. Ships in the 1.4.0 build.
 
 ## Decisions (developer, 2026-12-14)

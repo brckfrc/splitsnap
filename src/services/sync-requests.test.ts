@@ -204,4 +204,56 @@ describe('sync request budget', () => {
     expect(afterFirst).toBe(5);
     expect(requests()).toBe(10);
   });
+
+  it('an empty list only counts as "no groups" after a full load', async () => {
+    const { syncGroupsForSessionUser } = require('@/services/groups-sync');
+    const { useSplitDataStore } = require('@/stores/split-data-store');
+    useSplitDataStore.getState().resetForUser(user);
+    expect(useSplitDataStore.getState().initialSyncDone).toBe(false);
+
+    await syncGroupsForSessionUser(user);
+    expect(useSplitDataStore.getState()).toMatchObject({ initialSyncDone: true, syncFailed: false });
+
+    useSplitDataStore.getState().clearSessionData();
+    expect(useSplitDataStore.getState().initialSyncDone).toBe(false);
+  });
+
+  it('a failed first load is reported, and a retry clears it', async () => {
+    const { reloadGroupsAndExpenses } = require('@/services/groups-sync');
+    const { useSplitDataStore } = require('@/stores/split-data-store');
+    const { supabase } = require('@/lib/supabase');
+    useSplitDataStore.getState().resetForUser(user);
+    const from = supabase.from;
+    supabase.from = () => {
+      throw new Error('offline');
+    };
+
+    await expect(reloadGroupsAndExpenses()).rejects.toThrow('offline');
+    expect(useSplitDataStore.getState()).toMatchObject({ initialSyncDone: false, syncFailed: true });
+
+    supabase.from = from;
+    await reloadGroupsAndExpenses();
+    expect(useSplitDataStore.getState()).toMatchObject({ initialSyncDone: true, syncFailed: false });
+  });
+
+  it("a load that outlives its session does not mark the next user's data as loaded", async () => {
+    const { reloadGroupsAndExpenses } = require('@/services/groups-sync');
+    const { useSplitDataStore } = require('@/stores/split-data-store');
+    useSplitDataStore.getState().resetForUser(user);
+
+    const stale = reloadGroupsAndExpenses();
+    useSplitDataStore.getState().resetForUser({ ...user, id: 'u2' });
+    await stale;
+
+    expect(useSplitDataStore.getState().initialSyncDone).toBe(false);
+  });
+
+  it('a cache saved before the flag existed is shown without a skeleton', async () => {
+    const { mmkv } = require('@/lib/storage');
+    mmkv.set('splitsnap-split-data', JSON.stringify({ state: { groups: [], sessionUserId: 'u1' }, version: 0 }));
+    const { useSplitDataStore, storeHydrated } = require('@/stores/split-data-store');
+    await storeHydrated;
+
+    expect(useSplitDataStore.getState().initialSyncDone).toBe(true);
+  });
 });

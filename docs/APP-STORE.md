@@ -82,7 +82,16 @@ Kapı geçtikten sonra build gönderilene kadar bağımlılık PR'ı merge edilm
 
 Uygulama kodu değiştiyse bir release aylık 15 iOS build'inden 2'sini kullanır (simülatör + production); değişmediyse son build'ler tekrar kullanılır, yüklenmemiş bir production build'i de yeniden build alınmadan yüklenir. Yeni build'e zorlamak için "new_builds" seçeneği var. Workflow'un neyi neden yaptığı: `DEVELOPMENT_WORKFLOW.md` §4 → *Staging and the release workflow*.
 
-Elle yedek (workflow çalışmazsa ya da ayın build hakkı bittiyse): önce test kapısının tamamı elle, sonra bu Mac'te `npx eas-cli@latest build --platform ios --profile production --local --output build.ipa` → `npx eas-cli@latest submit --platform ios --profile production --path build.ipa` (yerel build EAS hakkından düşmez) ve commit'e `v<version>-build.<n>` tag'i. Ayrıntı: `DEVELOPMENT_WORKFLOW.md` §4.
+Elle yedek (workflow çalışmazsa ya da ayın build hakkı bittiyse): önce test kapısının tamamı elle, sonra bu Mac'te, `main`'in temiz bir kopyasında (`git worktree`, `npm ci`):
+
+```bash
+brew install fastlane                                   # bir kez
+mkdir -p /tmp/applebin && ln -sf /usr/bin/rsync /tmp/applebin/rsync
+PATH="/tmp/applebin:$PATH" LANG=en_US.UTF-8 npx eas-cli@latest build --platform ios --profile production --local --non-interactive --output build.ipa
+npx eas-cli@latest submit --platform ios --profile production --path build.ipa --non-interactive
+```
+
+Yerel build EAS hakkından düşmez, build numarası yine artar (başarısız deneme de numara harcar). `PATH` satırı gerekli: Homebrew `rsync`'i öndeyse derleme biter ama paketleme `exportArchive Copy failed` ile düşer (25 Aralık 2026). Yüklemeden sonra commit'e `v<version>-build.<n>` tag'i konur. iOS build'i macOS ister, Linux sunucuda alınamaz. Ayrıntı: `DEVELOPMENT_WORKFLOW.md` §4.
 
 ### OTA güncellemeleri (`mode=ota`)
 
@@ -99,7 +108,7 @@ Kararı geliştirici verir; workflow'daki **fingerprint kapısı** HEAD'in nativ
 
 **Çalıştırma:**
 
-1. Değişiklikler `main`'de olmalı. Yeni bir Supabase migration'ı varsa önce canlıya uygula (`supabase db push --remote`; workflow canlıya uygulanmamış migration görürse durur).
+1. Değişiklikler `main`'de olmalı. Yeni bir Supabase migration'ı varsa önce canlıya uygula (`scripts/self-host/migrate.sh --push`; workflow canlıya uygulanmamış migration görürse durur).
 2. GitHub → **Actions → Release → Run workflow**, dal `main`, **mode:** `ota`, **production_build:** açık (kapalıysa veya `main` dışındaki bir dalda çalıştırılıyorsa yalnızca staging + `e2e` kanalında dener, canlıya yayınlamaz).
 3. Zincir sırayla: CI → fingerprint kapısı → staging sıfırlama + aynı fingerprint'li `e2e` simülatör build'i (mevcutsa 0 build harcar) → `e2e` kanalına `--environment preview` (staging) ile yayın → Maestro (güncellemenin inmesini bekler, yeniden açar, giriş ekranındaki sürüm etiketinde yeni `updateId` ön ekini doğrular, ardından smoke testini koşar) → canlıya uygulanmamış migration kontrolü → `production` kanalına `--environment production` ile ayrı yayın → `v<version>-ota.<n>` etiketi.
 4. [`RELEASE_NOTES.md`](RELEASE_NOTES.md) altında ilgili sürümün *OTA* bölümüne kısa bir kayıt ekle (App Store "What's New" OTA değişikliklerini göstermez).
@@ -143,17 +152,14 @@ Güncellemeler sessizce indirilir ve kullanıcının sonraki soğuk açılışı
 ### Supabase
 
 ```bash
-# Edge function deploy (kod değişince)
-supabase functions deploy parse-receipt
-supabase functions deploy delete-account
+# Canlı 24 Aralık 2026'dan beri kendi sunucumuzda; SPLITSNAP_SSH sunucunun SSH adı.
+# Edge function ya da e-posta şablonu değişince
+SPLITSNAP_SSH=<sunucu> scripts/self-host/deploy-backend.sh
 
-# DB migration push (bayraksız hedef yerel stack; sıra: supabase/README.md → Canlıya migration push)
-supabase db push --remote
+# DB migration: önce ne beklediğini gösterir, --push ile uygular (supabase/README.md → Canlıya migration push)
+SPLITSNAP_SSH=<sunucu> scripts/self-host/migrate.sh
 
-# Secret ekle (OPENAI_API_KEY gibi — bir kez)
-supabase secrets set OPENAI_API_KEY=sk-...
-
-# Proje aktif değilse önce dashboard'dan restore et
+# Secret (OPENAI_API_KEY gibi): sunucuda set-secrets.sh ile girilir, altyapı reposunda anlatılır
 ```
 
 ### EAS genel
@@ -344,7 +350,9 @@ webcredentials:splitsnap.borak.dev → iOS Keychain otomatik doldurma
 Apple Developer Portal'da `dev.borak.splitsnap` App ID'sinde **Associated Domains** capability aktif olmalı.
 
 ### Export Compliance
-`usesNonExemptEncryption: false` — Yalnızca HTTPS (standart/muaf şifreleme). ITSAppUsesNonExemptEncryption `false` → ayrıca French export bildirimi gerekmez.
+`usesNonExemptEncryption: false`: Apple'a belge yüklemek gerekmiyor demek. [Apple'ın tablosu](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption): yalnız işletim sisteminin şifrelemesi → belge yok; işletim sisteminde olmayan standart bir algoritma → uygulama **Fransa'da** dağıtılıyorsa Fransız şifreleme beyanı.
+
+1.4.0, oturumu telefonda `@noble/ciphers` (JavaScript, AES-256-GCM) ile şifreliyor, yani ikinci gruba giriyor. Bu yüzden 25 Aralık 2026'da **Fransa satış listesinden çıkarıldı** (geliştirici kararı; 173 ülke açık, Çin anakarası da kapalı). Şifreleme `expo-crypto`'nun Apple CryptoKit modülüne geçince (ROADMAP, Sprint #9) ve o build yayına girince Fransa yeniden açılır: Pricing and Availability → Manage. Yeni bir şifreleme kütüphanesi eklenirse bu bölüm yeniden okunur.
 
 ---
 

@@ -1,6 +1,6 @@
 # Plan: social sign-in (Apple + Google)
 
-Status: code done 2026-12-15 (awaiting Google Cloud OAuth clients, Apple Sign-In key + Supabase secrets, hosted Supabase Auth provider settings, EAS env vars, site privacy deploy, and the next native build). ROADMAP item: Sprint #7 → *Social & passwordless sign-in*.
+Status: code done 2026-12-15; shipped in 1.4.0 build 24, submitted 2026-12-25. Provider setup is done, both sign-ins and the Apple deletion with token revocation were checked on a phone. ROADMAP item: Sprint #7 → *Social & passwordless sign-in*.
 
 > **Release mode:** adds native modules (`expo-apple-authentication`, `expo-crypto`, `@react-native-google-signin/google-signin`) and native config (`ios.usesAppleSignIn: true`, Google iOS URL scheme). Cannot ship via OTA (`mode=ota`); the next release must use `mode=build`.
 

@@ -1,6 +1,6 @@
 # Plan: OTA updates (`expo-updates` + an OTA path in the Release workflow)
 
-Status: implemented 2026-12-14 (Phase A + B, awaiting 1.4.0 build). ROADMAP item: Sprint #7 → *OTA updates*.
+Status: implemented 2026-12-14 (Phase A + B); shipped in 1.4.0 build 24, submitted 2026-12-25. No OTA published yet. ROADMAP item: Sprint #7 → *OTA updates*.
 Ships in the 1.4.0 build together with onboarding; the first production OTA can go out only once
 1.4.0 (the first build that contains `expo-updates`) is live.
 
@@ -64,8 +64,8 @@ OTA chain, each step needing the previous ones green:
    shows the published update id (the old JS embedded in the reused build can never pass), then
    run `.maestro/smoke.yaml` as today.
 7. **Pending-migration guard:** stop if a migration in `supabase/migrations/` is not applied on
-   production yet (`supabase migration list` against the production ref). The developer pushes it
-   with `--remote` first, as for a build release.
+   production yet (production's own list, `applied_migrations()`). The developer applies it
+   with `scripts/self-host/migrate.sh --push` first, as for a build release.
 8. **Publish to users:** `eas update --channel production --environment production --message "<sha>"`.
 9. **Tag** the commit `v<version>-ota.<n>` and list the commits since the last release tag in the
    run summary (the release-notes checklist).

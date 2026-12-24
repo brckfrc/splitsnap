@@ -23,7 +23,21 @@ How it is kept:
 
 ## Unreleased
 
-Covers changes since 1.3.2 (Build 20, tag `v1.3.2-build.20`).
+Nothing yet.
+
+---
+
+## Shipped
+
+1.2.1 onwards: archived from this file with both languages, as pasted into App Store Connect.
+1.2.0 and earlier: archived from the developer's notes on 2026-11-22, English only (App Store
+Connect has the Turkish under each version). 1.0.0's notes were not kept.
+
+### 1.4.0 (Build 24)
+
+Submitted for review on 2026-12-25 (Turkish text pasted), automatic release. Covers everything since 1.3.2 (Build 20, tag
+`v1.3.2-build.20`). Builds 21 and 22 stayed on TestFlight, 23 was never packaged. The backend moved to our own server the
+same night; users do not see that, so it is not in the text.
 
 **TR**
 
@@ -35,7 +49,12 @@ Yenilikler:
 
 İyileştirmeler:
 • Kayıt ekranına Gizlilik Politikası bağlantısı eklendi.
-• Uygulama sürümü artık Profil ve giriş ekranlarının altında görünüyor; küçük düzeltmeler App Store güncellemesi beklemeden daha hızlı ulaşabilecek.
+• Uygulama sürümü artık Profil ve giriş ekranlarının altında görünüyor.
+• Girişten sonra gruplarınız yüklenirken artık boş ekran yerine yükleniyor görünümü gösteriliyor.
+• Giriş ve kayıt hataları artık daha anlaşılır; arka arkaya yanlış şifre girildiğinde ne kadar beklemeniz gerektiği gösteriliyor.
+
+Düzeltmeler:
+• Gece yarısından sonra eklenen harcamalar artık bir önceki günün tarihiyle kaydedilmiyor.
 ```
 
 **EN**
@@ -48,20 +67,17 @@ Features:
 
 Improvements:
 • Added a Privacy Policy link on the registration screen.
-• The app version is now shown at the bottom of the Profile and sign-in screens, and small fixes can now be delivered faster without waiting for an App Store update.
+• The app version is now shown at the bottom of the Profile and sign-in screens.
+• After signing in, a loading view is shown while your groups arrive, instead of an empty screen.
+• Sign-in and sign-up errors are clearer, and after several wrong passwords the app shows how long to wait.
+
+Fixes:
+• Expenses added just after midnight are no longer saved with the previous day's date.
 ```
 
 #### OTA
 
 _No OTA updates yet (first OTA-capable build is 1.4.0). Format once live: `- YYYY-MM-DD · v1.4.0-ota.1 (a1b2c3): <summary>`._
-
----
-
-## Shipped
-
-1.2.1 onwards: archived from this file with both languages, as pasted into App Store Connect.
-1.2.0 and earlier: archived from the developer's notes on 2026-11-22, English only (App Store
-Connect has the Turkish under each version). 1.0.0's notes were not kept.
 
 ### 1.3.2 (Build 20)
 

@@ -17,6 +17,7 @@ import { expenseSortStore } from '@/stores/expense-sort-store';
 import { sortExpenses, type ExpenseSortKey } from '@/utils/expense';
 import { formatCurrencyTry, formatShortDate } from '@/utils/format';
 import { userNetBalance } from '@/utils/settlement';
+import { goBackOr } from '@/utils/navigation';
 
 const AVATAR_PALETTE = [
   { bg: '#F4B8C1', text: '#7A2E38' },
@@ -97,7 +98,7 @@ export default function GroupDetailScreen() {
     return (
       <SafeAreaView style={[styles.center, { backgroundColor: t.background }]}>
         <Text style={{ color: t.mutedForeground }}>Grup bulunamadı</Text>
-        <Button variant="secondary" onPress={() => router.back()} style={{ marginTop: Spacing.four }}>
+        <Button variant="secondary" onPress={() => goBackOr(router, '/groups')} style={{ marginTop: Spacing.four }}>
           Geri
         </Button>
       </SafeAreaView>
@@ -156,7 +157,7 @@ export default function GroupDetailScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Geri"
-            onPress={() => router.back()}
+            onPress={() => goBackOr(router, '/groups')}
             style={styles.backBtn}
           >
             <ArrowLeft size={22} color={t.foreground} />
