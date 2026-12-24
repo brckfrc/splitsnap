@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CreateGroupModal } from '@/components/modals/create-group-modal';
 import { AppBottomBar } from '@/components/app-bottom-bar';
+import { GroupsListSkeleton } from '@/components/groups-list-skeleton';
 import { DashboardSummary } from '@/components/dashboard/dashboard-summary';
 import { JoinGroupModal } from '@/components/modals/join-group-modal';
 import { Button } from '@/components/ui/button';
@@ -71,6 +72,9 @@ export default function GroupsListScreen() {
   const allGroups = useSplitDataStore((s) => s.groups);
   const expenses = useSplitDataStore((s) => s.expenses);
   const groupMembers = useSplitDataStore((s) => s.groupMembers);
+  const initialSyncDone = useSplitDataStore((s) => s.initialSyncDone);
+  const syncFailed = useSplitDataStore((s) => s.syncFailed);
+  const listState = initialSyncDone ? 'ready' : syncFailed ? 'failed' : 'loading';
 
   const groups = useMemo(() => {
     if (!user) return EMPTY_GROUPS;
@@ -178,13 +182,23 @@ export default function GroupsListScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={t.primary} />}
       >
-        {groups.length > 0 && (
+        {listState === 'loading' ? <GroupsListSkeleton /> : null}
+        {listState === 'failed' ? (
+          <View style={styles.empty} accessibilityLabel="Gruplar yüklenemedi">
+            <Text style={[styles.emptyTitle, { color: t.foreground }]}>Gruplarınız yüklenemedi</Text>
+            <Text style={[styles.emptyBody, { color: t.mutedForeground }]}>
+              İnternet bağlantınızı kontrol edip tekrar deneyin.
+            </Text>
+            <Button onPress={() => void reloadGroupsAndExpenses().catch(() => {})}>Tekrar Dene</Button>
+          </View>
+        ) : null}
+        {listState === 'ready' && groups.length > 0 && (
           <>
             <DashboardSummary />
             <Text style={[styles.groupsHeader, { color: t.foreground }]}>Gruplarım</Text>
           </>
         )}
-        {groups.length === 0 ? (
+        {listState !== 'ready' ? null : groups.length === 0 ? (
           <View style={styles.empty} accessibilityLabel="Grup yok">
             <Text style={styles.emptyEmoji}>🏖️</Text>
             <Text style={[styles.emptyTitle, { color: t.foreground }]}>Henüz grup yok</Text>

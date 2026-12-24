@@ -16,12 +16,14 @@ import {
   revokeGoogleBestEffort,
   signInWithGoogle,
 } from '@/services/auth';
+import { isInvalidCredentials, signInErrorMessage } from '@/utils/auth-errors';
 import {
   hasAppleProvider,
   hasGoogleProvider,
   hasPasswordProvider,
   socialAuthErrorMessage,
 } from '@/utils/social-auth';
+import { goBackOr } from '@/utils/navigation';
 
 type DeleteStep = 'warning' | 'confirm';
 
@@ -73,7 +75,11 @@ export default function DeleteAccountScreen() {
       });
 
       if (authError) {
-        setConfirmError('Şifre hatalı. Lütfen tekrar deneyin.');
+        setConfirmError(
+          isInvalidCredentials(authError)
+            ? 'Şifre hatalı. Lütfen tekrar deneyin.'
+            : signInErrorMessage(authError),
+        );
         return;
       }
 
@@ -148,7 +154,7 @@ export default function DeleteAccountScreen() {
               setPassword('');
               setConfirmError(null);
             } else {
-              router.back();
+              goBackOr(router, '/profile');
             }
           }}
           style={styles.iconBtn}
