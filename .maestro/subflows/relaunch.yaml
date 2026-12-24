@@ -1,0 +1,19 @@
+# Cold-restarts the app without clearing its data. The dev build needs its deep
+# link again; its menus were already dismissed by launch-dev.yaml.
+appId: dev.borak.splitsnap
+---
+- stopApp
+- launchApp:
+    clearState: false
+- runFlow:
+    when:
+      true: ${APP_TARGET == 'dev'}
+    commands:
+      - openLink: splitsnap://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081
+      - extendedWaitUntil:
+          visible: "Open"
+          timeout: 10000
+          optional: true
+      - tapOn:
+          text: "Open"
+          optional: true

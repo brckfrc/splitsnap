@@ -23,6 +23,10 @@ How it is kept:
 
 ## Unreleased
 
+Nothing yet.
+
+## 1.4.0 (on TestFlight, not submitted yet)
+
 Covers changes since 1.3.2 (Build 20, tag `v1.3.2-build.20`).
 
 **TR**
@@ -36,6 +40,11 @@ Yenilikler:
 İyileştirmeler:
 • Kayıt ekranına Gizlilik Politikası bağlantısı eklendi.
 • Uygulama sürümü artık Profil ve giriş ekranlarının altında görünüyor; küçük düzeltmeler App Store güncellemesi beklemeden daha hızlı ulaşabilecek.
+• Girişten sonra gruplarınız yüklenirken artık boş ekran yerine yükleniyor görünümü gösteriliyor.
+• Giriş ve kayıt hataları artık daha anlaşılır; arka arkaya yanlış şifre girildiğinde ne kadar beklemeniz gerektiği gösteriliyor.
+
+Düzeltmeler:
+• Gece yarısından sonra eklenen harcamalar artık bir önceki günün tarihiyle kaydedilmiyor.
 ```
 
 **EN**
@@ -49,6 +58,11 @@ Features:
 Improvements:
 • Added a Privacy Policy link on the registration screen.
 • The app version is now shown at the bottom of the Profile and sign-in screens, and small fixes can now be delivered faster without waiting for an App Store update.
+• After signing in, a loading view is shown while your groups arrive, instead of an empty screen.
+• Sign-in and sign-up errors are clearer, and after several wrong passwords the app shows how long to wait.
+
+Fixes:
+• Expenses added just after midnight are no longer saved with the previous day's date.
 ```
 
 #### OTA

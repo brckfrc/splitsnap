@@ -99,7 +99,7 @@ Kararı geliştirici verir; workflow'daki **fingerprint kapısı** HEAD'in nativ
 
 **Çalıştırma:**
 
-1. Değişiklikler `main`'de olmalı. Yeni bir Supabase migration'ı varsa önce canlıya uygula (`supabase db push --remote`; workflow canlıya uygulanmamış migration görürse durur).
+1. Değişiklikler `main`'de olmalı. Yeni bir Supabase migration'ı varsa önce canlıya uygula (`scripts/self-host/migrate.sh --push`; workflow canlıya uygulanmamış migration görürse durur).
 2. GitHub → **Actions → Release → Run workflow**, dal `main`, **mode:** `ota`, **production_build:** açık (kapalıysa veya `main` dışındaki bir dalda çalıştırılıyorsa yalnızca staging + `e2e` kanalında dener, canlıya yayınlamaz).
 3. Zincir sırayla: CI → fingerprint kapısı → staging sıfırlama + aynı fingerprint'li `e2e` simülatör build'i (mevcutsa 0 build harcar) → `e2e` kanalına `--environment preview` (staging) ile yayın → Maestro (güncellemenin inmesini bekler, yeniden açar, giriş ekranındaki sürüm etiketinde yeni `updateId` ön ekini doğrular, ardından smoke testini koşar) → canlıya uygulanmamış migration kontrolü → `production` kanalına `--environment production` ile ayrı yayın → `v<version>-ota.<n>` etiketi.
 4. [`RELEASE_NOTES.md`](RELEASE_NOTES.md) altında ilgili sürümün *OTA* bölümüne kısa bir kayıt ekle (App Store "What's New" OTA değişikliklerini göstermez).
@@ -143,17 +143,14 @@ Güncellemeler sessizce indirilir ve kullanıcının sonraki soğuk açılışı
 ### Supabase
 
 ```bash
-# Edge function deploy (kod değişince)
-supabase functions deploy parse-receipt
-supabase functions deploy delete-account
+# Canlı 24 Aralık 2026'dan beri kendi sunucumuzda; SPLITSNAP_SSH sunucunun SSH adı.
+# Edge function ya da e-posta şablonu değişince
+SPLITSNAP_SSH=<sunucu> scripts/self-host/deploy-backend.sh
 
-# DB migration push (bayraksız hedef yerel stack; sıra: supabase/README.md → Canlıya migration push)
-supabase db push --remote
+# DB migration: önce ne beklediğini gösterir, --push ile uygular (supabase/README.md → Canlıya migration push)
+SPLITSNAP_SSH=<sunucu> scripts/self-host/migrate.sh
 
-# Secret ekle (OPENAI_API_KEY gibi — bir kez)
-supabase secrets set OPENAI_API_KEY=sk-...
-
-# Proje aktif değilse önce dashboard'dan restore et
+# Secret (OPENAI_API_KEY gibi): sunucuda set-secrets.sh ile girilir, altyapı reposunda anlatılır
 ```
 
 ### EAS genel

@@ -9,11 +9,7 @@
 - Hafta 3 çekirdek şema: [`migrations/20260405140000_week3_core.sql`](migrations/20260405140000_week3_core.sql) (`profiles`, `friend_requests`, `groups`, `group_members`, `activity_log`, `activity_log_archive`, RLS, RPC'ler, Realtime).
 - Hafta 4 harcama / settlement şeması: [`migrations/20260412140000_week4_expenses.sql`](migrations/20260412140000_week4_expenses.sql) (`expenses`, `expense_shares`, `settlements`, RLS, Realtime).
 
-Bağlı projeye (canlı) uygulamak: aşağıdaki *Canlıya migration push* sırasıyla, hedef bayrağıyla:
-
-```bash
-supabase db push --remote
-```
+Canlıya uygulamak: aşağıdaki *Canlıya migration push*.
 
 Yerel Docker ile test:
 
@@ -39,45 +35,41 @@ Yeni bir suite eklerken aynı biçimi koru: her kontrol `raise notice 'PASS  …
 |-------|--------|
 | [`tests/expense_write_integrity_test.sql`](tests/expense_write_integrity_test.sql) | 19 vaka: `expense_payers` RLS'i, harcama RPC'lerinin pay/ödeyen doğrulaması, gruplar arası harcama ele geçirme senaryosu |
 | [`tests/groups_settlements_receipts_test.sql`](tests/groups_settlements_receipts_test.sql) | 24 vaka, bugünkü davranışın kaydı: davet kodu (büyük/küçük harf, geçersiz/boş/silinmiş grup, ayrılan üyenin geri dönmesi, tekrar katılmanın kopya üretmemesi), `settlements` RLS'i (kim kaydedebilir/görebilir/silebilir, eski üye yalnız okur), fiş deposunda grup yolu kapsamı. Sprint #6 settlement kurallarını sıkılaştırınca ilgili vakalar bilerek değişecek |
+| [`tests/applied_migrations_test.sql`](tests/applied_migrations_test.sql) | 4 vaka: release workflow'unun okuduğu migration listesi; `anon` listeyi alır, tabloyu doğrudan okuyamaz |
 | [`tests/expense_payer_preservation_test.sql`](tests/expense_payer_preservation_test.sql) | 8 vaka: `p_payers` gönderilmeyen düzenlemede ödeyenin korunması (korunur, tutar değiştiyse oranlanır, hiç yoksa `paid_by`'a düşer; açık `p_payers` hâlâ kazanır) |
 
 ## Canlıya migration push (kontrollü)
 
-Tek hosted proje var: canlı. Geliştirme yerelde yapılıyor, hosted dev projesi yok ve `db push` **bekleyen tüm** migration'ları uygular. Bu yüzden sıra şu:
+Canlı 24 Aralık 2026'dan beri kendi sunucumuzda (`https://api.splitsnap.borak.dev`). Betik veritabanına SSH tüneliyle bağlanır; veritabanı portu dışarıya kapalıdır.
 
 ```bash
-supabase migration list --remote     # yalnızca beklediğini bildiğin dosya(lar) remote="" görünmeli
-supabase db push --dry-run --remote  # neyin uygulanacağını basar, hiçbir şey yazmaz
-supabase db push --remote            # onay isteminde "Target: project splitsnap … production" yazmalı
-supabase migration list --remote     # bekleyen kalmamalı
-supabase db dump --remote -f /tmp/prod-schema.sql   # fonksiyon gövdesini oku ve doğrula; asla "-f -"
+SPLITSNAP_SSH=<sunucu> scripts/self-host/migrate.sh          # yalnız bekleyenleri gösterir
+SPLITSNAP_SSH=<sunucu> scripts/self-host/migrate.sh --push   # yedek alır, onay ister, uygular, listeyi yeniden basar
 ```
 
-**Hedef bayrağı zorunlu.** CLI'ın varsayılan hedefi artık yerel stack: bayraksız `db push --dry-run` 2026-11-22'de yereli kontrol edip "up to date" dedi. `--linked` hâlâ çalışıyor ama v4'te kalkacak, yerine `--remote` kullan.
+**Çıplak `supabase db push --remote` kullanma:** hâlâ eski, salt okunur barındırılan projeyi hedefler. Release workflow'u OTA yayınlamadan önce canlının migration listesini `applied_migrations()` ile kendisi kontrol eder.
 
 Önce migration yerelde `db reset` ile uygulanmalı ve `tests/` temiz geçmeli. Geri dönüş yolu bir sonraki migration'dır: önceki fonksiyon gövdesi git'teki eski migration dosyasında durur. Canlıya push bir dış eylemdir, geliştiricinin açık onayı olmadan yapılmaz.
 
 Bu dosya aynı zamanda "migration'lar tek başına çalışan bir veritabanı üretiyor mu?" sorusunun da cevabı: `authenticated` rolünün izinleri artık [`migrations/20260727223000_codify_role_grants.sql`](migrations/20260727223000_codify_role_grants.sql) içinde tanımlı, test fixture'ı hiçbir ek `GRANT` vermiyor. İzinler yanlışsa RLS kontrolleri "yanlış nedenle geçmek" yerine `permission denied` ile düşer.
 
-## Canlı Auth ayarları (Dashboard, elle)
+## Canlı Auth ayarları (sunucuda, dosyada)
 
-Bu ayarlar migration değil; `config.toml` yalnızca local stack'i ayarlar. Canlıda Dashboard'dan girilir:
+Bu ayarlar migration değil; `config.toml` yalnızca local stack'i ayarlar. Canlıda Dashboard yok: Auth ayarları altyapı reposundaki `supabase/docker-compose.splitsnap.yml` dosyasında ve sunucudaki `.env`'dedir. Değişiklik PR ile gider, merge deploy eder. Yerelle aynı kalması gerekenler:
 
-- **Authentication → Emails → SMTP Settings:** custom SMTP açık. Host `mail-eu.smtp2go.com`, port `2525` (alternatif `587`), kullanıcı SMTP2GO'daki `splitsnap-auth` (SMTP2GO kullanıcı adları tüm SMTP2GO'da tekil olmak zorunda) (şifresi SMTP2GO'da). Gönderen `noreply@borak.dev`, ad `SplitSnap`. Bu SMTP kullanıcısında tıklama/açılma takibi **kapalı** olmalı: takip linkleri yeniden yazar ve sıfırlama token'ını bozar.
-- **Authentication → URL Configuration:** Site URL `https://splitsnap.borak.dev`; Redirect URLs listesinde `https://splitsnap.borak.dev/reset-password` ve `https://splitsnap.borak.dev/verify-email`. Listede olmayan bir `redirectTo` Site URL'e düşer.
-- **Authentication → Sign In / Providers → Email:** **Confirm email** açık (1.4.0 ile zorunlu; mevcut hesaplar önceden onaylı olduğundan etkilenmez).
-- **Authentication → Sign In / Providers → Apple:** etkin. **Client IDs:** `dev.borak.splitsnap` (native `signInWithIdToken` akışında Bundle ID yeterlidir; Services ID gerekmez). **Skip nonce check:** kapalı (uygulama SHA-256 nonce gönderir).
-- **Authentication → Sign In / Providers → Google:** etkin. **Client IDs:** Google Cloud'daki Web Client ID ve iOS Client ID virgülle ayrılmış olarak (`<web-id>,<ios-id>`). **Skip nonce check:** **açık** — ücretsiz `@react-native-google-signin/google-signin` iOS sürümü özel nonce geçmeyi desteklemediği için zorunludur.
-- **Edge Function `delete-account` Apple gizli anahtarları (App Store 5.1.1(v)):** Apple ile giriş yapmış hesapların silinmesinde `/auth/token` + `/auth/revoke` çağrısı için `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` (`.p8` PEM içeriği; opsiyonel `APPLE_CLIENT_ID`, varsayılan `dev.borak.splitsnap`) Supabase secret olarak tanımlanır ve `supabase functions deploy delete-account` ile yayınlanır.
-- **Yerel stack'te sosyal giriş testi:** `supabase/config.toml` içindeki `[auth.external.apple]` (`client_id = "dev.borak.splitsnap"`) ve `[auth.external.google]` (`skip_nonce_check = true`) açıktır; Google testi için `supabase start` öncesinde shell'de `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID="<web-id>,<ios-id>"` tanımlanır (`.env.example` içine bakınız).
-- **Authentication → Emails → Templates → Confirm signup:** konu `SplitSnap E-posta Doğrulama`, gövde `supabase/templates/confirmation.html` dosyasının tamamı.
-- **Authentication → Emails → Templates → Reset Password:** konu `SplitSnap Şifre Sıfırlama`, gövde `supabase/templates/recovery.html` dosyasının tamamı. Şablon değişince ikisini birlikte güncelle.
-- **Authentication → Rate Limits:** custom SMTP açılınca e-posta sınırı saatte 30'a çıkar; kullanıcı başına en az 60 sn aralık kalır (uygulamadaki "Tekrar Gönder" sayacı da 60 sn).
+- **SMTP:** `mail-eu.smtp2go.com`, port `2525`, kullanıcı `splitsnap-auth`, gönderen `noreply@borak.dev` / `SplitSnap`. SMTP2GO'da bu kullanıcının tıklama ve açılma takibi **kapalı** olmalı: takip linkleri yeniden yazar ve sıfırlama token'ını bozar.
+- **URL'ler:** Site URL `https://splitsnap.borak.dev`; izinli yönlendirmeler `/reset-password` ve `/verify-email`. Listede olmayan bir `redirectTo` Site URL'e düşer.
+- **E-posta onayı açık** (1.4.0 ile zorunlu). **Var olan e-postayla kayıt** `user_already_exists` döner: `GOTRUE_SMS_AUTOCONFIRM=true` bunu sağlar. E-posta ve telefon onayı birlikte açıkken Auth hesabın var olduğunu gizler ve uygulama hiç gelmeyecek kodu bekletir (25 Aralık 2026'da görüldü).
+- **Apple:** client ID `dev.borak.splitsnap`, nonce kontrolü açık (uygulama SHA-256 nonce gönderir); Services ID gerekmez. **Google:** `<web-id>,<ios-id>`, nonce kontrolü **kapalı**, çünkü ücretsiz `@react-native-google-signin/google-signin` iOS'ta nonce geçirmeyi desteklemiyor.
+- **`delete-account` için Apple anahtarları (App Store 5.1.1(v)):** `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`; sunucudaki `.env.functions`'ta.
+- **E-posta şablonları:** `supabase/templates/confirmation.html` (konu `SplitSnap E-posta Doğrulama`) ve `recovery.html` (`SplitSnap Şifre Sıfırlama`); `scripts/self-host/deploy-backend.sh` kopyalar.
+- **Sınırlar:** saatte 30 e-posta, kullanıcı başına en az 60 sn aralık (uygulamadaki "Tekrar Gönder" sayacı da 60 sn).
+- **Yerel stack'te sosyal giriş testi:** `supabase/config.toml` içindeki `[auth.external.apple]` ve `[auth.external.google]` açıktır; Google için `supabase start` öncesinde `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID="<web-id>,<ios-id>"` tanımlanır (`.env.example`).
 - **Universal link:** `/reset-password` ve `/verify-email` yolları `website/.well-known/apple-app-site-association` içinde. Apple bu dosyayı kendi CDN'inden önbellekler; site deploy'undan sonra yeni yol cihazlara gecikmeli ulaşabilir.
 
 ## Denetim (prod, salt okunur)
 
-[`audit/expense_integrity_audit.sql`](audit/expense_integrity_audit.sql) — Supabase SQL editor'a olduğu gibi yapıştırılabilir; yalnızca okur. Beş sorgu:
+[`audit/expense_integrity_audit.sql`](audit/expense_integrity_audit.sql) — canlıda sunucudaki `psql` ile çalıştırılır; yalnızca okur. Beş sorgu:
 
 1. Payları veya ödeyenleri toplamı tutmayan harcamalar
 2. Grup başına üye net bakiyeleri — `net_toplam` her grupta `0.00` olmalı, değilse uygulamanın asla kapatamayacağı bir bakiye var demektir
@@ -91,7 +83,7 @@ Bu ayarlar migration değil; `config.toml` yalnızca local stack'i ayarlar. Canl
 
 [`docs/DATABASE.md`](../docs/DATABASE.md) P6: eski satırları `activity_log_archive` tablosuna taşıma. `pg_cron` her Supabase planda aynı şekilde açılmaz; bu yüzden **ayrı migration olarak zorunlu koyulmadı**.
 
-**Dashboard'ta:** Database → Extensions → `pg_cron` etkinleştir (mümkünse). Ardından SQL Editor'da örnek job (tarih eşiğini ihtiyaca göre değiştir):
+Canlıda `pg_cron` kurulu değil. Kurulursa örnek job (tarih eşiğini ihtiyaca göre değiştir):
 
 ```sql
 -- Örnek: 90 günden eski kayıtları arşive taşı (tek transaction)
@@ -114,7 +106,7 @@ select cron.schedule(
 );
 ```
 
-Cron kullanılamıyorsa aynı `INSERT … SELECT` + `DELETE` bloğunu periyodik olarak SQL Editor'dan çalıştırın.
+Cron kullanılamıyorsa aynı `INSERT … SELECT` + `DELETE` bloğunu sunucudaki bir zamanlayıcıdan çalıştırın.
 
 ## RPC'ler (istemci)
 

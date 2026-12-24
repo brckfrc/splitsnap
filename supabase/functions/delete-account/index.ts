@@ -30,7 +30,7 @@
  * verify_jwt = true (default) — only authenticated users can call this.
  *
  * Deploy:
- *   supabase functions deploy delete-account
+ *   scripts/self-host/deploy-backend.sh
  */
 
 import { createClient } from 'npm:@supabase/supabase-js@^2';

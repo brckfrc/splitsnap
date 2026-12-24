@@ -6,8 +6,8 @@
  * Supabase secret (never in the client bundle).
  *
  * Deploy:
- *   supabase secrets set OPENAI_API_KEY=sk-...
- *   supabase functions deploy parse-receipt
+ *   OPENAI_API_KEY on the server (set-secrets.sh, infrastructure repo)
+ *   scripts/self-host/deploy-backend.sh
  *
  * verify_jwt = true (default) — only authenticated Supabase users can call this.
  * Spend is additionally bounded by an input size cap and a per-user daily quota
@@ -35,7 +35,7 @@ const openai = new OpenAI({ apiKey: Deno.env.get('OPENAI_API_KEY') });
 
 /**
  * Model and reasoning effort are secrets rather than constants so the model can
- * be swapped (or rolled back) with `supabase secrets set`, without a code change.
+ * be swapped (or rolled back) on the server, without a code change.
  * gpt-6-luna replaced gpt-4o-mini, which OpenAI shuts down on 2027-01-14.
  *
  * gpt-6-luna is a reasoning model. Field extraction doesn't need reasoning, and

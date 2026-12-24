@@ -50,10 +50,6 @@ type SplitState = {
   getSettlements: (groupId: string) => Settlement[];
 };
 
-function userById(users: User[]): Record<string, User> {
-  return Object.fromEntries(users.map((u) => [u.id, u]));
-}
-
 /**
  * Promise that resolves once the store has been rehydrated from MMKV.
  * Used by the splash gate to avoid showing a blank screen.
@@ -278,5 +274,3 @@ export const useSplitDataStore = create<SplitState>()(persist((set, get) => ({
     };
   },
 }));
-
-export { userById };

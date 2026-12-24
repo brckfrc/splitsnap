@@ -16,6 +16,7 @@ import { signOutOtherDevices } from '@/services/auth';
 import { isInvalidCredentials, signInErrorMessage } from '@/utils/auth-errors';
 import { passwordResetErrorMessage } from '@/utils/password-reset';
 import { validateLoginPassword, validateNewPassword } from '@/utils/validation';
+import { goBackOr } from '@/utils/navigation';
 
 export default function ChangePasswordScreen() {
   const t = useTheme();
@@ -119,7 +120,7 @@ export default function ChangePasswordScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Geri"
-          onPress={() => router.back()}
+          onPress={() => goBackOr(router, '/profile')}
           style={styles.iconBtn}
         >
           <ArrowLeft size={22} color={t.foreground} />

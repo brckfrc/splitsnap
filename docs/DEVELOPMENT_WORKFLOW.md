@@ -13,7 +13,7 @@ This document covers environments, the database migration lifecycle, iOS toolcha
 |---|---|---|
 | **Development** (`expo start`, `expo run:ios`, `npm run ios:*`) | **Local Supabase stack** in Docker (`http://127.0.0.1:54321`) | `.env.development.local` (gitignored) |
 | **Staging** (release workflow only: `eas build --profile e2e`) | Hosted project `splitsnap-staging` (ref in the GitHub variable `STAGING_PROJECT_REF`), rebuilt from migrations + seed on every release run | **EAS environment variables**, `preview` environment |
-| **Production** (`eas build --profile production`) | Hosted project `splitsnap` (`vlrbkplylwoejnkwnaab`) | **EAS environment variables**, `production` environment |
+| **Production** (`eas build --profile production`) | Self-hosted Supabase on the developer's server, `https://api.splitsnap.borak.dev` (since 2026-12-24, 1.4.0 build 22). The old hosted project `vlrbkplylwoejnkwnaab` is read-only and serves 1.3.2 and older until it is deleted | **EAS environment variables**, `production` environment |
 
 **Why this is safe.** `.env*` files are in both `.gitignore` and `.easignore`, so none of them is uploaded to EAS. A production build cannot pick up a local URL. Expo's loader confirms the split: `.env.development.local` is read in development mode only. In production mode only `.env` would apply, and EAS never sees it either.
 
@@ -53,7 +53,7 @@ A token works once and expires after an hour (`otp_expiry`). Restore a seed acco
 ## 2. Production configuration
 
 - **App build:** `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY` live in the EAS `production` environment (`eas env:list --environment production`). Change them there, never in a file.
-- **Secrets** for Edge Functions: `supabase secrets set OPENAI_API_KEY=...` against the linked project. `parse-receipt` also reads optional `OPENAI_RECEIPT_MODEL` (default `gpt-6-luna`) and `OPENAI_RECEIPT_REASONING_EFFORT` (default `none`; `omit` for a non-reasoning model).
+- **Secrets** for Edge Functions: entered on the server with `set-secrets.sh` (infrastructure repo). Function code and mail templates: `scripts/self-host/deploy-backend.sh`. `parse-receipt` also reads optional `OPENAI_RECEIPT_MODEL` (default `gpt-6-luna`) and `OPENAI_RECEIPT_REASONING_EFFORT` (default `none`; `omit` for a non-reasoning model).
 - **`supabase/.temp/*-version`**, written by `supabase link`, pins the local stack's service versions to production's. See §4 → *Supabase CLI*.
 
 ## 3. Migration lifecycle
@@ -65,7 +65,7 @@ Rule: a migration is proven locally before it reaches production, and production
 3. **Prove locally.** `supabase db reset` replays the whole chain from scratch. Then `npm run test:db` (`supabase/README.md` → *Testler*); it exits non-zero on any failing case. A fix for a bug gets a test that FAILS before it and PASSES after it.
 4. **Run the app against it.** Simulator plus local stack, two simulators for multi-user flows (§4).
 5. **Merge to `main`.**
-6. **Push to production deliberately**, never as a side effect: `migration list --remote` → `db push --remote --dry-run` → `db push --remote` → verify with a dump (without a target flag the CLI pushes to the local stack). The full procedure is in `supabase/README.md` → *Canlıya migration push*. This needs the developer's explicit go-ahead.
+6. **Push to production deliberately**, never as a side effect: `scripts/self-host/migrate.sh` (shows what is pending) → `scripts/self-host/migrate.sh --push` (backup, confirmation, push, list). Never `supabase db push --remote` without a URL: that is the old hosted project. The full procedure is in `supabase/README.md` → *Canlıya migration push*. This needs the developer's explicit go-ahead.
 7. **Client/server ordering.** A migration that old installed clients cannot satisfy must stay backward-compatible until the new client is live. Otherwise ship the client first and the migration with it, and verify old-client paths in SQL by calling the RPCs the way an old build does.
 
 ## 4. iOS Toolchain and Run Targets
@@ -107,6 +107,8 @@ There is **one** toolchain: stable **Xcode 27.3** (iOS 27.3 SDK), the `xcode-sel
 ### Maestro (UI smoke flow)
 
 `npm run test:e2e` runs `.maestro/smoke.yaml` on the booted simulator through [`scripts/test-e2e.sh`](../scripts/test-e2e.sh). One-time setup: `brew install openjdk@21` and `brew tap mobile-dev-inc/tap && brew install mobile-dev-inc/tap/maestro` (the formula also pulls a newer `openjdk`; Maestro prints reflection warnings on it, so the script points `JAVA_HOME` at 21). Each run needs the dev build installed, Metro on 8081 (`npm start`) and the local stack; the script resets the local database first, so the flow always starts from `seed.sql`. Pass the seed password as `SMOKE_PASSWORD` — it is not stored in the repo.
+
+What it covers: a refused wrong password, sign-in, an expense, a payment and the balances after both, the session surviving a restart, and a sign-out that a restart does not undo. The real password is typed once, before the first signed-in screen.
 
 The flow clears app state on launch, so on iOS 27 it meets three system screens before the app: the "Open in “SplitSnap”?" prompt for the dev-client deep link, the Expo dev menu's intro sheet and the dev menu itself, and the Save Password sheet after sign-in. `subflows/launch-dev.yaml` and `subflows/login.yaml` dismiss them (the release workflow's standalone build uses `subflows/launch-release.yaml` for `APP_TARGET=release` and `subflows/launch-ota.yaml` for `APP_TARGET=ota`; `scripts/test-e2e.sh` passes `APP_TARGET=dev`. The flow has no default for it, because a flow-level `env` value overrides `maestro test -e`: a `dev` default once ran the dev-client launch in CI, where the late deep-link prompt covered the release build's login form); if a flow fails at launch, check those first. `hideKeyboard` is unreliable with React Native on iOS, so the flows tap static text or the keyboard's **Done** instead.
 
