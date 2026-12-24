@@ -37,10 +37,14 @@ export function deriveGoogleIosUrlScheme(iosClientId: string | null | undefined)
   return `com.googleusercontent.apps.${prefix}`;
 }
 
+// Apple is moving "Hide My Email" addresses from the first domain to the second.
+const APPLE_RELAY_DOMAINS = ['@privaterelay.appleid.com', '@private.icloud.com'];
+
 /** True for Apple's "Hide My Email" relay addresses. */
 export function isApplePrivateRelayEmail(email: string | null | undefined): boolean {
   if (!email) return false;
-  return email.trim().toLowerCase().endsWith('@privaterelay.appleid.com');
+  const address = email.trim().toLowerCase();
+  return APPLE_RELAY_DOMAINS.some((domain) => address.endsWith(domain));
 }
 
 type ProviderUserLike = {

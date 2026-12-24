@@ -10,8 +10,7 @@ import { Spacing } from '@/constants/theme';
 import type { ExpenseForm } from '@/hooks/use-expense-form';
 import { useTheme } from '@/hooks/use-theme';
 import { Check } from '@/lib/icons';
-import { sumEntered } from '@/utils/expense-form';
-import { parseAmount } from '@/utils/validation';
+import { sumEntered, togglePayer } from '@/utils/expense-form';
 
 const PAYER_TYPES = [
   { value: 'single', label: '👤 Tek Kişi' },
@@ -67,13 +66,8 @@ export function PayerSheet({ form, visible, onClose }: Props) {
           <View style={{ gap: Spacing.three }}>
             <HorizontalAvatarPicker
               members={activeMembers}
-              selectedIds={new Set(Object.keys(payerAmounts).filter((id) => parseAmount(payerAmounts[id]) > 0))}
-              onToggle={(userId) =>
-                setPayerAmounts((prev) => ({
-                  ...prev,
-                  [userId]: parseAmount(prev[userId] ?? '') > 0 ? '' : '0',
-                }))
-              }
+              selectedIds={new Set(Object.keys(payerAmounts))}
+              onToggle={(userId) => setPayerAmounts((prev) => togglePayer(prev, userId))}
               onSelectAll={() => setPayerAmounts(Object.fromEntries(activeMembers.map((m) => [m.userId, '0'])))}
               onClearAll={() => setPayerAmounts({})}
             />
@@ -83,7 +77,7 @@ export function PayerSheet({ form, visible, onClose }: Props) {
             <ScrollView style={{ maxHeight: 220 }} showsVerticalScrollIndicator={false}>
               <View style={{ gap: Spacing.one }}>
                 {activeMembers
-                  .filter((m) => payerAmounts[m.userId] !== undefined)
+                  .filter((m) => m.userId in payerAmounts)
                   .map((m) => {
                     const raw = payerAmounts[m.userId];
                     const isEmpty = raw === '' || raw === '0';
