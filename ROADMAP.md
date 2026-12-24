@@ -324,11 +324,30 @@ users to migrate. Plan, conditions and steps: [`docs/plans/self-hosted-supabase.
 - **[🔐 Medium] Backup drill and hourly dump.** `needs: cutover · blocks: deleting the hosted project`
 - **[🧹 Medium] Monitoring, updates, image scan, `release.yml` guard, docs.** `needs: cutover`
 
-### Sprint #8 · Foundation refactor — *makes every later feature cheaper* · internal
+### Sprint #8 · Foundation refactor & telemetry — *makes every later feature cheaper* · ships with the next store build
 
 The single largest maintenance win, and a prerequisite for both Localization (chain 7) and the
 Card Stack UI (which retunes the sheets these screens embed).
 
+- **[🐛 High] Crash and error reporting with Expo Observe (`expo-observe`).** Today nothing reports
+  what breaks on users' phones. Apple does collect crashes (Xcode → Organizer → Crashes), but only from
+  users who opted in to share analytics, usually a day late, and for a React Native app it shows the
+  native frames of a JS crash, not the JS line. Expo Observe became generally available on 2026-12-10.
+  It records JS errors and native crashes and ties each one to the build or OTA update that caused it.
+  It works on SDK 57+ (we are on 58), and the Free plan keeps the last 3 days, which is enough for us.
+  Chosen over Sentry, Bugsnag and Crashlytics because it needs no extra account or config plugin
+  (developer, 2026-12-11). *To do:* install `expo-observe`; turn on source-map upload so stack traces
+  point at our file and line, and wire it into `release.yml`; check whether handled errors (a failed
+  Supabase call, a "Ödeme kaydedilemedi" alert) can be reported by hand, since they do not crash;
+  send no personal data in events (user id only, never e-mail or amounts); add a privacy-policy line
+  and the App Store privacy label "Crash Data / Diagnostics". Full test pass before the build that
+  ships it.
+  *Placed here on 2026-12-24 (developer):* do it first in this sprint, so the refactor's own regressions are
+  visible. Handled errors are reported from the one place that the feedback and service-layer items below
+  create. It adds a native module, so it ships with the next **store build**, together with the removal of
+  `expo-device`; it cannot go out as an OTA. The privacy policy says today that the app has no crash-reporting
+  SDK: change that line before the build ships. Which app builds are in use needs no SDK: it is in production's
+  `auth.sessions.user_agent`. `needs: nothing · blocks: nothing (do first)`
 - **[🧹 High] Extract a shared `ExpenseForm` from Add and Edit.** `add-expense.tsx` (~1,047 lines)
   and `expenses/[expenseId]/edit.tsx` (~855) share 400+ near-identical lines (payer/split sheets,
   manual entry, sum validation, submit, styles) that have already diverged (add has OCR/receipt,
@@ -603,19 +622,6 @@ behaviour.
 
 Touch nothing else and nobody waits on them — pick up between Sprints, ordered by priority tag.
 
-- **[🐛 Medium] Crash and error reporting with Expo Observe (`expo-observe`).** Today nothing reports
-  what breaks on users' phones. Apple does collect crashes (Xcode → Organizer → Crashes), but only from
-  users who opted in to share analytics, usually a day late, and for a React Native app it shows the
-  native frames of a JS crash, not the JS line. Expo Observe became generally available on 2026-12-10.
-  It records JS errors and native crashes and ties each one to the build or OTA update that caused it.
-  It works on SDK 57+ (we are on 58), and the Free plan keeps the last 3 days, which is enough for us.
-  Chosen over Sentry, Bugsnag and Crashlytics because it needs no extra account or config plugin
-  (developer, 2026-12-11). *To do:* install `expo-observe`; turn on source-map upload so stack traces
-  point at our file and line, and wire it into `release.yml`; check whether handled errors (a failed
-  Supabase call, a "Ödeme kaydedilemedi" alert) can be reported by hand, since they do not crash;
-  send no personal data in events (user id only, never e-mail or amounts); add a privacy-policy line
-  and the App Store privacy label "Crash Data / Diagnostics". Full test pass before the build that
-  ships it. `independent`
 - **[🧹 Low] Deploy the website from `main` automatically.** The site is a Workers static-assets
   project (`white-frog-f7b6`) uploaded by hand (`docs/APP-STORE.md` → Website), so a merged
   `website/` change is not live until someone deploys it. The 2026-11-30 deploy found the live
