@@ -93,6 +93,26 @@ The rehearsal below answers it.
 14. `release.yml`'s migration guard and the `db push --remote` steps move to the new server.
 15. Hosted stays read-only for 30 days, then a last encrypted dump and deletion.
 
+### Everything around the backend, checked on 2026-12-25
+
+| Part | Where it is now |
+|---|---|
+| Production database, sign-in, files, functions, live sync | our server |
+| 1.3.2 and older | old hosted project, read-only until 2027-01-23 or later |
+| **Staging** (`splitsnap-staging`) | **stays on hosted Supabase, Free plan.** Only the release workflow uses it |
+| `staging-keepalive.yml` (GitHub, Monday and Thursday) | stays, it keeps staging awake |
+| `ci.yml`, SQL tests, local development | not affected, they use the local stack |
+| `release.yml` migration guard | asks our server (PR #97), works once the migration is applied |
+| EAS `production` environment | new address; `preview` stays on staging |
+| Keep-warm monitor | points at the new address since 2026-12-24; it is an availability check now |
+| Local `.env`, `supabase link` | new address; unlinked, so a bare `--remote` cannot reach the old project by mistake |
+| Website, universal links, Apple and Google consoles, mail sender | not affected |
+| Backups | database and receipts in the server's twice-daily backup; restore drill open |
+| Privacy policy | published 2026-12-25 |
+
+Staging on hosted means a release is not tested against our own gateway. Accepted for now: the versions of Auth and
+Postgres are the same, and the phone check runs against production.
+
 ### What is given up compared with the full plan
 
 - **Seven days of soak become one night.** Acceptable because going back costs only what the developer entered since.

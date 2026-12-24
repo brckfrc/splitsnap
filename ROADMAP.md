@@ -327,9 +327,37 @@ users to migrate. Plan, conditions and steps: [`docs/plans/self-hosted-supabase.
   a user that a version is no longer supported. Design: [`docs/plans/minimum-version.md`](docs/plans/minimum-version.md).
   JS only, so it goes to 1.4.0 over the air. The next server change depends on it. `needs: 1.4.0 live · blocks: any
   change that old versions cannot survive`
-- **[🧹 Medium] Point the tools at the new server.** `release.yml`'s migration guard (OTA mode) still asks the old hosted
-  project, and the docs still say `db push --remote`. **Until this is done, no production migration.** `needs: nothing ·
-  blocks: the next OTA and the next migration`
+- **[🚀 High] The app during a server restart or outage.** *(developer, 2026-12-24)* The server restarts by itself when an
+  update needs it (at night, back within about a minute on 2026-12-17), and it can also fail. Nobody should have to
+  switch anything on: the app notices by itself. Today a failed save says "Bağlantı kurulamadı. İnternet bağlantınızı
+  kontrol edin.", which blames the user's connection.
+  - *Reading:* cached data stays on screen, a thin "Sunucuya ulaşılamıyor, yeniden deneniyor" line, retries that slow
+    down from 2 to 30 seconds, and the line disappears by itself.
+  - *Saving:* the form stays filled in and retries by itself for about two minutes, then offers "Tekrar Dene". **Never
+    twice:** the client sends its own id with each new expense and payment, and the server ignores a repeat. This is the
+    fix for Sprint #9's "Retrying a failed save can create a duplicate expense", pulled ahead.
+  - *Server:* the reverse proxy answers 503 with `Retry-After` when the stack is down, so the app can tell "server away"
+    from "no internet".
+  - The `maintenance` text of the minimum version plan is only for planned, longer work.
+  - Not planned: a full offline queue. Two people editing the same group offline needs conflict rules; look again after
+    the Activity Log (Sprint #10).
+  `needs: a migration for the client id · blocks: nothing`
+- **[🐛 High] The first group could not be left without an expense.** *(developer, build 22, 2026-12-24)* Onboarding opened
+  the group with nothing under it, so its back button did nothing until a restart. `needs: nothing · blocks: nothing`
+  - **[Code done · 2026-12-25, PR #98]** The list goes under the group; every header back button has a fallback.
+- **[🐛 High] Sign-up with an existing e-mail waited for a code that never came.** *(developer, build 22, 2026-12-24)*
+  `needs: nothing · blocks: nothing`
+  - **[Done · 2026-12-25, server setting]** Auth hides existing accounts when e-mail and phone confirmation are both on.
+    It now answers `user_already_exists`, and the app's existing message appears: "Bu e-posta adresiyle bir hesap zaten
+    var. Giriş yapmayı deneyin." Works in build 22.
+- **[🧹 Medium] Point the tools at the new server.** `needs: a production migration (developer's go-ahead) · blocks: the next
+  OTA and the next migration`
+  - **[Code done · 2026-12-25, PR #97]** `release.yml` asks production for its migration list over the public API,
+    `scripts/self-host/migrate.sh` applies migrations through an SSH tunnel, the docs no longer say `db push --remote`.
+    Left: apply `20261225090000_applied_migrations_rpc.sql`. **Until then no OTA release.**
+- **[🧹 Low] Studio on demand.** Supabase's dashboard cannot be pointed at our server, but its Studio (tables, SQL, users) can
+  run next to it. Start it only when needed, reachable through an SSH tunnel. Sign-in providers and mail templates stay
+  in files; the self-hosted Studio has no page for them. `independent`
 - **[🔐 Medium] Backup drill from restic, and an hourly dump.** `needs: nothing · blocks: deleting the hosted project`
 - **[🧹 Medium] Health monitors, updates, image scan.** `needs: nothing`
 - **[🧹 Low] Delete the hosted project** on 2027-01-23 or later, after a last encrypted dump. `needs: the backup drill`
@@ -562,6 +590,10 @@ write-off audit trail, and completes the "leave a group" banner from #9.
 Currency plumbing must precede currency features; line-item splitting needs the OCR output shape
 changed first. Both the format bug (#9) and the payer/split refactor (#8) come before this.
 
+- **[🧹 Medium] Review the receipt-reading model.** *(developer, 2026-12-24, no hurry)* Check OpenAI's current models and
+  prices against `gpt-6-luna` with the same set of real receipts: correct total, date and merchant, time, cost per
+  receipt. The model is a server setting (`OPENAI_RECEIPT_MODEL`), so a switch needs no app release. Repeat about every
+  six months. `independent`
 - **[🚀 Medium] Flexible multi-currency support.** Transactions in EUR/USD/etc. with conversion
   rules (historical rate at transaction date, current live rate, or keep original currencies
   unconverted). `calculateBalances` / `calculateSettlements` currently assume one currency. `needs:
@@ -632,6 +664,13 @@ behaviour.
 
 Touch nothing else and nobody waits on them — pick up between Sprints, ordered by priority tag.
 
+- **[🧹 Low] Campaign links for the App Store.** *(developer, 2026-12-24)* App Analytics → Acquisition shows where downloads
+  come from. A link made there (App Analytics → Acquisition → Campaigns) carries a provider token and a campaign name (`ct=`), so
+  use one per place: personal site, CV, the SplitSnap site. Without it a visit from a site may still show under *Web
+  Referrer*. Campaigns with very few downloads may not be listed. `independent`
+- **[🧹 Low] iOS builds without EAS quota.** *(developer, 2026-12-24)* iOS builds need macOS and Xcode, so the Linux server
+  cannot make them. EAS stays the default (15 a month). When the quota is used up: `eas build --local` on the Mac, same
+  signing, no quota; needs `fastlane` and about 15 GB of free disk. Try it once so it is known to work. `independent`
 - **[🧹 Low] Deploy the website from `main` automatically.** The site is a Workers static-assets
   project (`white-frog-f7b6`) uploaded by hand (`docs/APP-STORE.md` → Website), so a merged
   `website/` change is not live until someone deploys it. The 2026-11-30 deploy found the live
