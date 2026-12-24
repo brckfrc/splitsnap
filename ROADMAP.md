@@ -321,6 +321,9 @@ Card Stack UI (which retunes the sheets these screens embed).
   manual entry, sum validation, submit, styles) that have already diverged (add has OCR/receipt,
   edit has delete + signed-URL loading). *Fix:* a shared `ExpenseForm` + `useExpenseForm` hook,
   both screens thin wrappers. `needs: nothing · blocks: Localization, Card Stack UI`
+  - **[Code done · 2026-12-23, after 1.4.0]** `components/expense-form/` (screen, payer and split
+    sheets, receipt section), `useExpenseForm`, `useReceiptScan`, and the validation as plain,
+    tested functions in `utils/expense-form.ts`. The two screens went from 1,902 lines to 277.
 - **[🧹 Medium] One voice for user feedback (Alert vs Toast).** *(moved from #12 on 2026-11-30, on
   the developer's request: most Alerts live in the add/edit screens, so fix them once inside the
   extracted `ExpenseForm`.)* Today 11 `Toast.show` calls split 5 bottom / 6 top, and 22
