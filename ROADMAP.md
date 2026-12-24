@@ -516,6 +516,10 @@ is the free entry point of multi-currency and can be pulled forward anytime.
   (`docs/APP-STORE.md` → *Export Compliance*). Same algorithm and key, so sessions stored by 1.4.0 must stay readable: prove it
   with a test that decrypts a stored 1.4.0 value, and with an update on a phone that stays signed in. France reopens with the
   first **store build** without the old library; an OTA does not change what the build contains. `independent`
+  - **[Code done · 2026-12-25]** Same algorithm and stored format; `@noble/ciphers` is gone. Proved with a stored 1.4.0 value in
+    the tests, and on the simulator in both directions (1.4.0's code → this → 1.4.0's code) without signing out. Calls to the
+    storage now run in order, since encryption became asynchronous. **Left:** an update on a real phone that stays signed in;
+    keep it out of the first OTA. France reopens with the next store build.
 - **[🧹 High] Check the local data for consistency.** *(developer, 2026-12-25)* The groups, members, expenses and payments
   cached on the phone (MMKV, `split-data-store.ts`) date from the first weeks and were never reviewed as a whole. Answer in
   writing, with tests: what is stored and for whom; what happens on sign-out, account switch, app update (is the stored

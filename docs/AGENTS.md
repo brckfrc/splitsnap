@@ -63,7 +63,7 @@ These are standing agreements from real sessions — follow them even when a pro
 | Framework | Expo SDK 58 | React Native 0.88, TypeScript built-in |
 | Navigation | Expo Router | File-based routing under **`src/app/`** |
 | Backend | @supabase/supabase-js | Auth, PostgreSQL, Storage |
-| Auth session storage | expo-secure-store + MMKV + @noble/ciphers | Hardened auth adapter (`src/lib/auth-storage.ts`): 256-bit key in Keychain (`AFTER_FIRST_UNLOCK`), AES-256-GCM ciphertext in MMKV; auto-migrates legacy AsyncStorage sessions |
+| Auth session storage | expo-secure-store + expo-crypto + MMKV | Hardened auth adapter (`src/lib/auth-storage.ts`): 256-bit key in Keychain (`AFTER_FIRST_UNLOCK`), AES-256-GCM by Apple's CryptoKit, ciphertext in MMKV; auto-migrates legacy AsyncStorage sessions |
 | State Management | Zustand | Client state; store’lar **`src/stores/`** altında (ör. [`split-data-store.ts`](../src/stores/split-data-store.ts)); yeni özellikler için aynı düzeni izle |
 | Local Storage | react-native-mmkv + react-native-nitro-modules | Fast key-value; Zustand persist backend |
 | Secure Storage | expo-secure-store | Keychain; holds the key of the auth session storage above |
