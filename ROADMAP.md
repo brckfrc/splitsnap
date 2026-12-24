@@ -327,21 +327,6 @@ users to migrate. Plan, conditions and steps: [`docs/plans/self-hosted-supabase.
   a user that a version is no longer supported. Design: [`docs/plans/minimum-version.md`](docs/plans/minimum-version.md).
   JS only, so it goes to 1.4.0 over the air. The next server change depends on it. `needs: 1.4.0 live · blocks: any
   change that old versions cannot survive`
-- **[🚀 High] The app during a server restart or outage.** *(developer, 2026-12-24)* The server restarts by itself when an
-  update needs it (at night, back within about a minute on 2026-12-17), and it can also fail. Nobody should have to
-  switch anything on: the app notices by itself. Today a failed save says "Bağlantı kurulamadı. İnternet bağlantınızı
-  kontrol edin.", which blames the user's connection.
-  - *Reading:* cached data stays on screen, a thin "Sunucuya ulaşılamıyor, yeniden deneniyor" line, retries that slow
-    down from 2 to 30 seconds, and the line disappears by itself.
-  - *Saving:* the form stays filled in and retries by itself for about two minutes, then offers "Tekrar Dene". **Never
-    twice:** the client sends its own id with each new expense and payment, and the server ignores a repeat. This is the
-    fix for Sprint #9's "Retrying a failed save can create a duplicate expense", pulled ahead.
-  - *Server:* the reverse proxy answers 503 with `Retry-After` when the stack is down, so the app can tell "server away"
-    from "no internet".
-  - The `maintenance` text of the minimum version plan is only for planned, longer work.
-  - Not planned: a full offline queue. Two people editing the same group offline needs conflict rules; look again after
-    the Activity Log (Sprint #10).
-  `needs: a migration for the client id · blocks: nothing`
 - **[🐛 High] The first group could not be left without an expense.** *(developer, build 22, 2026-12-24)* Onboarding opened
   the group with nothing under it, so its back button did nothing until a restart. `needs: nothing · blocks: nothing`
   - **[Code done · 2026-12-25, PR #98]** The list goes under the group; every header back button has a fallback.
@@ -355,6 +340,12 @@ users to migrate. Plan, conditions and steps: [`docs/plans/self-hosted-supabase.
   - **[Code done · 2026-12-25, PR #97]** `release.yml` asks production for its migration list over the public API,
     `scripts/self-host/migrate.sh` applies migrations through an SSH tunnel, the docs no longer say `db push --remote`.
     Left: apply `20261225090000_applied_migrations_rpc.sql`. **Until then no OTA release.**
+- **[🔐 High] A deleted account's name stays in its sign-in record.** *(found 2026-12-25)* `delete-account` clears the profile,
+  the e-mail and the user metadata, but `auth.identities.identity_data` keeps `full_name`. The privacy policy promises that
+  the name is removed. Server-side fix, no app release; clean the accounts deleted so far as well. `independent`
+- **[🧹 Medium] The confirmation mail lands in spam.** *(developer, Hotmail, 2026-12-25)* Same as the recovery mail before: SPF,
+  DKIM and DMARC pass, so it is reputation and content. First steps: add a plain-text part, fewer links and images, the
+  same sender for all mails; meanwhile tell the user on the code screen to look in spam. `independent`
 - **[🧹 Low] Studio on demand.** Supabase's dashboard cannot be pointed at our server, but its Studio (tables, SQL, users) can
   run next to it. Start it only when needed, reachable through an SSH tunnel. Sign-in providers and mail templates stay
   in files; the self-hosted Studio has no page for them. `independent`
@@ -460,12 +451,36 @@ that used to share this Sprint moved to #14.
 
 ---
 
-### Sprint #9 · Trust the numbers & resilience — *one sync-state flag ties several of these* · ships
+### Sprint #9 · Network, local data & trust in the numbers — *one sync-state flag ties several of these* · ships
 
 `Sync Failures Swallowed` needs a `syncing / succeeded / failed` flag on the store. The first
 part of that flag lands with the empty-state fix pulled into Sprint #7 (1.3.2); extend it here. The currency-format bug
 is the free entry point of multi-currency and can be pulled forward anytime.
 
+- **[🚀 High] The app during a bad connection, a server restart or an outage.** *(developer, 2026-12-24; talk it through
+  before building)* Nobody should have to switch anything on: the app notices by itself and says whose problem it is.
+  Today every case reads "Bağlantı kurulamadı. İnternet bağlantınızı kontrol edin.", also when our server is down.
+  - *Telling the cases apart.* The server answers 503 → it is restarting or down. No answer at all → the app asks the
+    small file on the website (`app-config.json`, on Cloudflare, not on our server): it answers → our server is away; it does
+    not → the user's connection. No answer within 10 seconds, but later → slow connection.
+  - *Messages.* "İnternet bağlantınız yok gibi görünüyor." · "Sunucumuza şu an ulaşılamıyor, yeniden deniyoruz." ·
+    "Bağlantı yavaş, deniyoruz." The planned-work text comes from the same file (`maintenance`).
+  - *Reading.* Cached data stays on screen under a thin line with the message; retries slow down from 2 to 30 seconds;
+    the line disappears by itself.
+  - *Saving.* The form stays filled in and retries for about two minutes, then offers "Tekrar Dene". **Never twice:** the
+    client sends its own id with each new expense and payment, and the server ignores a repeat (this also closes the
+    duplicate-expense item below).
+  - *Server.* The reverse proxy answers 503 with `Retry-After` when the stack is down. A restart after an update took about a
+    minute on 2026-12-17.
+  - *Not covered on purpose:* adding expenses with no connection for hours and syncing later. Two people editing the same
+    group offline needs conflict rules; look again after the Activity Log (Sprint #10).
+  `needs: a migration for the client id, the website file from the minimum version plan · blocks: nothing`
+- **[🧹 High] Check the local data for consistency.** *(developer, 2026-12-25)* The groups, members, expenses and payments
+  cached on the phone (MMKV, `split-data-store.ts`) date from the first weeks and were never reviewed as a whole. Answer in
+  writing, with tests: what is stored and for whom; what happens on sign-out, account switch, app update (is the stored
+  shape versioned?), a half-finished sync, a deleted group, two devices at once; whether a balance can ever be computed
+  from half-old, half-new data; how the user sees that data is old ("son güncelleme"). `needs: nothing · pairs with: the
+  item above and "Sync failures are swallowed"`
 - **[🐛 High] App stalls for minutes on first use after idle; startup and save multiply it.**
   Measured 2026-12-09 from production logs ([`docs/PERF-INVESTIGATION.md`](docs/PERF-INVESTIGATION.md)):
   in two windows (06:45–06:56 and 14:22–14:27 UTC, first use after idle) every request took
