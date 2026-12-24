@@ -63,7 +63,7 @@
     </header>
 
     <h1>Gizlilik Politikası</h1>
-    <p class="updated">Son güncelleme: 15 Aralık 2026</p>
+    <p class="updated">Son güncelleme: 24 Aralık 2026</p>
 
     <p>
       SplitSnap ("Uygulama"), grup içi harcamaları kaydetmenizi, fiş fotoğraflarından
@@ -97,10 +97,16 @@
 
     <h2>3. Verilerin Saklandığı Yer</h2>
     <p>
-      Hesap ve uygulama verileri, altyapı sağlayıcımız <strong>Supabase</strong> üzerinde
-      (PostgreSQL veritabanı ve dosya depolama) güvenli şekilde tutulur. Fiş görselleri özel
+      Hesap ve uygulama verileri, geliştiricinin yönettiği bir sunucuda (PostgreSQL veritabanı ve
+      dosya depolama) tutulur. Sunucu, barındırma şirketi <strong>Contabo</strong>'dan kiralanır.
+      Uygulama'nın 1.4.0'dan eski sürümleri <strong>Supabase</strong> üzerindeki önceki kopyaya
+      bağlanır; bu kopya salt okunurdur ve geçiş tamamlandığında silinir. Fiş görselleri özel
       (private) bir depolama kovasında saklanır ve yalnızca ilgili grubun üyeleri tarafından
       süreli imzalı bağlantılarla erişilebilir.
+    </p>
+    <p>
+      Veri kaybına karşı günde iki kez yedek alınır. Yedekler geliştiricinin yönettiği diğer
+      sunucularda şifreli olarak saklanır ve en geç 12 ay içinde silinir.
     </p>
     <p>
       Hesapla ilgili e-postalar (ör. şifre sıfırlama) e-posta gönderim sağlayıcımız
@@ -132,7 +138,7 @@
       ayrıca saklamaz.
     </p>
     <p>
-      Supabase, SMTP2GO, Expo ve OpenAI verileri yalnızca bu hizmeti sunmak için, bizim adımıza
+      Contabo, Supabase, SMTP2GO, Expo ve OpenAI verileri yalnızca bu hizmeti sunmak için, bizim adımıza
       işler. Bu sağlayıcıların sunucuları Türkiye dışında bulunabilir; Uygulama'yı kullanarak
       verilerinizin bu amaçla yurt dışına aktarılmasını kabul etmiş olursunuz.
     </p>
@@ -160,7 +166,8 @@
       için saklanmaya devam eder.
     </p>
     <p>
-      Hesabınız silinmedikçe verileriniz, hizmeti sunmak için gerektiği sürece saklanır.
+      Hesabınız silinmedikçe verileriniz, hizmeti sunmak için gerektiği sürece saklanır. Silinen
+      hesabın bilgileri, yukarıda belirtilen yedeklerde süreleri dolana kadar kalabilir.
     </p>
 
     <h2>8. Haklarınız (KVKK / GDPR)</h2>
