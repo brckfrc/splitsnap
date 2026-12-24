@@ -344,14 +344,12 @@ Card Stack UI (which retunes the sheets these screens embed).
   from `theme/tokens.ts` off `useColorScheme` directly (also removes the `as never` casts), drop the
   provider, then remove the packages and the dead themed components below. `needs: nothing · blocks:
   dead-file cleanup`
-- **[🧹 Low] Delete dead files and unused dependencies.** Never imported (closed cluster —
-  `themed-text`/`themed-view` only serve the other dead ones): `components/external-link.tsx`,
-  `hint-row.tsx`, `ui/collapsible.tsx`, `ui/separator.tsx`, `themed-text.tsx`, `themed-view.tsx`,
-  `animated-icon.module.css`. Installed-but-unused deps: `expo-device`, `expo-glass-effect` (waits
-  on Liquid Glass), `expo-secure-store` (consumed once Hardened Auth Storage lands in #7). Unused
-  exports: `Colors` / `BottomTabInset` / `MaxContentWidth`, the `Image` icon in `lib/icons.ts`,
-  `userById`; stale "Force Metro cache refresh" comment in `app/_layout.tsx`.
-  `needs: Tamagui removal (for the themed-* files) · blocks: nothing`
+- **[🧹 Low] Delete dead files and unused dependencies.** The unused components, `Colors`,
+  `Fonts`, `BottomTabInset`, `MaxContentWidth` and `userById` are gone (2026-12-23). **Left:**
+  `expo-device`, which nothing imports. It is a native module, so removing it changes the
+  fingerprint and ends over-the-air updates for the live build: do it together with the next
+  store build. `expo-glass-effect` stays for Liquid Glass.
+  `needs: a planned store build · blocks: nothing`
 - **[🧹 Low] Service-layer consistency.** `groups-supabase.ts` writes the Zustand store from the
   service layer (every other service returns a payload); two import paths for the same store; three
   thrown error shapes (`Error`, raw `PostgrestError`, raw `AuthError`); `router.push('… as never)`
