@@ -1,7 +1,7 @@
 # Plan: move production from hosted Supabase to a self-hosted stack
 
 Status: feasibility study, 2026-12-23; **fast track added 2026-12-24** (next section, which wins where the two differ).
-Nothing is built yet. Server: the developer's
+**Steps A to C are done since 2026-12-24 23:46 Turkey time; D is open.** Server: the developer's
 existing VPS (4 vCPU, 7.76 GB RAM), shared with other services. Background:
 [`docs/PERF-INVESTIGATION.md`](../PERF-INVESTIGATION.md).
 
@@ -24,6 +24,12 @@ swaps steadily, or kills a container. The fallback is Supabase Pro, from $25/mon
 kept 7 days ([pricing](https://supabase.com/pricing)).
 
 ## Fast track (2026-12-24)
+
+> **What happened.** Steps 1–10 ran in one evening. The proxy phase was skipped: the new address has led to the new server
+> from the start, because the rehearsal had passed before it was opened. The overnight run (step 7) happens after the
+> cutover instead of before it, at the developer's request. Scripts: [`scripts/self-host/`](../../scripts/self-host/).
+> Found on the way: `db dump` also leaves out the `ensure_rls` event trigger. Memory in use after the cutover: about
+> 770 MB for the stack, 3.9 GB still available.
 
 ### Why the order changed
 

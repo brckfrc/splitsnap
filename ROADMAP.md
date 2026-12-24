@@ -317,12 +317,22 @@ Pulled ahead on 2026-12-24: hosted Supabase stopped answering for at least 40 mi
 users to migrate. Plan, conditions and steps: [`docs/plans/self-hosted-supabase.md`](docs/plans/self-hosted-supabase.md)
 → *Fast track*. The rest of Sprint #7 (unified auth screen, avatars) follows it.
 
-- **[🚀 High] New API address in 1.4.0** (`api.splitsnap.borak.dev`, forwarded to hosted at first; build 22).
-  `needs: DNS + Caddy · blocks: the 1.4.0 submission`
-- **[🚀 High] Self-hosted stack and rehearsal** with a real dump, one night under load. `needs: nothing · blocks: cutover`
-- **[🚀 High] Cutover:** privacy policy, dump in the existing backup, hosted read-only, switch. `needs: the two above`
-- **[🔐 Medium] Backup drill and hourly dump.** `needs: cutover · blocks: deleting the hosted project`
-- **[🧹 Medium] Monitoring, updates, image scan, `release.yml` guard, docs.** `needs: cutover`
+- **[🚀 High] New API address in 1.4.0** (`api.splitsnap.borak.dev`). `needs: nothing · blocks: the 1.4.0 submission`
+  - **[Done · 2026-12-24]** Build 22, on TestFlight. The address leads straight to the new server.
+- **[🚀 High] Self-hosted stack, rehearsal and cutover.** `needs: nothing · blocks: the 1.4.0 submission`
+  - **[Done · 2026-12-24, 23:46]** Hosted is read-only (`scripts/self-host/freeze-hosted.sql`), rows, totals, policies
+    and grants compared equal, the API flow passed through the public address, the privacy policy is live. The server's
+    twice-daily backup includes the database and the receipts. Left for the phone: Apple and Google sign-in, both mails.
+- **[🚀 High] "Update required" screen (minimum supported version).** *(developer, 2026-12-24)* Nothing in the app can tell
+  a user that a version is no longer supported. Design: [`docs/plans/minimum-version.md`](docs/plans/minimum-version.md).
+  JS only, so it goes to 1.4.0 over the air. The next server change depends on it. `needs: 1.4.0 live · blocks: any
+  change that old versions cannot survive`
+- **[🧹 Medium] Point the tools at the new server.** `release.yml`'s migration guard (OTA mode) still asks the old hosted
+  project, and the docs still say `db push --remote`. **Until this is done, no production migration.** `needs: nothing ·
+  blocks: the next OTA and the next migration`
+- **[🔐 Medium] Backup drill from restic, and an hourly dump.** `needs: nothing · blocks: deleting the hosted project`
+- **[🧹 Medium] Health monitors, updates, image scan.** `needs: nothing`
+- **[🧹 Low] Delete the hosted project** on 2027-01-23 or later, after a last encrypted dump. `needs: the backup drill`
 
 ### Sprint #8 · Foundation refactor & telemetry — *makes every later feature cheaper* · ships with the next store build
 
