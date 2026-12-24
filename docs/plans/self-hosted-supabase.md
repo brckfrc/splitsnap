@@ -1,6 +1,7 @@
 # Plan: move production from hosted Supabase to a self-hosted stack
 
-Status: feasibility study, 2026-12-23. Nothing is built. Work starts after 1.4.0 is live. Server: the developer's
+Status: feasibility study, 2026-12-23; **fast track added 2026-12-24** (next section, which wins where the two differ).
+Nothing is built yet. Server: the developer's
 existing VPS (4 vCPU, 7.76 GB RAM), shared with other services. Background:
 [`docs/PERF-INVESTIGATION.md`](../PERF-INVESTIGATION.md).
 
@@ -21,6 +22,81 @@ Conditions, all before the cutover:
 **No-go** if the rehearsal, with limits in place and the nightly jobs running, leaves less than 500 MB available,
 swaps steadily, or kills a container. The fallback is Supabase Pro, from $25/month with 1 GB RAM and daily backups
 kept 7 days ([pricing](https://supabase.com/pricing)).
+
+## Fast track (2026-12-24)
+
+### Why the order changed
+
+- **Hosted production was down on 2026-12-24.** Auth and the Data API timed out from at least 20:48 to 21:31 Turkey
+  time, the Dashboard had no host metrics for that hour, and only a project restart ended it. Cause unknown. During an
+  App Review this would mean a rejection.
+- **There is almost nobody to migrate.** Session records show no recent use beyond the developer's own accounts, no new
+  sign-ups for months, and most remaining sessions on builds from the summer. The adoption period, the 95 % threshold
+  and the closed night window protected users who are not there.
+- **1.4.0 is not submitted yet,** so the new hostname can ship inside it instead of in a later store build.
+
+### Checked since the study
+
+| Open point | Result |
+|---|---|
+| Hosted Auth version against `self-hosted/v0.8.7` | both 2.200.0 |
+| Postgres | hosted 17.6, self-hosted 17.6; hosted is arm64 and the server x86-64, so a logical dump is needed (planned anyway) |
+| Extensions, Vault, cron, webhooks | only the five defaults, Vault empty, no `pg_cron`, no `pg_net` |
+| Size | 15 MB database, 10 receipt files, 5.9 MB |
+| Signing key | ES256, cannot be exported; sessions continue through refresh tokens |
+| Dump completeness | full dump taken and restored into an empty Postgres 17: same row counts, same expense and settlement totals. The `auth.users` trigger and the two storage policies need their own file, as predicted |
+| Server | 4.8 GB available, ports 8000 and 5432 free, 244 GB disk free |
+
+Not checked: the full stack running on the server (memory of the gateway and Edge Runtime, sign-in, mail, live sync).
+The rehearsal below answers it.
+
+### Steps
+
+**A. New address in 1.4.0**
+
+1. DNS record for `api.splitsnap.borak.dev` (DNS only, no CDN proxy) and a Caddy site that forwards to hosted Supabase.
+   Check password sign-in, a live update and a receipt upload through it.
+2. `EXPO_PUBLIC_SUPABASE_URL` in the EAS `production` environment → the new address; build 22 from the same app code.
+   The publishable key stays.
+3. TestFlight on the phone: the build works while the address still leads to hosted.
+
+**B. Stack and rehearsal**
+
+4. The stack in the infrastructure repo: release v0.8.7, our own override file with memory limits, digests, loopback
+   ports and named volumes, without Studio, imgproxy, the pooler and the log services. `.env` on the server first; the
+   deploy skips the folder while it is missing.
+5. Restore a fresh dump, copy the receipts, deploy both functions and the mail templates.
+6. Rehearsal through an SSH tunnel: password and Google sign-in, both mails, an expense arriving live on a second
+   client, receipt upload and scan, account deletion with a throwaway account, row counts and totals.
+7. Leave it running overnight. The backup, update and scan jobs are the memory test. **Stop** if less than 500 MB stays
+   available, the server swaps steadily, or a container is killed.
+
+**C. Cutover**
+
+8. Before it: the privacy policy names the new hosting, and a database dump plus the receipt files are part of the
+   server's existing twice-daily backup.
+9. Caddy answers 503, hosted becomes read-only, final dump and restore, receipts, comparison.
+10. Caddy points at the new gateway. The phone checks for 1.4.0 run against it, Apple sign-in included.
+11. Submit 1.4.0 with manual release. **If B or C takes longer than expected, 1.4.0 is submitted anyway** with the address
+    still leading to hosted: the app does not change either way.
+
+**D. Afterwards, not urgent**
+
+12. Restore drill from the encrypted backup on the backup machine, timed. Hourly local dump.
+13. Health monitors and alerts, Renovate rule, image scan category, infrastructure docs.
+14. `release.yml`'s migration guard and the `db push --remote` steps move to the new server.
+15. Hosted stays read-only for 30 days, then a last encrypted dump and deletion.
+
+### What is given up compared with the full plan
+
+- **Seven days of soak become one night.** Acceptable because going back costs only what the developer entered since.
+- **The restore drill from the backup machine moves after the cutover.** Until then a restore is proven from a local
+  dump only.
+- **People on 1.3.2 or older** can read their old data but not write. Updating to 1.4.0 fixes it, and the same password
+  works.
+
+**With real users this would be wrong.** Then the rest of this document applies: ship the new address first, forward it
+to hosted until nearly everyone uses it, soak and drill before the cutover, announce the window, and only then switch.
 
 ## Measurements
 

@@ -311,6 +311,19 @@ unified auth screen, so do them together and leave the visual consolidation for 
   component with initials fallback. **Use the ArrayBuffer upload path, not `Blob`** (same RN
   `FormData` trap as receipts). `needs: Storage bucket + RLS · blocks: nothing`
 
+### Sprint #15 · Backend move to the developer's own server — *runs before the rest of #7* · ships with 1.4.0
+
+Pulled ahead on 2026-12-24: hosted Supabase stopped answering for at least 40 minutes, and there are almost no active
+users to migrate. Plan, conditions and steps: [`docs/plans/self-hosted-supabase.md`](docs/plans/self-hosted-supabase.md)
+→ *Fast track*. The rest of Sprint #7 (unified auth screen, avatars) follows it.
+
+- **[🚀 High] New API address in 1.4.0** (`api.splitsnap.borak.dev`, forwarded to hosted at first; build 22).
+  `needs: DNS + Caddy · blocks: the 1.4.0 submission`
+- **[🚀 High] Self-hosted stack and rehearsal** with a real dump, one night under load. `needs: nothing · blocks: cutover`
+- **[🚀 High] Cutover:** privacy policy, dump in the existing backup, hosted read-only, switch. `needs: the two above`
+- **[🔐 Medium] Backup drill and hourly dump.** `needs: cutover · blocks: deleting the hosted project`
+- **[🧹 Medium] Monitoring, updates, image scan, `release.yml` guard, docs.** `needs: cutover`
+
 ### Sprint #8 · Foundation refactor — *makes every later feature cheaper* · internal
 
 The single largest maintenance win, and a prerequisite for both Localization (chain 7) and the
