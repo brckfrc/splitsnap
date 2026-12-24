@@ -12,7 +12,6 @@ import { AuthProvider, useAuth } from '@/contexts/auth-context';
 import { storeHydrated } from '@/stores/split-data-store';
 import { tamaguiConfig } from '../../tamagui.config';
 
-// Force Metro cache refresh
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function SplashGate() {

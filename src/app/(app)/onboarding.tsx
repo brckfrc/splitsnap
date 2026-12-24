@@ -106,7 +106,7 @@ export default function OnboardingScreen() {
     setStep(2);
   }
 
-  async function finishWizard(targetHref: ReturnType<typeof href>) {
+  async function finishWizard(groupId?: string) {
     const trimmed = name.trim();
     const { error: completeErr } = await completeOnboarding(trimmed);
     if (completeErr) {
@@ -114,7 +114,9 @@ export default function OnboardingScreen() {
       return false;
     }
     await refreshSession();
-    router.replace(targetHref);
+    // The list goes under the group, so the group's back button has somewhere to go.
+    router.replace(href('/groups'));
+    if (groupId) router.push(href(`/groups/${groupId}`));
     return true;
   }
 
@@ -123,7 +125,7 @@ export default function OnboardingScreen() {
     setGroupError(null);
     setFinishing(true);
     try {
-      await finishWizard(href('/groups'));
+      await finishWizard();
     } finally {
       setFinishing(false);
     }
@@ -146,7 +148,7 @@ export default function OnboardingScreen() {
         ownerId: user.id,
       });
       await reloadGroupsAndExpenses().catch(() => {});
-      const ok = await finishWizard(href(`/groups/${created.id}`));
+      const ok = await finishWizard(created.id);
       if (ok) {
         Toast.show({
           type: 'success',
@@ -178,7 +180,7 @@ export default function OnboardingScreen() {
         pendingInviteStore.clear();
       }
       await reloadGroupsAndExpenses().catch(() => {});
-      const ok = await finishWizard(href(`/groups/${joinedGroupId}`));
+      const ok = await finishWizard(joinedGroupId);
       if (ok) {
         Toast.show({
           type: 'success',

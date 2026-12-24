@@ -19,6 +19,7 @@ import { getReceiptSignedUrl } from '@/services/receipts';
 import { splitData, useSplitDataStore } from '@/services/split-data';
 import type { Expense } from '@/types';
 import { fromDateString } from '@/utils/expense-form';
+import { goBackOr } from '@/utils/navigation';
 
 export default function EditExpenseScreen() {
   const { groupId, expenseId } = useLocalSearchParams<{ groupId: string; expenseId: string }>();
@@ -31,7 +32,7 @@ export default function EditExpenseScreen() {
     return (
       <SafeAreaView style={[styles.center, { backgroundColor: t.background }]}>
         <Text style={{ color: t.mutedForeground }}>Harcama bulunamadı</Text>
-        <Button variant="secondary" onPress={() => router.back()} style={{ marginTop: Spacing.four }}>
+        <Button variant="secondary" onPress={() => goBackOr(router, `/groups/${gid}`)} style={{ marginTop: Spacing.four }}>
           Geri
         </Button>
       </SafeAreaView>
@@ -91,7 +92,7 @@ function EditExpenseForm({ expense, groupId }: { expense: Expense; groupId: stri
     setSaving(true);
     try {
       await splitData.updateExpense({ ...payload, expenseId: expense.id, groupId });
-      router.back();
+      goBackOr(router, `/groups/${groupId}`);
     } catch (e) {
       Alert.alert('Hata', e instanceof Error ? e.message : 'Kaydedilemedi.');
     } finally {
@@ -103,7 +104,7 @@ function EditExpenseForm({ expense, groupId }: { expense: Expense; groupId: stri
     try {
       await splitData.deleteExpense(expense.id, groupId);
       Toast.show({ type: 'success', text1: 'Harcama başarıyla silindi' });
-      router.back();
+      goBackOr(router, `/groups/${groupId}`);
     } catch (e) {
       Alert.alert('Hata', e instanceof Error ? e.message : 'Silinemedi.');
     }
