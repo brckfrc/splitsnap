@@ -16,6 +16,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { ArrowLeft } from '@/lib/icons';
 import type { GroupMember } from '@/types';
 import { parseAmount } from '@/utils/validation';
+import { goBackOr } from '@/utils/navigation';
 
 const EMOJI_LIST = ['📝', '🍔', '🛒', '🚕', '🏠', '🎮', '🏥', '👕', '🐾', '🍻', '🎁', '✈️', '☕️', '🍿', '🎬'];
 
@@ -65,7 +66,7 @@ export function ExpenseForm({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Geri"
-          onPress={() => router.back()}
+          onPress={() => goBackOr(router, '/groups')}
           style={styles.iconBtn}
         >
           <ArrowLeft size={22} color={t.foreground} />
@@ -202,7 +203,7 @@ export function ExpenseForm({
         <SplitSheet form={form} visible={showSplit} onClose={() => setShowSplit(false)} />
 
         <View style={styles.footerBtns}>
-          <Button variant="secondary" style={{ flex: 1 }} onPress={() => router.back()}>
+          <Button variant="secondary" style={{ flex: 1 }} onPress={() => goBackOr(router, '/groups')}>
             İptal
           </Button>
           <Button style={{ flex: 1 }} onPress={onSubmit} loading={submitting} disabled={submitting}>

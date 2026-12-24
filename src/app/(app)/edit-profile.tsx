@@ -13,6 +13,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { supabase } from '@/lib/supabase';
 import { reloadGroupsAndExpenses } from '@/services/groups-sync';
 import { validateDisplayName } from '@/utils/validation';
+import { goBackOr } from '@/utils/navigation';
 
 export default function EditProfileScreen() {
   const t = useTheme();
@@ -55,7 +56,7 @@ export default function EditProfileScreen() {
         position: 'bottom',
       });
 
-      router.back();
+      goBackOr(router, '/profile');
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Bir hata oluştu.';
       setNameError(msg);
@@ -70,7 +71,7 @@ export default function EditProfileScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Geri"
-          onPress={() => router.back()}
+          onPress={() => goBackOr(router, '/profile')}
           style={styles.iconBtn}
         >
           <ArrowLeft size={22} color={t.foreground} />
