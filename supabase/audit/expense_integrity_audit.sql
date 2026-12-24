@@ -1,5 +1,5 @@
--- Read-only integrity audit. Safe to paste into the Supabase SQL editor on the
--- hosted project; it only reads.
+-- Read-only integrity audit. Safe to run on production with psql on the server;
+-- it only reads.
 --
 -- Why this exists: until 20260727215500 the expense RPCs accepted any shares and
 -- payers a client sent. An expense whose shares or payers do not add up to its

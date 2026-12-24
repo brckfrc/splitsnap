@@ -766,7 +766,7 @@ Supabase Realtime, RLS politikalarını kullandığı için ayrı yetkilendirme 
 1. **SQL:** `profiles` (+ `user_invite_code`), `friend_requests`, `groups`, `group_members`, `activity_log`, `activity_log_archive` + FK + indeks
 2. **RLS:** `profiles` → `friend_requests` → `groups` → `group_members` → `activity_log` politikaları
 3. **Fonksiyonlar:** `handle_new_user`, `generate_global_unique_code` / `generate_invite_code`, `add_owner_as_member`, `set_updated_at`, `is_group_member`, `is_group_participant`, `join_group_by_invite`, `lookup_user_by_friend_code`, `send_friend_request_by_code`
-4. **Supabase:** `pg_cron` etkinse arşiv job SQL’i (P6); değilse Dashboard’dan periyodik çalıştırma
+4. **Supabase:** `pg_cron` etkinse arşiv job SQL’i (P6); değilse sunucudaki bir zamanlayıcıdan (canlıda kurulu değil)
 5. **İstemci:** `src/services/profiles.ts`, `src/services/groups.ts`, arkadaşlık servisi; mock’tan Supabase’e geçiş
 6. **Test:** İki hesap — grup davet kodu + kullanıcı arkadaş kodu + istek + RLS reddi
 

@@ -50,10 +50,10 @@ App Store text, release notes, website, README) so nothing users or readers see 
 
 ## Active Status
 
-- **Version:** `v1.3.0` (Build 18, tag `v1.3.0-build.18`, Expo SDK 58.1) — passed the Release workflow and the phone check on 2026-12-01 (password reset with a real e-mail: the universal link opened the app from Mail), submitted for review. `1.2.1` (Build 17) is the version live before it.
-- **Migrations:** 13 of 13 applied on production (`20261103120000_codify_service_role_grants.sql` pushed on 2026-11-03 after a dry-run; verified no-op on existing production objects).
+- **Version:** `1.4.0` (Build 24, tag `v1.4.0-build.24`, Expo SDK 58.1.5) — submitted for review on 2026-12-25, automatic release. Live until then: `1.3.2` (Build 20).
+- **Migrations:** 18 of 18 applied on production (last: `20261225090000_applied_migrations_rpc.sql`, 2026-12-25). Production is asked with `scripts/self-host/migrate.sh`.
 - **Framework:** Expo SDK 58 (React Native 0.88.1) + React 19.3 + TypeScript. **iOS only.**
-- **Backend:** Supabase (Auth, DB, Edge Functions, Storage) — **local-first development** since 2026-11-03 (`supabase start` + `.env.development.local` + `supabase/seed.sql` for simulator runs and SQL tests; production credentials live in EAS environment variables). Details in `docs/DEVELOPMENT_WORKFLOW.md` §1–§3.
+- **Backend:** Supabase (Auth, DB, Edge Functions, Storage), **self-hosted on the developer's server since 2026-12-24** (`https://api.splitsnap.borak.dev`). The old hosted project is read-only and serves 1.3.2 and older; staging stays hosted. **Local-first development** since 2026-11-03 (`supabase start` + `.env.development.local` + `supabase/seed.sql`). Details: `docs/DEVELOPMENT_WORKFLOW.md` §1–§3, `scripts/self-host/README.md`.
 - **Build toolchain:** one toolchain, stable **Xcode 27.3** (iOS 27.3 SDK), for the simulators and the
   iOS 27 phone alike; the project's line is iOS 27 (no iOS 26/27.0/27.1 runtimes or targets). `npm run ios:pick`
   is the default run command (terminal device list); `ios:27` boots the Pro Max screenshot simulator.
@@ -65,7 +65,17 @@ App Store text, release notes, website, README) so nothing users or readers see 
   reconciles with its own headline; stale suggestions can't book silent overpayments), and the Sprint #5
   fixes (old-client payer preservation, sub-kuruş equal split, `UIScene` lifecycle, local-first stack,
   Expo SDK 58 upgrade) are all merged to `main` and verified.
-- **Where we left off (2026-11-30, updated 2026-12-23):**
+- **Next steps (written 2026-12-25, start here):**
+  1. After the first night on our server: memory during the backup, update and scan jobs, the database dump inside the
+     restic snapshot, monitor history, container restarts.
+  2. While 1.4.0 is in review: no risky server changes.
+  3. When 1.4.0 is live: the "update the app" text on the old hosted project; PR #95 as the first OTA; then the "update
+     required" screen (Sprint #15).
+  4. Clean the names of the four accounts deleted before 2026-12-25 (Sprint #15, needs the developer's OK).
+  5. Restic restore drill, health monitors, hourly dump, image scan (Sprint #15; the server side is listed in BORAKDEV
+     `docs/12` §0).
+  6. Talk through Sprint #9 (network, local data) with the developer before building it.
+- **Where we left off (2026-11-30, updated 2026-12-25):**
   - **Sprint #13 is closed** (pulled ahead of #6): [`docs/changelog/sprint_13_test_harness_ci.md`](docs/changelog/sprint_13_test_harness_ci.md), including its follow-ups. On `main` since then: required CI on every PR (Jest, SQL suites, Expo pin check), Renovate auto-merge for safe updates, the one-button Release workflow with a hosted `splitsnap-staging` project and cloud Maestro, release tags, PolyForm Noncommercial license, `docs/RELEASE_NOTES.md`, `docs/store-assets/listing.md`. The `dev` branch is gone: feature branch from `main` → PR → `main`.
   - **`1.2.1` Build 17 is live on the App Store** (submitted 2026-11-24, released about 1–2 days later; tag `v1.2.1-build.17` on `1895c96`). How it got there: the Maestro failures on the `xcode-27` runner (iOS 27.2) were the flow's `APP_TARGET` default overriding `-e` (PR #38) and the password tap leaving the focus in the e-mail field (PR #39). A screenshot of the latter showed the staging password in a public artifact; the artifacts were deleted, `STAGING_TEST_PASSWORD` was rotated, and the workflow now uploads only one guarded post-login screenshot (PR #41). One add-expense failure (run 45082263230) did not repeat; watch for it. Run 45120484680 built Build 17, but the upload failed on an unsigned Apple agreement; after it was accepted the build was uploaded by hand (`eas submit --id`). The workflow now reuses builds when no app file changed and uploads as a separate step, so a rerun would have done the same (`scripts/reusable-eas-build.sh`, PR #42).
   - **Store and housekeeping, done 2026-11-24:** release notes archived as `1.2.1 (Build 17)`, the Turkish listing (with `listing.md` issues 1–3 fixed) copied into `listing.md`, age-rating questions answered, China mainland taken out of availability (so the Security Assessment and AIGC declarations due 2027-01-31 do not apply), both Dependabot alerts (`minimatch`, `esbuild`: build tooling only) dismissed as tolerable risk, Renovate's lockfile maintenance (#40) merged after pinning `react-native-svg` to the SDK's version, staging keep-alive fixed (it read as `anon`, which has no table access since PR #36; it now signs in as Deniz; the fix only runs on schedule once #44 is on `main`, so the 2026-11-30 run missed and a pause warning came; a manual run from the branch woke staging the same day, and the schedule is now Monday and Thursday). The English listing keeps issues 1–3 until the app itself has English (Sprint #12).
@@ -335,29 +345,41 @@ users to migrate. Plan, conditions and steps: [`docs/plans/self-hosted-supabase.
 - **[🚀 High] Self-hosted stack, rehearsal and cutover.** `needs: nothing · blocks: the 1.4.0 submission`
   - **[Done · 2026-12-24, 23:46]** Hosted is read-only (`scripts/self-host/freeze-hosted.sql`), rows, totals, policies
     and grants compared equal, the API flow passed through the public address, the privacy policy is live. The server's
-    twice-daily backup includes the database and the receipts. Left for the phone: Apple and Google sign-in, both mails.
+    twice-daily backup includes the database and the receipts. Phone checks passed on 2026-12-25 (builds 22 and 24):
+    password, Google and Apple sign-in, confirmation and recovery mail, receipt reading, account deletion.
 - **[🚀 High] "Update required" screen (minimum supported version).** *(developer, 2026-12-24)* Nothing in the app can tell
   a user that a version is no longer supported. Design: [`docs/plans/minimum-version.md`](docs/plans/minimum-version.md).
   JS only, so it goes to 1.4.0 over the air. The next server change depends on it. `needs: 1.4.0 live · blocks: any
   change that old versions cannot survive`
 - **[🐛 High] The first group could not be left without an expense.** *(developer, build 22, 2026-12-24)* Onboarding opened
   the group with nothing under it, so its back button did nothing until a restart. `needs: nothing · blocks: nothing`
-  - **[Code done · 2026-12-25, PR #98]** The list goes under the group; every header back button has a fallback.
+  - **[Done · 2026-12-25, PR #98, build 24]** The list goes under the group; every header back button has a fallback.
 - **[🐛 High] Sign-up with an existing e-mail waited for a code that never came.** *(developer, build 22, 2026-12-24)*
   `needs: nothing · blocks: nothing`
   - **[Done · 2026-12-25, server setting]** Auth hides existing accounts when e-mail and phone confirmation are both on.
     It now answers `user_already_exists`, and the app's existing message appears: "Bu e-posta adresiyle bir hesap zaten
     var. Giriş yapmayı deneyin." Works in build 22.
-- **[🧹 Medium] Point the tools at the new server.** `needs: a production migration (developer's go-ahead) · blocks: the next
-  OTA and the next migration`
-  - **[Code done · 2026-12-25, PR #97]** `release.yml` asks production for its migration list over the public API,
+- **[🧹 Medium] Point the tools at the new server.** `needs: nothing · blocks: nothing`
+  - **[Done · 2026-12-25, PR #97]** `release.yml` asks production for its migration list over the public API,
     `scripts/self-host/migrate.sh` applies migrations through an SSH tunnel, the docs no longer say `db push --remote`.
-    Left: apply `20261225090000_applied_migrations_rpc.sql`. **Until then no OTA release.**
 - **[🔐 High] A deleted account's name stays in its sign-in record.** *(found 2026-12-25)* `delete-account` cleared the profile,
   the e-mail and the user metadata, but not `auth.identities`. For a Google or Apple account the name, e-mail, photo URL and
   provider ID stayed, and the same account could not register again. `independent`
-  - **[Code done · 2026-12-25, PR #99]** The function ends with a soft delete. Left: deploy it to production
-    (`scripts/self-host/deploy-backend.sh`) and clean the accounts deleted before it.
+  - **[Done · 2026-12-25, PR #99, on production]** The function ends with a soft delete. Checked on a phone with an Apple account:
+    nothing personal left in the database, no session, and Apple sent its own "sign-in revoked" mail. **Left:** four
+    accounts deleted before the fix still hold a name in `auth.identities`; and a group whose only member was deleted
+    stays in the database with its name.
+- **[🚀 Low] More than one way to sign in, managed in the profile.** *(developer, 2026-12-25)* Someone who joined with Apple or
+  Google sees no "Şifre Değiştir", which is right, but cannot add a password either; and nobody can see or connect a second
+  provider. A "Giriş yöntemleri" section: which ones are connected, "Şifre oluştur", connect or remove Apple and Google, and
+  never remove the last one. Today a provider joins an existing account by itself when the verified e-mail is the same.
+  Needs manual linking switched on in Auth, which is off on purpose; think through account takeover first. Fits the unified
+  auth screen (Sprint #7). `independent`
+- **[🧹 Medium] Mail to hidden Apple addresses.** *(found 2026-12-25)* Apple only forwards mail to a Hide My Email address from
+  senders registered in the developer account (Certificates, Identifiers & Profiles → Services → Sign in with Apple for
+  Email Communication). No record that `borak.dev` was registered, so a recovery mail to such an account would bounce.
+  Register `borak.dev`, the SMTP2GO return domain and `noreply@borak.dev`. Apple is also moving these addresses to
+  `private.icloud.com`: `isApplePrivateRelayEmail` knows only the old domain. `independent`
 - **[🧹 Medium] The confirmation mail lands in spam.** *(developer, Hotmail, 2026-12-25)* Same as the recovery mail before: SPF,
   DKIM and DMARC pass, so it is reputation and content. The code screen already tells the user to look in spam. First
   steps: a plain-text part, fewer links and images, the same sender for all mails. `independent`

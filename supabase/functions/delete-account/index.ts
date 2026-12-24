@@ -7,7 +7,7 @@
  *   When the user has a linked Apple identity, the client re-authenticates with
  *   Apple on the confirmation screen and passes the fresh single-use
  *   `appleAuthorizationCode` in the JSON body. This function signs an ES256
- *   client_secret JWT from the Apple `.p8` key stored in Supabase secrets,
+ *   client_secret JWT from the Apple `.p8` key in the server's function secrets,
  *   exchanges the code at `https://appleid.apple.com/auth/token`, and revokes
  *   the returned token at `https://appleid.apple.com/auth/revoke` BEFORE
  *   anonymizing/banning the account.
