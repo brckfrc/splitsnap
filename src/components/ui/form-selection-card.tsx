@@ -16,7 +16,7 @@ export function FormSection({ title, children }: FormSectionProps) {
   return (
     <Card style={styles.card}>
       <Text style={[styles.title, { color: t.mutedForeground }]}>
-        {title.toUpperCase()}
+        {title.toLocaleUpperCase('tr-TR')}
       </Text>
       <View style={styles.content}>
         {children}

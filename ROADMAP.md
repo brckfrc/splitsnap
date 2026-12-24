@@ -65,7 +65,7 @@ App Store text, release notes, website, README) so nothing users or readers see 
   reconciles with its own headline; stale suggestions can't book silent overpayments), and the Sprint #5
   fixes (old-client payer preservation, sub-kuruş equal split, `UIScene` lifecycle, local-first stack,
   Expo SDK 58 upgrade) are all merged to `main` and verified.
-- **Where we left off (2026-11-30, updated 2026-12-15):**
+- **Where we left off (2026-11-30, updated 2026-12-23):**
   - **Sprint #13 is closed** (pulled ahead of #6): [`docs/changelog/sprint_13_test_harness_ci.md`](docs/changelog/sprint_13_test_harness_ci.md), including its follow-ups. On `main` since then: required CI on every PR (Jest, SQL suites, Expo pin check), Renovate auto-merge for safe updates, the one-button Release workflow with a hosted `splitsnap-staging` project and cloud Maestro, release tags, PolyForm Noncommercial license, `docs/RELEASE_NOTES.md`, `docs/store-assets/listing.md`. The `dev` branch is gone: feature branch from `main` → PR → `main`.
   - **`1.2.1` Build 17 is live on the App Store** (submitted 2026-11-24, released about 1–2 days later; tag `v1.2.1-build.17` on `1895c96`). How it got there: the Maestro failures on the `xcode-27` runner (iOS 27.2) were the flow's `APP_TARGET` default overriding `-e` (PR #38) and the password tap leaving the focus in the e-mail field (PR #39). A screenshot of the latter showed the staging password in a public artifact; the artifacts were deleted, `STAGING_TEST_PASSWORD` was rotated, and the workflow now uploads only one guarded post-login screenshot (PR #41). One add-expense failure (run 45082263230) did not repeat; watch for it. Run 45120484680 built Build 17, but the upload failed on an unsigned Apple agreement; after it was accepted the build was uploaded by hand (`eas submit --id`). The workflow now reuses builds when no app file changed and uploads as a separate step, so a rerun would have done the same (`scripts/reusable-eas-build.sh`, PR #42).
   - **Store and housekeeping, done 2026-11-24:** release notes archived as `1.2.1 (Build 17)`, the Turkish listing (with `listing.md` issues 1–3 fixed) copied into `listing.md`, age-rating questions answered, China mainland taken out of availability (so the Security Assessment and AIGC declarations due 2027-01-31 do not apply), both Dependabot alerts (`minimatch`, `esbuild`: build tooling only) dismissed as tolerable risk, Renovate's lockfile maintenance (#40) merged after pinning `react-native-svg` to the SDK's version, staging keep-alive fixed (it read as `anon`, which has no table access since PR #36; it now signs in as Deniz; the fix only runs on schedule once #44 is on `main`, so the 2026-11-30 run missed and a pause warning came; a manual run from the branch woke staging the same day, and the schedule is now Monday and Thursday). The English listing keeps issues 1–3 until the app itself has English (Sprint #12).
@@ -74,9 +74,11 @@ App Store text, release notes, website, README) so nothing users or readers see 
   - **Sprint #6 is closed** (2026-11-30): the last item, the `profiles.email` revoke, is on production (`20261130120000_revoke_profiles_email.sql`, PR #44) after the API Gateway logs showed no `email` requests. Same day: Expo 58.1 with its SDK packages and Supabase CLI 3.4.0 (PR #48; Expo's pin check had turned every PR red), one Renovate group for the Expo SDK, staging keep-alive on `main` twice a week. The Expo bump is an app change, so the next release builds anew.
   - **Sprint #7 started (2026-11-30):** password reset is merged (PR #51) and its hosted side is live: SMTP2GO custom SMTP (`splitsnap-auth`), Turkish recovery template, redirect URL, site deploy with the AASA path and fallback page (PR #52). A recovery mail sent from the Dashboard reached a real inbox. The app side ships with the next build. The site is a hand-deployed Workers project (`docs/APP-STORE.md` → Website); its deploys had failed since May, so the live privacy policy was the 29 May version until this deploy.
   - **Next:** Sprint #7 continues with onboarding & email verification (first decision: turn on email confirmation in production?), then social sign-in, secure auth storage, rate-limit UX, the register-screen privacy link, and the unified auth screen last; the group expense order fold-in fits anywhere. Feedback unification (Alert vs Toast) moved to Sprint #8.
-  - **2026-12-03:** 1.3.1 (Build 19) passed the phone smoke test and is in review. The site is now a product page and the privacy policy was checked against the current Apple developer agreement (PR #62, deployed). **Sprint order changed:** English (#12) runs right after #8, before #9–#11; the UI polish that shared #12 is now #14, with the home-header / group-creation question added there.
-  - **2026-12-14:** 1.3.2 (Build 20) passed the phone check and is in review. It carries the save retry when iOS drops a pooled connection (PR #64) and the request dedupe from the slowness investigation (PR #69: startup 30 → 8 requests, save closes after the RPC). The slowness itself is the production database stalling for minutes after idle on the Free plan (`docs/PERF-INVESTIGATION.md`). Free path chosen, no Pro plan: `public.warmup()` is on production and an Uptime Kuma monitor (`P2 - SplitSnap DB Warmup`, every 2 min) calls it. **Evaluate on 2026-12-21** with the verdict rules in that doc (Kuma response history plus app requests over 5 s; the free plan keeps logs one day); the date is also in BORAKDEV `docs/12_FUTURE_PLAN_V2.md` §0. If it fails, the options are Supabase Pro or moving to the developer's own server (several days and a new store build). Same day: Expo's pin check runs offline against the installed SDK (PR #65), so a new Expo patch no longer turns `main` red; PR #62 is merged. Still open from 2026-12-03: talk through the other App Store apps named SplitSnap (developer, to discuss).
+  - **2026-12-03:** 1.3.1 (Build 19) passed the phone smoke test and went to review (shipped since). The site is now a product page and the privacy policy was checked against the current Apple developer agreement (PR #62, deployed). **Sprint order changed:** English (#12) runs right after #8, before #9–#11; the UI polish that shared #12 is now #14, with the home-header / group-creation question added there.
+  - **2026-12-14:** 1.3.2 (Build 20) passed the phone check and was approved the same day. It carries the save retry when iOS drops a pooled connection (PR #64) and the request dedupe from the slowness investigation (PR #69: startup 30 → 8 requests, save closes after the RPC). The slowness itself is the production database stalling for minutes after idle on the Free plan (`docs/PERF-INVESTIGATION.md`). Free path chosen, no Pro plan: `public.warmup()` is on production and an Uptime Kuma monitor (`P2 - SplitSnap DB Warmup`, every 2 min) calls it. **Evaluate on 2026-12-21** with the verdict rules in that doc (Kuma response history plus app requests over 5 s; the free plan keeps logs one day); the date is also in BORAKDEV `docs/12_FUTURE_PLAN_V2.md` §0. If it fails, the options are Supabase Pro or moving to the developer's own server (several days and a new store build). Same day: Expo's pin check runs offline against the installed SDK (PR #65), so a new Expo patch no longer turns `main` red; PR #62 is merged. Still open from 2026-12-03: talk through the other App Store apps named SplitSnap (developer, to discuss).
   - **2026-12-15:** OTA updates (PR #74) and email verification + onboarding (PR #75) are on `main`; the simulator checklist passed on the local stack. Site deployed (privacy policy's EAS Update line, `/verify-email` fallback page, AASA path). Production Dashboard: `https://splitsnap.borak.dev/verify-email` added to the redirect URLs and the Confirm signup template saved; **Confirm email stays off until 1.4.0 is live** (1.3.2 has no verification screen). Toolchain moved to Xcode 27.3 / iOS 27.3, `ios:27` is the iPhone 18 Pro Max (PR #76). A Supabase Disk IO budget warning on 2026-12-14 came from one burst around 23:00 the day before, not the warmup probe's steady load; the monitor stays. 1.4.0 prep: version bumped; next the Release workflow with `mode=build`, then the phone check.
+  - **2026-12-23:** 1.4.0 grew: Apple and Google sign-in (PR #78) and encrypted session storage (PR #79) ship with OTA and onboarding. Provider setup is done on production (Google and Apple providers, Apple key as Edge Function secrets, `delete-account` deployed, Google client IDs in the EAS `production` and `preview` environments). PR #86 aligned Expo with SDK 58.1.5; PR #87 made Turkish the app's only localization, so the Apple button and other in-app system controls are Turkish on any device, and pinned the auth storage key. Checked on the simulator against the local stack: Google sign-in for a new and an existing password account (linked, no second account), cancelling both providers, session kept across a restart, no session after a reinstall. **Left for TestFlight:** Apple sign-in end to end (the simulator got no answer from Apple's servers), Apple account deletion with token revocation, the 1.3.2 → 1.4.0 upgrade keeping the session, sign-up with a real e-mail. **Then:** submit, turn on Confirm email when 1.4.0 is live, deploy the site (privacy policy mentions Apple and Google sign-in).
+  - **2026-12-23, keep-warm verdict:** the probe did not stop the stalls (`docs/PERF-INVESTIGATION.md` → *Verdict*). No Pro plan. The plan is to move production to the developer's own server after 1.4.0 ships, once feasibility is studied.
   - **Standing rule:** every production build passes the full pre-release test gate first (`docs/APP-STORE.md` → *Yayın öncesi test kapısı*); in practice that is the Release workflow plus the phone check.
 
 ---
@@ -162,7 +164,7 @@ unified auth screen, so do them together and leave the visual consolidation for 
   `resetPasswordForEmail`, no recovery deep-link. Needs a request screen, the Supabase recovery
   template, a deep-link route to a set-new-password screen, and reuse of `validateNewPassword` +
   the strength meter. `needs: nothing · blocks: nothing (do first — highest severity)`
-  - **[Code done · 2026-11-30, not shipped]** Decisions: universal link
+  - **[Done · shipped in 1.3.0]** Decisions: universal link
     `https://splitsnap.borak.dev/reset-password` (AASA + `website/reset-password.html` fallback);
     Turkish template with a `token_hash` button and the OTP as a fallback code
     (`supabase/templates/recovery.html`); forced `(auth)/reset-password` screen (a pending-recovery
@@ -232,6 +234,10 @@ unified auth screen, so do them together and leave the visual consolidation for 
     change on top of PR #78 (ships in the same next native build).
 - **[🚀 Medium] Auth rate-limiting UX.** Client-side feedback + temporary cooldowns for repeated
   failed logins. `needs: nothing · blocks: nothing`
+  - **[Code done · 2026-12-23, PR #89, after 1.4.0]** Five wrong passwords in a row lock the login
+    button for 30 s, later ones or an HTTP 429 for 60 s, with a countdown; in memory only, the
+    server limit is the real protection. Login, sign-up, change-password and delete-account errors
+    go through one Turkish mapping (`src/utils/auth-errors.ts`) instead of the server's text.
 - **[🎨 Low] Privacy-policy link on the register screen.** No in-app reference to
   `splitsnap.borak.dev/privacy` exists anywhere in `src/` (verified) — only App Store Connect links
   it. Add a small line under the register CTA ("Kaydolarak Gizlilik Politikası'nı kabul etmiş
@@ -295,6 +301,9 @@ unified auth screen, so do them together and leave the visual consolidation for 
   so a cold MMKV cache renders "Henüz grup yok 🏖️" mid-fetch. *Fix:* add `_syncing` /
   `initialSyncDone` to `split-data-store.ts`, gate the empty state, render an opacity-pulse skeleton
   (reanimated is already a dep; no `expo-linear-gradient`). ~1–1.5h. `needs: nothing (adds the first part of the sync-state flag) · blocks: nothing`
+  - **[Code done · 2026-12-23, PR #88, after 1.4.0]** `initialSyncDone` (persisted) and `syncFailed`
+    in `split-data-store.ts`; `GroupsListSkeleton` until the session's first full load, a retry
+    screen when that load fails. Sprint #9's sync-state flag can build on these two.
 - **[🧹 Low] Outward-facing pass: privacy policy and website.** *(fold-in, developer, 2026-12-03)*
   **[Done · 2026-12-03]** The privacy policy was checked against the current Apple Developer
   Program License Agreement (data scope, security, third-party processing): the OpenAI retention
@@ -382,6 +391,9 @@ Card Stack UI (which retunes the sheets these screens embed).
   manual entry, sum validation, submit, styles) that have already diverged (add has OCR/receipt,
   edit has delete + signed-URL loading). *Fix:* a shared `ExpenseForm` + `useExpenseForm` hook,
   both screens thin wrappers. `needs: nothing · blocks: Localization, Card Stack UI`
+  - **[Code done · 2026-12-23, after 1.4.0]** `components/expense-form/` (screen, payer and split
+    sheets, receipt section), `useExpenseForm`, `useReceiptScan`, and the validation as plain,
+    tested functions in `utils/expense-form.ts`. The two screens went from 1,902 lines to 277.
 - **[🧹 Medium] One voice for user feedback (Alert vs Toast).** *(moved from #12 on 2026-11-30, on
   the developer's request: most Alerts live in the add/edit screens, so fix them once inside the
   extracted `ExpenseForm`.)* Today 11 `Toast.show` calls split 5 bottom / 6 top, and 22
@@ -402,14 +414,12 @@ Card Stack UI (which retunes the sheets these screens embed).
   from `theme/tokens.ts` off `useColorScheme` directly (also removes the `as never` casts), drop the
   provider, then remove the packages and the dead themed components below. `needs: nothing · blocks:
   dead-file cleanup`
-- **[🧹 Low] Delete dead files and unused dependencies.** Never imported (closed cluster —
-  `themed-text`/`themed-view` only serve the other dead ones): `components/external-link.tsx`,
-  `hint-row.tsx`, `ui/collapsible.tsx`, `ui/separator.tsx`, `themed-text.tsx`, `themed-view.tsx`,
-  `animated-icon.module.css`. Installed-but-unused deps: `expo-device`, `expo-glass-effect` (waits
-  on Liquid Glass), `expo-secure-store` (consumed once Hardened Auth Storage lands in #7). Unused
-  exports: `Colors` / `BottomTabInset` / `MaxContentWidth`, the `Image` icon in `lib/icons.ts`,
-  `userById`; stale "Force Metro cache refresh" comment in `app/_layout.tsx`.
-  `needs: Tamagui removal (for the themed-* files) · blocks: nothing`
+- **[🧹 Low] Delete dead files and unused dependencies.** The unused components, `Colors`,
+  `Fonts`, `BottomTabInset`, `MaxContentWidth` and `userById` are gone (2026-12-23). **Left:**
+  `expo-device`, which nothing imports. It is a native module, so removing it changes the
+  fingerprint and ends over-the-air updates for the live build: do it together with the next
+  store build. `expo-glass-effect` stays for Liquid Glass.
+  `needs: a planned store build · blocks: nothing`
 - **[🧹 Low] Service-layer consistency.** `groups-supabase.ts` writes the Zustand store from the
   service layer (every other service returns a payload); two import paths for the same store; three
   thrown error shapes (`Error`, raw `PostgrestError`, raw `AuthError`); `router.push('… as never)`

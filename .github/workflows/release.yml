@@ -481,34 +481,30 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - uses: supabase/setup-cli@v3
-        with:
-          version: 3.6.0
       - uses: expo/expo-github-action@v9
         with:
           eas-version: ${{ env.EAS_CLI_VERSION }}
           packager: npm
           token: ${{ secrets.EXPO_TOKEN }}
-      # Guard: stop if supabase/migrations/ has any migration not yet applied
-      # on production. Push migrations deliberately with `supabase db push --remote` first.
+      # Guard: stop if supabase/migrations/ has any migration not yet applied on
+      # production, which is the self-hosted server. It answers over the public API
+      # (applied_migrations()), so this job needs no database or SSH credential.
+      # Push migrations deliberately with scripts/self-host/migrate.sh first.
       - name: Check for pending production migrations
         run: |
-          PRODUCTION_REF="vlrbkplylwoejnkwnaab"
-          raw="$(supabase migration list --remote="$PRODUCTION_REF" --output-format json 2>&1)"
-          json="$(printf '%s\n' "$raw" | sed -n '/^{/,$p')"
-          if [ -z "$json" ]; then
-            echo "Failed to read production migration list:" >&2
-            printf '%s\n' "$raw" >&2
-            exit 1
-          fi
-          pending="$(jq -r '[.migrations[] | select((.local // "") != "" and ((.remote // "") == "")) | .local] | join(", ")' <<<"$json")"
+          applied="$(curl -fsS --retry 3 --max-time 20 -X POST \
+            -H "apikey: $PRODUCTION_KEY" "$PRODUCTION_URL/rest/v1/rpc/applied_migrations" | jq -r '.[]' | sort)"
+          [ -n "$applied" ] || { echo "::error::Production returned no migration history."; exit 1; }
+          local="$(find supabase/migrations -name '*.sql' -exec basename {} \; | cut -d_ -f1 | sort)"
+          pending="$(comm -23 <(printf '%s\n' "$local") <(printf '%s\n' "$applied") | paste -sd, -)"
           if [ -n "$pending" ]; then
-            echo "::error::Pending migrations not applied on production ($PRODUCTION_REF): $pending. Push them with 'supabase db push --remote' first."
+            echo "::error::Pending migrations not applied on production: $pending. Apply them with scripts/self-host/migrate.sh --push first."
             exit 1
           fi
-          echo "All local migrations are applied on production ($PRODUCTION_REF)."
+          echo "All $(printf '%s\n' "$local" | wc -l) migrations are applied on production."
         env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PRODUCTION_URL: https://api.splitsnap.borak.dev
+          PRODUCTION_KEY: ${{ vars.PRODUCTION_PUBLISHABLE_KEY }}
       - run: npm ci
       # Publish fresh from this commit with `--environment production` (never
       # `eas update:republish` the e2e update, which carries staging's URL/key).
