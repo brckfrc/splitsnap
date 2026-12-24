@@ -286,5 +286,15 @@ Deno.serve(async (req: Request) => {
     return json({ error: 'auth_disable_failed' }, 500);
   }
 
+  // 6. Soft-delete the auth user. Step 5 does not reach auth.identities, which keeps the
+  //    name (and photo URL) Apple/Google or the sign-up form sent, and the provider's own user id:
+  //    signing in again with the same Apple or Google account would find this banned user for
+  //    good. A soft delete clears both and keeps the row, so profiles and shared history stay.
+  const { error: softDeleteErr } = await admin.auth.admin.deleteUser(userId, true);
+  if (softDeleteErr) {
+    console.error('delete-account: soft delete failed', softDeleteErr.message);
+    return json({ error: 'auth_disable_failed' }, 500);
+  }
+
   return json({ ok: true }, 200);
 });
