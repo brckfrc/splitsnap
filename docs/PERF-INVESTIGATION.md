@@ -1,5 +1,9 @@
 # Performance investigation — TestFlight 1.3.1 feels slow (2026-12-09)
 
+> **Closed 2026-12-24.** The cause sat in the hosted Free instance and was never proven; production moved to our own server
+> (`docs/plans/self-hosted-supabase.md`). The client fixes below are still in the app. The commands that read production
+> logs reach the old hosted project only.
+
 Question: saving and list loads feel slow on the TestFlight build. Rule for this work: measure,
 prove the cause, then fix. Nothing here is a tuning guess.
 
