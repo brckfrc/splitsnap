@@ -9,9 +9,11 @@ import { SocialSignInButtons } from '@/components/social-sign-in-buttons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spacing } from '@/constants/theme';
+import { useLoginLock } from '@/hooks/use-login-lock';
 import { useTheme } from '@/hooks/use-theme';
 import { href } from '@/lib/href';
 import { signIn } from '@/services/auth';
+import { isAuthRateLimited, isInvalidCredentials, signInErrorMessage } from '@/utils/auth-errors';
 import { isEmailNotConfirmedError } from '@/utils/onboarding';
 import { validateEmail, validateLoginPassword } from '@/utils/validation';
 
@@ -26,6 +28,7 @@ export default function LoginScreen() {
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [socialLoading, setSocialLoading] = useState(false);
+  const lock = useLoginLock();
 
   async function onSubmit() {
     setError(null);
@@ -47,9 +50,12 @@ export default function LoginScreen() {
           router.push(href(`/verify-email?email=${encodeURIComponent(trimmedEmail)}`));
           return;
         }
-        setError(err.message);
+        if (isAuthRateLimited(err)) lock.recordFailure('rate-limited');
+        else if (isInvalidCredentials(err)) lock.recordFailure('wrong-password');
+        setError(signInErrorMessage(err));
         return;
       }
+      lock.recordSuccess();
       router.replace(href('/groups'));
     } finally {
       setLoading(false);
@@ -126,11 +132,13 @@ export default function LoginScreen() {
               <Button
                 size="lg"
                 loading={loading}
-                disabled={socialLoading}
+                disabled={socialLoading || lock.secondsLeft > 0}
                 onPress={onSubmit}
-                accessibilityLabel="Giriş yap"
+                accessibilityLabel={
+                  lock.secondsLeft > 0 ? `Giriş yapmak için ${lock.secondsLeft} saniye bekleyin` : 'Giriş yap'
+                }
               >
-                Giriş Yap
+                {lock.secondsLeft > 0 ? `Tekrar Dene (${lock.secondsLeft} sn)` : 'Giriş Yap'}
               </Button>
               <SocialSignInButtons
                 mode="signin"

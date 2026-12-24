@@ -12,6 +12,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { href } from '@/lib/href';
 import { signUp } from '@/services/auth';
+import { signUpErrorMessage } from '@/utils/auth-errors';
 import {
   validateDisplayName,
   validateEmail,
@@ -51,7 +52,7 @@ export default function RegisterScreen() {
       const trimmedEmail = email.trim();
       const { error: err, session } = await signUp(trimmedEmail, password, name.trim());
       if (err) {
-        setError(err.message);
+        setError(signUpErrorMessage(err));
         return;
       }
       setPassword('');

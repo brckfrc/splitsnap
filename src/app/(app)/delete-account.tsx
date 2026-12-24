@@ -16,6 +16,7 @@ import {
   revokeGoogleBestEffort,
   signInWithGoogle,
 } from '@/services/auth';
+import { isInvalidCredentials, signInErrorMessage } from '@/utils/auth-errors';
 import {
   hasAppleProvider,
   hasGoogleProvider,
@@ -73,7 +74,11 @@ export default function DeleteAccountScreen() {
       });
 
       if (authError) {
-        setConfirmError('Şifre hatalı. Lütfen tekrar deneyin.');
+        setConfirmError(
+          isInvalidCredentials(authError)
+            ? 'Şifre hatalı. Lütfen tekrar deneyin.'
+            : signInErrorMessage(authError),
+        );
         return;
       }
 

@@ -13,6 +13,8 @@ import { useAuth } from '@/contexts/auth-context';
 import { useTheme } from '@/hooks/use-theme';
 import { supabase } from '@/lib/supabase';
 import { signOutOtherDevices } from '@/services/auth';
+import { isInvalidCredentials, signInErrorMessage } from '@/utils/auth-errors';
+import { passwordResetErrorMessage } from '@/utils/password-reset';
 import { validateLoginPassword, validateNewPassword } from '@/utils/validation';
 
 export default function ChangePasswordScreen() {
@@ -68,7 +70,9 @@ export default function ChangePasswordScreen() {
       });
 
       if (signInError) {
-        setCurrentPasswordError('Mevcut şifre yanlış.');
+        setCurrentPasswordError(
+          isInvalidCredentials(signInError) ? 'Mevcut şifre yanlış.' : signInErrorMessage(signInError),
+        );
         return;
       }
 
@@ -78,7 +82,7 @@ export default function ChangePasswordScreen() {
       });
 
       if (updateError) {
-        setError(updateError.message);
+        setError(passwordResetErrorMessage(updateError));
         return;
       }
 
