@@ -14,6 +14,7 @@ import {
   createSettlementRemote,
   fetchSettlementsForGroup,
   fetchSettlementsForGroups,
+  softDeleteSettlementRemote,
 } from '@/services/settlements-supabase';
 import { sameSession, useSplitDataStore } from '@/stores/split-data-store';
 import type { User } from '@/types';
@@ -136,6 +137,21 @@ export function loadExpensesForAllGroups(groupIds: string[]): Promise<void> {
         settlements,
       );
   });
+}
+
+/**
+ * After a payment was recorded or taken back. Waits for the full refetch, unlike
+ * the expense writes: the settlement screen's suggestions come from this data,
+ * and a stale suggestion left on screen invites recording the same payment
+ * twice. A failed refetch is reported apart from a failed save for the same reason.
+ */
+async function refreshPayments(groupId: string): Promise<{ refreshed: boolean }> {
+  try {
+    await loadExpensesForGroup(groupId);
+    return { refreshed: true };
+  } catch {
+    return { refreshed: false };
+  }
 }
 
 export const splitData = {
@@ -316,16 +332,13 @@ export const splitData = {
   }): Promise<{ refreshed: boolean }> => {
     const id = await createSettlementRemote(input);
     if (typeof id === 'string') ownWrites.add(id);
-    // Waits for the full refetch, unlike the expense writes: the settlement
-    // screen's suggestions come from this data, and a stale suggestion left on
-    // screen invites recording the same payment twice. A failed refetch is
-    // reported apart from a failed save for the same reason.
-    try {
-      await loadExpensesForGroup(input.groupId);
-      return { refreshed: true };
-    } catch {
-      return { refreshed: false };
-    }
+    return refreshPayments(input.groupId);
+  },
+
+  deleteSettlement: async (settlementId: string, groupId: string): Promise<{ refreshed: boolean }> => {
+    ownWrites.add(settlementId);
+    await softDeleteSettlementRemote(settlementId);
+    return refreshPayments(groupId);
   },
 };
 

@@ -616,6 +616,8 @@ write-off audit trail, and completes the "leave a group" banner from #9.
   delete action (swipe or trash icon) with confirmation alert ("Ödemeyi Sil / Geri Al") on past payments
   in `settlement.tsx`, and let the existing `settlements` realtime channel propagate the reversal.
   `needs: nothing · blocks: nothing (pairs with activity log settlement undo entries)`
+  - **[Code done · 2026-12-25]** A trash icon on past payments, for the two people involved, with a confirmation. It is gone for
+    everyone; the trace of it comes with the activity log.
 - **[🚀 Medium] Custom/partial settlement amount in UI (Kısmi / Özel Tutarlı Ödeme).** The settlement
   screen only allows settling the exact algorithm-suggested debt per row (`handleSettle(s.amount)`).
   If a debtor only sends a partial payment (e.g., 50 ₺ of a 100 ₺ debt) or hands over a custom round
@@ -623,6 +625,8 @@ write-off audit trail, and completes the "leave a group" banner from #9.
   dummy expense. *Fix:* in `settlement.tsx`, allow tapping on the amount or add a "Kısmi Öde" action
   opening a numeric input sheet to record an arbitrary partial payment amount (`0 < amount`), letting
   the settlement algorithm automatically recompute the remaining balance. `needs: nothing · blocks: nothing`
+  - **[Code done · 2026-12-25]** "Farklı tutar" under a suggestion opens a sheet that shows what stays open. More than the
+    debt is asked about first.
 - **[🎨 Medium] Settlement screen (Ödeme Özeti) is hard to read — reorder around the user's question.**
   Developer feedback after the 2026-11-03 local test pass: following the checklist meant jumping up and
   down the screen. Today's order is: headline net balance, Üye Bakiyeleri, Önerilen Ödemeler, Geçmiş
@@ -637,6 +641,8 @@ write-off audit trail, and completes the "leave a group" banner from #9.
   `settlement.tsx`, and that is the screen Sprint #4's B.2 check guards. Re-run that check
   (ledger net = headline, before and after a payment) on the local stack afterwards.
   `needs: nothing · blocks: nothing (pairs with settlement undo + partial amount)`
+  - *(2026-12-25)* Undo and partial amount are built without touching the order of the screen. The order itself is still the
+    developer's to decide, on screenshots.
 - **[🐛 Medium] A recomputed suggestion looks like an unexplained new demand.** Suggestions are
   recomputed from net balances every time, so someone who already paid can be asked again, to a
   different person, for a different amount — correct debt simplification, presented as a fresh

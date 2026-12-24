@@ -25,6 +25,8 @@ How it is kept:
 
 **TR**
 
+- Yanlış girilen bir ödemeyi artık silebilirsiniz; borç yeniden görünür.
+- Önerilen ödemenin bir kısmını kaydedebilirsiniz: "Farklı tutar".
 - Uygulamanın yeni bir sürümü çıktığında ana ekranda haber veriliyor.
 - Birden fazla ödeyen seçerken dokunduğunuz kişi, tutar yazmadan da seçili görünüyor.
 - Ödeme özetinde önerilerin nasıl hesaplandığı kısaca açıklanıyor.
@@ -34,6 +36,8 @@ How it is kept:
 
 **EN**
 
+- A payment entered by mistake can be deleted; the debt shows again.
+- You can record part of a suggested payment: "Other amount".
 - The home screen now tells you when a new version of the app is out.
 - When several people paid, the person you tap is marked right away, before you type an amount.
 - The payment summary explains briefly how suggestions are worked out.
