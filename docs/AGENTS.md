@@ -51,7 +51,7 @@ These are standing agreements from real sessions — follow them even when a pro
 - `EXPO_PUBLIC_SUPABASE_URL` — Supabase project URL (Data API).
 - `EXPO_PUBLIC_SUPABASE_KEY` — Supabase **publishable** key (or legacy anon key); same role as in [Supabase + Expo docs](https://supabase.com/docs/guides/getting-started/tutorials/with-expo-react-native).
 - Do **not** put the database **direct connection string** in the app.
-- `OPENAI_API_KEY` — **Supabase secret only** (`supabase secrets set OPENAI_API_KEY=sk-...`). Used exclusively by the `parse-receipt` Edge Function. Must **never** appear in `.env`, `EXPO_PUBLIC_*`, or be committed to git.
+- `OPENAI_API_KEY` — **server-side secret only** (entered with `set-secrets.sh` on the self-hosted server; locally `supabase/functions/.env`). Used exclusively by the `parse-receipt` Edge Function. Must **never** appear in `.env`, `EXPO_PUBLIC_*`, or be committed to git.
 - `OPENAI_RECEIPT_MODEL` / `OPENAI_RECEIPT_REASONING_EFFORT` — optional Supabase secrets for `parse-receipt`; defaults `gpt-6-luna` / `none`. Change or roll back the model with `supabase secrets set`, no code change. A non-reasoning model (e.g. `gpt-4o-mini`, shut down by OpenAI on 2027-01-14) needs `OPENAI_RECEIPT_REASONING_EFFORT=omit`.
 
 ## Tech Stack
