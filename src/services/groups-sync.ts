@@ -39,12 +39,24 @@ async function teardownChannel() {
   }
 }
 
-/** Concurrent callers share one reload; see `createSingleFlight`. */
+/**
+ * Concurrent callers share one reload; see `createSingleFlight`. Keyed by user,
+ * so signing in right after a sign-out never waits on the previous user's load.
+ */
 export function reloadGroupsAndExpenses(): Promise<void> {
-  return singleFlight('groups', async () => {
-    await loadGroupsFromSupabase();
-    const groupIds = useSplitDataStore.getState().groups.map((g) => g.id);
-    await loadExpensesForAllGroups(groupIds);
+  const userId = useSplitDataStore.getState().sessionUserId;
+  return singleFlight(`groups:${userId}`, async () => {
+    const { setSyncResult } = useSplitDataStore.getState();
+    setSyncResult(userId, 'started');
+    try {
+      await loadGroupsFromSupabase();
+      const groupIds = useSplitDataStore.getState().groups.map((g) => g.id);
+      await loadExpensesForAllGroups(groupIds);
+    } catch (e) {
+      setSyncResult(userId, 'failed');
+      throw e;
+    }
+    setSyncResult(userId, 'done');
     // Refresh dynamic emoji map in background (non-blocking)
     refreshEmojiMap().catch(() => {});
   });
