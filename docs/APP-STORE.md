@@ -82,7 +82,16 @@ Kapı geçtikten sonra build gönderilene kadar bağımlılık PR'ı merge edilm
 
 Uygulama kodu değiştiyse bir release aylık 15 iOS build'inden 2'sini kullanır (simülatör + production); değişmediyse son build'ler tekrar kullanılır, yüklenmemiş bir production build'i de yeniden build alınmadan yüklenir. Yeni build'e zorlamak için "new_builds" seçeneği var. Workflow'un neyi neden yaptığı: `DEVELOPMENT_WORKFLOW.md` §4 → *Staging and the release workflow*.
 
-Elle yedek (workflow çalışmazsa ya da ayın build hakkı bittiyse): önce test kapısının tamamı elle, sonra bu Mac'te `npx eas-cli@latest build --platform ios --profile production --local --output build.ipa` → `npx eas-cli@latest submit --platform ios --profile production --path build.ipa` (yerel build EAS hakkından düşmez) ve commit'e `v<version>-build.<n>` tag'i. Ayrıntı: `DEVELOPMENT_WORKFLOW.md` §4.
+Elle yedek (workflow çalışmazsa ya da ayın build hakkı bittiyse): önce test kapısının tamamı elle, sonra bu Mac'te, `main`'in temiz bir kopyasında (`git worktree`, `npm ci`):
+
+```bash
+brew install fastlane                                   # bir kez
+mkdir -p /tmp/applebin && ln -sf /usr/bin/rsync /tmp/applebin/rsync
+PATH="/tmp/applebin:$PATH" LANG=en_US.UTF-8 npx eas-cli@latest build --platform ios --profile production --local --non-interactive --output build.ipa
+npx eas-cli@latest submit --platform ios --profile production --path build.ipa --non-interactive
+```
+
+Yerel build EAS hakkından düşmez, build numarası yine artar (başarısız deneme de numara harcar). `PATH` satırı gerekli: Homebrew `rsync`'i öndeyse derleme biter ama paketleme `exportArchive Copy failed` ile düşer (25 Aralık 2026). Yüklemeden sonra commit'e `v<version>-build.<n>` tag'i konur. iOS build'i macOS ister, Linux sunucuda alınamaz. Ayrıntı: `DEVELOPMENT_WORKFLOW.md` §4.
 
 ### OTA güncellemeleri (`mode=ota`)
 

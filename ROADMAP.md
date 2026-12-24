@@ -349,12 +349,14 @@ users to migrate. Plan, conditions and steps: [`docs/plans/self-hosted-supabase.
   - **[Code done · 2026-12-25, PR #97]** `release.yml` asks production for its migration list over the public API,
     `scripts/self-host/migrate.sh` applies migrations through an SSH tunnel, the docs no longer say `db push --remote`.
     Left: apply `20261225090000_applied_migrations_rpc.sql`. **Until then no OTA release.**
-- **[🔐 High] A deleted account's name stays in its sign-in record.** *(found 2026-12-25)* `delete-account` clears the profile,
-  the e-mail and the user metadata, but `auth.identities.identity_data` keeps `full_name`. The privacy policy promises that
-  the name is removed. Server-side fix, no app release; clean the accounts deleted so far as well. `independent`
+- **[🔐 High] A deleted account's name stays in its sign-in record.** *(found 2026-12-25)* `delete-account` cleared the profile,
+  the e-mail and the user metadata, but not `auth.identities`. For a Google or Apple account the name, e-mail, photo URL and
+  provider ID stayed, and the same account could not register again. `independent`
+  - **[Code done · 2026-12-25, PR #99]** The function ends with a soft delete. Left: deploy it to production
+    (`scripts/self-host/deploy-backend.sh`) and clean the accounts deleted before it.
 - **[🧹 Medium] The confirmation mail lands in spam.** *(developer, Hotmail, 2026-12-25)* Same as the recovery mail before: SPF,
-  DKIM and DMARC pass, so it is reputation and content. First steps: add a plain-text part, fewer links and images, the
-  same sender for all mails; meanwhile tell the user on the code screen to look in spam. `independent`
+  DKIM and DMARC pass, so it is reputation and content. The code screen already tells the user to look in spam. First
+  steps: a plain-text part, fewer links and images, the same sender for all mails. `independent`
 - **[🧹 Low] Studio on demand.** Supabase's dashboard cannot be pointed at our server, but its Studio (tables, SQL, users) can
   run next to it. Start it only when needed, reachable through an SSH tunnel. Sign-in providers and mail templates stay
   in files; the self-hosted Studio has no page for them. `independent`
@@ -693,9 +695,6 @@ Touch nothing else and nobody waits on them — pick up between Sprints, ordered
   come from. A link made there (App Analytics → Acquisition → Campaigns) carries a provider token and a campaign name (`ct=`), so
   use one per place: personal site, CV, the SplitSnap site. Without it a visit from a site may still show under *Web
   Referrer*. Campaigns with very few downloads may not be listed. `independent`
-- **[🧹 Low] iOS builds without EAS quota.** *(developer, 2026-12-24)* iOS builds need macOS and Xcode, so the Linux server
-  cannot make them. EAS stays the default (15 a month). When the quota is used up: `eas build --local` on the Mac, same
-  signing, no quota; needs `fastlane` and about 15 GB of free disk. Try it once so it is known to work. `independent`
 - **[🧹 Low] Deploy the website from `main` automatically.** The site is a Workers static-assets
   project (`white-frog-f7b6`) uploaded by hand (`docs/APP-STORE.md` → Website), so a merged
   `website/` change is not live until someone deploys it. The 2026-11-30 deploy found the live
