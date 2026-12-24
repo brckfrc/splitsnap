@@ -11,6 +11,7 @@ Plan: [`docs/plans/self-hosted-supabase.md`](../../docs/plans/self-hosted-supaba
 | `restore.sh` | **replaces** all app data on the self-hosted stack with a dump, in one transaction, then uploads the receipts |
 | `compare-hosted.sh` | rows, totals, policies, grants, functions, triggers and live-sync tables on both sides; `--data` for rows and totals |
 | `freeze-hosted.sql`, `unfreeze-hosted.sql` | makes hosted read-only for app users, and back |
+| `migrate.sh` | shows pending migrations on production; `--push` backs up, asks, applies |
 | `deploy-backend.sh` | copies Edge Functions and mail templates to the server |
 
 Cutover order: full dump → `freeze-hosted.sql` → data dump on top of the first one → restore → `compare-hosted.sh --data`

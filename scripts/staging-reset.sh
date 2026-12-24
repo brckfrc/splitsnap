@@ -17,7 +17,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-PRODUCTION_REF="vlrbkplylwoejnkwnaab"
+PRODUCTION_REF="vlrbkplylwoejnkwnaab" # the old hosted project; production itself is not on the platform any more
 STAGING_NAME="splitsnap-staging"
 SEED_USERS=(
   d0000000-0000-4000-8000-000000000001
