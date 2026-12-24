@@ -18,14 +18,15 @@ import { useAuth } from '@/contexts/auth-context';
 import { reloadGroupsAndExpenses } from '@/services/groups-sync';
 import { href } from '@/lib/href';
 import { useTheme } from '@/hooks/use-theme';
-import Toast from 'react-native-toast-message';
 
 import { groupsService } from '@/services/groups';
 import { useSplitDataStore } from '@/services/split-data';
 import { pendingInviteStore } from '@/stores/pending-invite-store';
 import type { Group } from '@/types';
+import { apiErrorMessage } from '@/utils/api-errors';
 import { formatCurrencyTry, getGreeting } from '@/utils/format';
 import { looksLikeInviteBlob, parseInviteCode } from '@/utils/invite';
+import { notify } from '@/utils/notify';
 import { validateGroupName } from '@/utils/validation';
 
 const EMPTY_GROUPS: Group[] = [];
@@ -38,8 +39,8 @@ export default function GroupsListScreen() {
     setRefreshing(true);
     try {
       await reloadGroupsAndExpenses();
-    } catch {
-      /* store keeps previous data */
+    } catch (e) {
+      notify.error('Yenilenemedi', apiErrorMessage(e, 'Kayıtlı bilgiler gösteriliyor. Lütfen tekrar deneyin.'));
     } finally {
       setRefreshing(false);
     }
@@ -52,10 +53,9 @@ export default function GroupsListScreen() {
     groupsService
       .joinByInviteCode(code)
       .then(() => reloadGroupsAndExpenses())
-      .then(() => Toast.show({ type: 'success', text1: 'Gruba katıldınız 🎉' }))
+      .then(() => notify.success('Gruba katıldınız'))
       .catch((e: unknown) => {
-        const msg = e instanceof Error ? e.message : '';
-        if (!msg.includes('already')) Toast.show({ type: 'error', text1: msg || 'Gruba katılınamadı.' });
+        notify.error('Gruba katılınamadı', apiErrorMessage(e, 'Lütfen tekrar deneyin.'));
       });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -126,7 +126,7 @@ export default function GroupsListScreen() {
       });
       setCreateOpen(false);
     } catch (e) {
-      setCreateError(e instanceof Error ? e.message : 'Grup oluşturulamadı.');
+      setCreateError(apiErrorMessage(e, 'Grup oluşturulamadı. Lütfen tekrar deneyin.'));
     } finally {
       setCreateSubmitting(false);
     }
@@ -148,7 +148,7 @@ export default function GroupsListScreen() {
       setJoinOpen(false);
       setJoinCode('');
     } catch (e) {
-      setJoinError(e instanceof Error ? e.message : 'Gruba katılınamadı.');
+      setJoinError(apiErrorMessage(e, 'Gruba katılınamadı. Lütfen tekrar deneyin.'));
     } finally {
       setJoinSubmitting(false);
     }

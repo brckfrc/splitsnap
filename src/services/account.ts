@@ -3,6 +3,7 @@
  */
 
 import { supabase } from '@/lib/supabase';
+import { UserFacingError } from '@/utils/api-errors';
 import { deleteAccountErrorMessage } from '@/utils/social-auth';
 
 export type DeleteAccountOptions = {
@@ -44,11 +45,11 @@ export async function deleteAccount(options?: DeleteAccountOptions): Promise<voi
     } catch {
       // Ignore response parsing errors and fall back to generic message.
     }
-    throw new Error(deleteAccountErrorMessage(errorCode ?? error.message));
+    throw new UserFacingError(deleteAccountErrorMessage(errorCode ?? error.message));
   }
 
   if (data && typeof data === 'object' && 'error' in data) {
     const code = String((data as { error: unknown }).error);
-    throw new Error(deleteAccountErrorMessage(code));
+    throw new UserFacingError(deleteAccountErrorMessage(code));
   }
 }

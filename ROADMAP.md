@@ -437,6 +437,9 @@ Card Stack UI (which retunes the sheets these screens embed).
   (`delete-account.tsx` signs out first, and the auth layout redirects away; carry a one-time
   message into login instead, as the password-reset flow does with its toast). `needs: ExpenseForm
   extraction · blocks: nothing`
+  - **[Code done · 2026-12-25]** `utils/notify.ts` (the rule is written there): results are a toast at the top, `Alert` is left
+    for decisions, permissions and the password rules. Saving an expense or a payment now says so, and so does a deleted
+    account, over the login screen.
 - **[🧹 Medium] Finish the Tamagui removal.** `needs: nothing · blocks: nothing`
   - **[Code done · 2026-12-23, after 1.4.0]** `useTheme()` reads the tokens directly, the provider,
     config, babel plugin, `overrides` and five packages (209 with their dependencies) are gone, and
@@ -551,6 +554,8 @@ is the free entry point of multi-currency and can be pulled forward anytime.
   `expenses-sync.ts`, `auth-context.tsx`, and the pull-to-refresh handlers. A failed user refresh
   must say so (Toast); background failure should set a flag the home screen surfaces with a "last
   synced" time. Same flag as above. `needs: sync-state flag · blocks: nothing`
+  - **[Partly done · 2026-12-25]** A failed pull-to-refresh says so. A payment or a new group that was saved while the reload
+    after it failed is no longer reported as "not saved", which invited a second one. **Left:** the background failures.
 - **[🐛 Medium] Every realtime event refetches everything.** `groups-sync.ts` funnels every event
   into a debounced full reload (all groups → all expenses for all groups → settlements per group),
   and its `groups` / `group_members` subscriptions are unfiltered — one member edit refetches the
@@ -562,6 +567,8 @@ is the free entry point of multi-currency and can be pulled forward anytime.
   delete-account ("Invalid login credentials", `empty_name`, `no_shares`, RLS text). *Fix:* one
   `mapApiError(message): string` at every catch site (generalise `mapJoinRpcError`); never pass a
   raw message through. `needs: nothing · blocks: nothing`
+  - **[Code done · 2026-12-25]** `utils/api-errors.ts`: every catch site goes through `apiErrorMessage(error, fallback)`, and an
+    unknown server text is never shown.
 - **[🐛 Medium] Group screens always format amounts as TRY.** The dashboard formats per
   `group.currency`, but `settlement.tsx`, `groups/[groupId]/index.tsx`, `groups/index.tsx`,
   `quick-add-group-sheet.tsx` and `expense-ledger-sheet.tsx` hardcode `formatCurrencyTry` — a EUR

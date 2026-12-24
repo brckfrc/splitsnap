@@ -13,10 +13,12 @@ import { useAuth } from '@/contexts/auth-context';
 import { useGroupAggregates } from '@/hooks/use-group-aggregates';
 import { useTheme } from '@/hooks/use-theme';
 import { splitData } from '@/services/split-data';
+import { apiErrorMessage } from '@/utils/api-errors';
 import { formatCurrencyTry, formatShortDate } from '@/utils/format';
 import { calculateBalances, calculateSettlements } from '@/utils/settlement';
 import { MONEY_EPSILON } from '@/utils/validation';
 import { goBackOr } from '@/utils/navigation';
+import { notify } from '@/utils/notify';
 
 export default function SettlementScreen() {
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
@@ -34,8 +36,8 @@ export default function SettlementScreen() {
     setRefreshing(true);
     try {
       await splitData.loadExpensesForGroup(gid);
-    } catch {
-      /* store keeps previous data */
+    } catch (e) {
+      notify.error('Yenilenemedi', apiErrorMessage(e, 'Kayıtlı bilgiler gösteriliyor. Lütfen tekrar deneyin.'));
     } finally {
       setRefreshing(false);
     }
@@ -135,9 +137,11 @@ export default function SettlementScreen() {
   async function save(key: string, fromUserId: string, toUserId: string, amount: number) {
     setPendingKey(key);
     try {
-      await splitData.addSettlement({ groupId: gid, fromUserId, toUserId, amount });
+      const { refreshed } = await splitData.addSettlement({ groupId: gid, fromUserId, toUserId, amount });
+      if (refreshed) notify.success('Ödeme kaydedildi');
+      else notify.info('Ödeme kaydedildi', 'Liste yenilenemedi. Yenilemek için ekranı aşağı çekin.');
     } catch (error) {
-      Alert.alert('Hata', error instanceof Error ? error.message : 'Ödeme kaydedilemedi.');
+      notify.error('Ödeme kaydedilemedi', apiErrorMessage(error, 'Lütfen tekrar deneyin.'));
     } finally {
       setPendingKey(null);
       dialogOpen.current = false;

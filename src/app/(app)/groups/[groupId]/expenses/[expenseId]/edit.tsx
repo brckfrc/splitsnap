@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Toast from 'react-native-toast-message';
 
 import { ExpenseForm } from '@/components/expense-form/expense-form';
 import { ReceiptZoomBadge } from '@/components/expense-form/receipt-zoom-badge';
@@ -18,8 +17,10 @@ import { Trash2 } from '@/lib/icons';
 import { getReceiptSignedUrl } from '@/services/receipts';
 import { splitData, useSplitDataStore } from '@/services/split-data';
 import type { Expense } from '@/types';
+import { apiErrorMessage } from '@/utils/api-errors';
 import { fromDateString } from '@/utils/expense-form';
 import { goBackOr } from '@/utils/navigation';
+import { notify } from '@/utils/notify';
 
 export default function EditExpenseScreen() {
   const { groupId, expenseId } = useLocalSearchParams<{ groupId: string; expenseId: string }>();
@@ -93,9 +94,10 @@ function EditExpenseForm({ expense, groupId }: { expense: Expense; groupId: stri
     setSaving(true);
     try {
       await splitData.updateExpense({ ...payload, expenseId: expense.id, groupId });
+      notify.success('Harcama güncellendi');
       goBackOr(router, `/groups/${groupId}`);
     } catch (e) {
-      Alert.alert('Hata', e instanceof Error ? e.message : 'Kaydedilemedi.');
+      notify.error('Harcama kaydedilemedi', apiErrorMessage(e, 'Lütfen tekrar deneyin.'));
     } finally {
       setSaving(false);
     }
@@ -105,10 +107,10 @@ function EditExpenseForm({ expense, groupId }: { expense: Expense; groupId: stri
     setDeleting(true);
     try {
       await splitData.deleteExpense(expense.id, groupId);
-      Toast.show({ type: 'success', text1: 'Harcama başarıyla silindi' });
+      notify.success('Harcama silindi');
       goBackOr(router, `/groups/${groupId}`);
     } catch (e) {
-      Alert.alert('Hata', e instanceof Error ? e.message : 'Silinemedi.');
+      notify.error('Harcama silinemedi', apiErrorMessage(e, 'Lütfen tekrar deneyin.'));
     } finally {
       setDeleting(false);
     }
