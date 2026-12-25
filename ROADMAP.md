@@ -465,21 +465,19 @@ for the `ExpenseForm` extraction (#8) so shared strings aren't dictionaried twic
 cleanup *inside* the translation dictionary so ~400 strings aren't rewritten twice. The UI polish
 that used to share this Sprint moved to #14.
 
-- **[🚀 Medium] Localization (en / tr).** ~200 strings with Turkish-specific characters, likely
-  400+ including ASCII-only, across ~10.5k lines. Device-locale or user preference. Write the
-  Activity Log's action-to-sentence mapping against a dictionary from day one. **Auth e-mails too:**
-  Supabase keeps one template per e-mail type for the whole project, so the Turkish recovery mail
-  (`supabase/templates/recovery.html`, pasted into the Dashboard) needs a language switch. Store the
-  user's language in `user_metadata` and branch in the template (`{{ if eq .Data.locale "en" }}`),
-  or move to the Send Email hook. Check whether the subject line accepts the same template syntax;
-  if not, a bilingual subject is the simple fallback. `needs: ExpenseForm
-  extraction (#8) · blocks: nothing`
-- **[🧹 Low] One Turkish voice (settle on formal "siz").** The app mixes formal (auth, validation,
-  expense forms, profile, group detail) and informal (whole dashboard, `balance-groups-sheet`,
-  `expense-ledger-sheet`, strength meter). Formal fits a finance app and is the majority. Fix inside
-  the dictionary. Also: "Eşitsiniz" is odd for a zero balance, "TEHLİKELİ ALAN" is a calque, and
-  "Harcama Dökümüm" vs "Harcama Detayı" use two words for one idea. `needs: Localization · blocks:
-  nothing`
+- **[🚀 Medium] Localization (en / tr): the app is done (2026-12-25), the auth e-mails are not.** Every text is in
+  `src/i18n/tr.ts` and `en.ts`; rules in `docs/AGENTS.md`. The language follows iOS (phone order or
+  Settings → SplitSnap → Language) and can be changed in Profile. **Needs a store build:** `app.json`
+  now lists both localizations, which changes the native fingerprint. After that update, someone
+  whose phone is in English sees the app in English even if they used it in Turkish before; say so in
+  the release notes. Write the Activity Log's action-to-sentence mapping against the dictionary from
+  day one. **Still open, auth e-mails:** the templates in `supabase/templates/` are Turkish only.
+  Store the user's language in `user_metadata` and branch in the template
+  (`{{ if eq .Data.locale "en" }}`), or move to the Send Email hook. Check whether the subject line
+  accepts the same template syntax; if not, a bilingual subject is the simple fallback.
+  `needs: nothing · blocks: nothing`
+- **[🧹 Low] ~~One Turkish voice (settle on formal "siz").~~** Done with the dictionary, 2026-12-25
+  ("Eşitsiniz" → "Hesabınız denk", "TEHLİKELİ ALAN" → "HESABI SİL").
 - **[🚀 Medium] English website and App Store localization.** *(developer, 2026-12-03)* The site
   (`website/`: home, privacy policy, invite and reset-password fallbacks) is Turkish only. Add
   English pages (`/en/`, `/en/privacy`, or one page per language with a switch), `hreflang` links,
@@ -487,7 +485,7 @@ that used to share this Sprint moved to #14.
   same thing in both languages. App Store Connect: add the English (U.S.) localization from
   `docs/store-assets/listing.md`, fixing its open issues 1–3 first, plus English screenshots
   taken with the app in English. Ships with the same release as the in-app English.
-  `needs: Localization · blocks: nothing`
+  `needs: nothing · blocks: nothing`
 
 ---
 

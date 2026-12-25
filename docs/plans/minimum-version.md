@@ -36,7 +36,8 @@ reached this way.
 - `minBuild` above the installed build → full screen "Güncelleme gerekli", shown before sign-in, one button to
   `https://apps.apple.com/app/id6774394620`. The stored session stays, so the user is still signed in after updating.
 - `latestBuild` above the installed build → a banner that can be closed, at most once per version.
-- `maintenance` with a text → "Bakımdayız" with that text and a retry button. Meant for the next server move. It is the one
+- `maintenance` with a text → "Bakımdayız" with that text and a retry button. An optional `maintenanceEn` next to it is
+  shown instead when the app is in English; `maintenance` stays a plain Turkish string, because older versions read only that. Meant for the next server move. It is the one
   part that is not remembered: a stored text would keep an offline user out after the work is over.
 - Only an app that talks to the production API reads the file (`src/services/app-config.ts`). Local and staging builds have
   other build numbers and would be blocked by it.

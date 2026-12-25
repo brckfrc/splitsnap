@@ -100,7 +100,7 @@ These are standing agreements from real sessions — follow them even when a pro
 - Supabase API calls: wrap in `src/services/` — screens must not import the raw client for data access (groups: [`groups-supabase.ts`](../src/services/groups-supabase.ts), sync: [`groups-sync.ts`](../src/services/groups-sync.ts))
 - Types: `src/types/`
 - Zustand stores: `src/stores/` (ör. `split-data-store.ts`); yeni slice’lar burada
-- **Localization:** Şu an UI string’leri **Türkçe** sabit; **en / tr** i18n planı `docs/PROGRESS.md` backlog’unda — yeni ekranlarda çeviri katmanı yoksa Türkçe ile devam et veya i18n eklendiğinde anahtarları ortak sözlüğe taşı
+- **Localization (tr / en):** no user-visible text in a screen, hook, store or util: it goes into [`src/i18n/tr.ts`](../src/i18n/tr.ts) **and** [`en.ts`](../src/i18n/en.ts) (same shape, TypeScript refuses a missing key) and is read as `strings.<area>.<key>` from `@/i18n`. A text with a value inside is a function; a sentence with a styled part is split into `before` / `after`. Turkish addresses the user as "siz". Format with `strings.locale`, never `'tr-TR'`; upper case is `toLocaleUpperCase(strings.locale)`, not `textTransform` (it turns "i" into "I" in Turkish). The language is iOS's per-app language (`AppleLanguages`), fixed while the app runs; `changeLanguage` writes it and restarts the JavaScript side ([`language.ts`](../src/i18n/language.ts)). Permission texts are in `languages/*.json`. Jest runs in Turkish (`jest.setup.js`), Maestro passes the language at launch.
 - **Türkçe başlık yazım kuralı:** Ekran başlıkları, section başlıkları ve kart başlıkları (`sectionTitle`, `cardTitle`, `topTitle`, `section` stillerindeki `Text` bileşenleri) **Her Kelimenin İlk Harfi Büyük** olarak yazılır — örn. "Üye Bakiyeleri", "Bakiye Dökümünüz", "Önerilen Ödemeler". İstisna: `profile.tsx` ALL CAPS settings stili (`HESAP`, `UYGULAMA`, `GÜVENLİK`) kasıtlıdır, dokunma.
 - **Zustand + React 19:** `useSyncExternalStore` requires stable snapshots. Do **not** use `useSplitDataStore((s) => ({ ... }))` or selectors that call `getMembers` / `getExpenses` / `getShares` (they `.filter()` → new array every read → infinite loop / “getSnapshot should be cached”). Use root slices + `useMemo`, or [`useGroupAggregates`](../src/hooks/use-group-aggregates.ts) and [`useExpenseShares`](../src/hooks/use-expense-shares.ts). For multi-field objects with stable inner refs, `useShallow` from `zustand/react/shallow` is also valid.
 - Utils: `src/utils/`
@@ -190,7 +190,7 @@ These are standing agreements from real sessions — follow them even when a pro
     Hata Düzeltmeleri:
     • Harcama ve grup detaylarının anlık olarak senkronize edilmesini engelleyen bir bağlantı sorunu giderildi.
     ```
-  - **English (Future language support):**
+  - **English:**
     ```text
     Features:
     • Updated visual identity on login and registration screens with the new logo design.
