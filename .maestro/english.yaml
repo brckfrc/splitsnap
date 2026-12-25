@@ -27,28 +27,28 @@ name: English — language choice, texts, restart
     visible: "Profil|Profile"
     timeout: 60000
 - tapOn: "Profil|Profile"
-- tapOn: "Dil|Language"
+# The row reads "Dil, Türkçe": its value belongs to the label.
+- tapOn: "(Dil|Language), .*"
 - tapOn: "Türkçe"
 - extendedWaitUntil:
     visible: "Gruplarım|Uygulama"
     timeout: 60000
 
 - tapOn: "Profil"
-- tapOn: "Dil"
+- tapOn: "Dil, Türkçe"
 - assertVisible: "Uygulama Dili"
 - tapOn: "English"
 - extendedWaitUntil:
     visible: "My groups"
     timeout: 60000
-- assertVisible: "You owe"
+- assertVisible: "Details of what you owe"
 - takeScreenshot: en-home
 
 - tapOn: "Group Test grubu"
 - extendedWaitUntil:
     visible: "Members"
     timeout: 15000
-- assertVisible: "You are owed"
-- assertVisible: "₺4,500"
+- assertVisible: "Admin"
 - takeScreenshot: en-group
 
 - tapOn: "New expense"

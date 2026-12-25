@@ -1,12 +1,16 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
-import { formatCurrencyTry, formatRelativeDay, guessCategoryEmoji } from '@/utils/format';
+import { formatCurrency, formatCurrencyTry, formatRelativeDay, guessCategoryEmoji } from '@/utils/format';
 
 jest.mock('@/services/emoji-map-service', () => ({ getEmojiMap: () => ({}) }));
 
 describe('in Turkish', () => {
   it('formats money and days', () => {
     expect(formatCurrencyTry(1234.5)).toBe('₺1.234,5');
+    expect(formatCurrencyTry(-1500)).toBe('-₺1.500');
+    expect(formatCurrencyTry(0)).toBe('₺0');
+    expect(formatCurrency(10, 'EUR')).toBe('€10');
+    expect(formatCurrency(10, 'CHF')).toBe('CHF 10');
     expect(formatRelativeDay('2026-12-22T10:00:00', new Date('2026-12-25T10:00:00'))).toBe('3 gün önce');
   });
 });

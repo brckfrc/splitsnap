@@ -74,7 +74,8 @@ export const en: Strings = {
     morning: 'Good morning',
     day: 'Good afternoon',
     evening: 'Good evening',
-    night: 'Good night',
+    // "Good night" is a goodbye.
+    night: 'Good evening',
   },
 
   dates: {

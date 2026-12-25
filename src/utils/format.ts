@@ -1,15 +1,18 @@
 import { strings } from '@/i18n';
 import { getEmojiMap } from '@/services/emoji-map-service';
 
+const CURRENCY_SYMBOLS: Record<string, string> = { TRY: '₺', USD: '$', EUR: '€', GBP: '£' };
+
+/**
+ * The symbol is put in by hand: in English the engine writes "TRY 100", and the
+ * one on the phone ignores `currencyDisplay: 'narrowSymbol'`.
+ */
 export function formatCurrency(amount: number, currency = 'TRY') {
-  return new Intl.NumberFormat(strings.locale, {
-    style: 'currency',
-    currency,
-    // "₺100" in English too, where the default is "TRY 100".
-    currencyDisplay: 'narrowSymbol',
+  const number = new Intl.NumberFormat(strings.locale, {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
-  }).format(amount);
+  }).format(Math.abs(amount));
+  return `${amount < 0 ? '-' : ''}${CURRENCY_SYMBOLS[currency] ?? `${currency} `}${number}`;
 }
 
 export function formatCurrencyTry(amount: number) {
