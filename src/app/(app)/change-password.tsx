@@ -1,3 +1,4 @@
+import { strings } from '@/i18n';
 import { ArrowLeft } from '@/lib/icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -52,12 +53,12 @@ export default function ChangePasswordScreen() {
       setNewPasswordError(newErr);
       hasError = true;
     } else if (newPassword === currentPassword) {
-      setNewPasswordError('Yeni şifre mevcut şifreden farklı olmalıdır.');
+      setNewPasswordError(strings.password.mustDiffer);
       hasError = true;
     }
 
     if (newPassword !== confirmPassword) {
-      setConfirmPasswordError('Şifreler eşleşmiyor.');
+      setConfirmPasswordError(strings.password.mismatch);
       hasError = true;
     }
 
@@ -73,7 +74,7 @@ export default function ChangePasswordScreen() {
 
       if (signInError) {
         setCurrentPasswordError(
-          isInvalidCredentials(signInError) ? 'Mevcut şifre yanlış.' : signInErrorMessage(signInError),
+          isInvalidCredentials(signInError) ? strings.password.currentWrong : signInErrorMessage(signInError),
         );
         return;
       }
@@ -88,7 +89,7 @@ export default function ChangePasswordScreen() {
         return;
       }
 
-      notify.success('Şifreniz değiştirildi', 'Lütfen yeni şifrenizle tekrar giriş yapın.');
+      notify.success(strings.password.changed, strings.password.signInAgain);
 
       // Sign out and route back to the login screen so the user re-authenticates
       // with the NEW password. Logging in is the flow where iOS/password managers
@@ -99,7 +100,7 @@ export default function ChangePasswordScreen() {
       await signOutOtherDevices();
       await signOutApp();
     } catch (e) {
-      setError(apiErrorMessage(e, 'Şifreniz değiştirilemedi. Lütfen tekrar deneyin.'));
+      setError(apiErrorMessage(e, strings.password.changeFailed));
     } finally {
       setLoading(false);
     }
@@ -110,14 +111,14 @@ export default function ChangePasswordScreen() {
       <View style={[styles.topBar, { borderBottomColor: t.border }]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Geri"
+          accessibilityLabel={strings.common.back}
           onPress={() => goBackOr(router, '/profile')}
           style={styles.iconBtn}
         >
           <ArrowLeft size={22} color={t.foreground} />
         </Pressable>
         <Text style={[styles.topTitle, { color: t.foreground }]} accessibilityRole="header">
-          Şifre Değiştir
+          {strings.password.changeTitle}
         </Text>
       </View>
 
@@ -130,11 +131,11 @@ export default function ChangePasswordScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <Text style={[styles.hint, { color: t.mutedForeground }]}>
-            Güvenliğiniz için önce mevcut şifrenizi doğrulamanız gerekmektedir.
+            {strings.password.changeIntro}
           </Text>
 
           <Input
-            label="Mevcut Şifre"
+            label={strings.fields.currentPassword}
             value={currentPassword}
             onChangeText={setCurrentPassword}
             placeholder="••••••••"
@@ -148,7 +149,7 @@ export default function ChangePasswordScreen() {
           <View style={[styles.divider, { backgroundColor: t.border }]} />
 
           <Input
-            label="Yeni Şifre"
+            label={strings.fields.newPassword}
             value={newPassword}
             onChangeText={setNewPassword}
             placeholder="••••••••"
@@ -162,7 +163,7 @@ export default function ChangePasswordScreen() {
           <PasswordStrengthMeter password={newPassword} />
 
           <Input
-            label="Yeni Şifre (Tekrar)"
+            label={strings.fields.newPasswordAgain}
             value={confirmPassword}
             onChangeText={setConfirmPassword}
             placeholder="••••••••"
@@ -183,10 +184,10 @@ export default function ChangePasswordScreen() {
             size="lg"
             loading={loading}
             onPress={onSubmit}
-            accessibilityLabel="Şifreyi güncelle"
+            accessibilityLabel={strings.password.update}
             style={{ marginTop: Spacing.two }}
           >
-            Şifreyi Güncelle
+            {strings.password.update}
           </Button>
         </ScrollView>
       </KeyboardAvoidingView>

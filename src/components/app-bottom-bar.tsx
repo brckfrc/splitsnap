@@ -1,3 +1,4 @@
+import { strings } from '@/i18n';
 import { Plus, House, Settings } from '@/lib/icons';
 import { router, usePathname } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -15,9 +16,9 @@ import { QuickAddGroupSheet } from './ui/quick-add-group-sheet';
 import { notify } from '@/utils/notify';
 
 const items = [
-  { key: 'groups', label: 'Gruplar', href: '/groups' as const, Icon: House, isAction: false },
-  { key: 'add', label: 'Ekle', Icon: Plus, isAction: true },
-  { key: 'profile', label: 'Profil', href: '/profile' as const, Icon: Settings, isAction: false },
+  { key: 'groups', label: strings.tabs.groups, href: '/groups' as const, Icon: House, isAction: false },
+  { key: 'add', label: strings.tabs.add, Icon: Plus, isAction: true },
+  { key: 'profile', label: strings.tabs.profile, href: '/profile' as const, Icon: Settings, isAction: false },
 ];
 
 // The bar is mounted per-screen, so the active pill position is kept at module
@@ -66,7 +67,7 @@ export function AppBottomBar() {
   const handleActionPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (myGroups.length === 0) {
-      notify.info('Harcama eklemek için bir grubunuz olmalı.');
+      notify.info(strings.tabs.needGroupFirst);
     } else if (myGroups.length === 1) {
       router.push(href(`/groups/${myGroups[0].id}/add-expense`));
     } else {
@@ -197,7 +198,7 @@ export function AppBottomBar() {
                 onPress={() => navigateToIndex(index)}
                 style={styles.item}
                 accessibilityRole="button"
-                accessibilityLabel="Harcama Ekle"
+                accessibilityLabel={strings.expense.addExpense}
               >
                 <View style={[styles.addButton, { backgroundColor: t.primary }]}>
                   <Icon size={24} color={t.primaryForeground} strokeWidth={2.6} />

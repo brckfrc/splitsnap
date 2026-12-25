@@ -31,6 +31,7 @@ import { Input } from '@/components/ui/input';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useTheme } from '@/hooks/use-theme';
+import { strings } from '@/i18n';
 import { href } from '@/lib/href';
 import { ArrowLeft } from '@/lib/icons';
 import { resendConfirmationEmail, verifyEmailCode, verifyEmailLink } from '@/services/auth';
@@ -113,7 +114,7 @@ export default function VerifyEmailScreen() {
       if (err || !verified) {
         setCodeError(
           err?.code === 'otp_expired'
-            ? 'Kod hatalı ya da süresi dolmuş. Tekrar deneyin veya yeni kod isteyin.'
+            ? strings.auth.codeWrong
             : emailVerificationErrorMessage(err),
         );
         return;
@@ -136,7 +137,7 @@ export default function VerifyEmailScreen() {
         return;
       }
       setCooldown(RESEND_COOLDOWN_SECONDS);
-      notify.success('E-posta gönderildi', 'Yeni doğrulama bağlantısı ve kodu e-postanıza iletildi.');
+      notify.success(strings.auth.emailSent, strings.auth.newVerificationSent);
     } finally {
       setResending(false);
     }
@@ -153,9 +154,9 @@ export default function VerifyEmailScreen() {
     if (!result || result.ok) {
       return (
         <View style={[styles.center, { backgroundColor: t.background }]}>
-          <ActivityIndicator size="large" accessibilityLabel="E-posta doğrulanıyor" />
+          <ActivityIndicator size="large" accessibilityLabel={strings.auth.verifying} />
           <Text style={[styles.hint, { color: t.mutedForeground, marginTop: Spacing.four }]}>
-            E-postanız doğrulanıyor…
+            {strings.auth.verifying}
           </Text>
         </View>
       );
@@ -165,7 +166,7 @@ export default function VerifyEmailScreen() {
       <SafeAreaView style={[styles.safe, { backgroundColor: t.background }]} edges={['top', 'bottom']}>
         <View style={styles.invalid}>
           <Text style={[styles.title, { color: t.foreground }]} accessibilityRole="header">
-            Bağlantı Geçersiz
+            {strings.auth.linkInvalid}
           </Text>
           <Text style={[styles.hint, { color: t.mutedForeground, textAlign: 'center' }]}>
             {result.error}
@@ -173,9 +174,9 @@ export default function VerifyEmailScreen() {
           <Button
             size="lg"
             onPress={() => router.replace(href('/login'))}
-            accessibilityLabel="Giriş ekranına dön"
+            accessibilityLabel={strings.auth.backToSignIn}
           >
-            Girişe Dön
+            {strings.auth.backToSignIn}
           </Button>
         </View>
       </SafeAreaView>
@@ -190,24 +191,24 @@ export default function VerifyEmailScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: t.background }]} edges={['top', 'bottom']}>
       <View style={[styles.topBar, { borderBottomColor: t.border }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Geri" onPress={goBack} style={styles.iconBtn}>
+        <Pressable accessibilityRole="button" accessibilityLabel={strings.common.back} onPress={goBack} style={styles.iconBtn}>
           <ArrowLeft size={22} color={t.foreground} />
         </Pressable>
         <Text style={[styles.topTitle, { color: t.foreground }]} accessibilityRole="header">
-          E-postanızı Doğrulayın
+          {strings.auth.verifyTitle}
         </Text>
       </View>
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <Text style={[styles.hint, { color: t.mutedForeground }]}>
-            <Text style={{ color: t.foreground, fontWeight: '600' }}>{email}</Text> adresine bir
-            doğrulama e-postası gönderdik. Devam etmek için e-postadaki butona dokunun ya da
-            içindeki kodu aşağıya girin.
+            {strings.auth.verifyHint.before}
+            <Text style={{ color: t.foreground, fontWeight: '600' }}>{email}</Text>
+            {strings.auth.verifyHint.after}
           </Text>
 
           <Input
-            label="Doğrulama Kodu"
+            label={strings.auth.verificationCode}
             testID="verify-email-code"
             value={code}
             onChangeText={(v) => setCode(sanitizeOtpInput(v))}
@@ -230,10 +231,10 @@ export default function VerifyEmailScreen() {
             size="lg"
             loading={verifying}
             onPress={onVerifyCode}
-            accessibilityLabel="Kodu doğrula"
+            accessibilityLabel={strings.auth.verifyCode}
             style={{ marginTop: Spacing.two }}
           >
-            Kodu Doğrula
+            {strings.auth.verifyCode}
           </Button>
 
           <Button
@@ -241,13 +242,13 @@ export default function VerifyEmailScreen() {
             loading={resending}
             disabled={cooldown > 0 || resending}
             onPress={onResend}
-            accessibilityLabel="Doğrulama e-postasını tekrar gönder"
+            accessibilityLabel={strings.auth.resendVerification}
           >
-            {cooldown > 0 ? `Tekrar Gönder (${cooldown} sn)` : 'Tekrar Gönder'}
+            {cooldown > 0 ? strings.auth.resendIn(cooldown) : strings.auth.resend}
           </Button>
 
           <Text style={[styles.note, { color: t.mutedForeground }]}>
-            E-posta gelmediyse gereksiz (spam) klasörünü kontrol edin.
+            {strings.auth.checkSpam}
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>

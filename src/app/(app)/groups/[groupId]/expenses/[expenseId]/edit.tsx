@@ -13,6 +13,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { useExpenseForm, type ExpenseFormInitial } from '@/hooks/use-expense-form';
 import { useGroupAggregates } from '@/hooks/use-group-aggregates';
 import { useTheme } from '@/hooks/use-theme';
+import { strings } from '@/i18n';
 import { Trash2 } from '@/lib/icons';
 import { getReceiptSignedUrl } from '@/services/receipts';
 import { splitData, useSplitDataStore } from '@/services/split-data';
@@ -32,9 +33,9 @@ export default function EditExpenseScreen() {
   if (!expense) {
     return (
       <SafeAreaView style={[styles.center, { backgroundColor: t.background }]}>
-        <Text style={{ color: t.mutedForeground }}>Harcama bulunamadı</Text>
+        <Text style={{ color: t.mutedForeground }}>{strings.expense.notFound}</Text>
         <Button variant="secondary" onPress={() => goBackOr(router, `/groups/${gid}`)} style={{ marginTop: Spacing.four }}>
-          Geri
+          {strings.common.back}
         </Button>
       </SafeAreaView>
     );
@@ -94,10 +95,10 @@ function EditExpenseForm({ expense, groupId }: { expense: Expense; groupId: stri
     setSaving(true);
     try {
       await splitData.updateExpense({ ...payload, expenseId: expense.id, groupId });
-      notify.success('Harcama güncellendi');
+      notify.success(strings.expense.updated);
       goBackOr(router, `/groups/${groupId}`);
     } catch (e) {
-      notify.error('Harcama kaydedilemedi', apiErrorMessage(e, 'Lütfen tekrar deneyin.'));
+      notify.error(strings.expense.notSaved, apiErrorMessage(e, strings.common.tryAgain));
     } finally {
       setSaving(false);
     }
@@ -107,29 +108,29 @@ function EditExpenseForm({ expense, groupId }: { expense: Expense; groupId: stri
     setDeleting(true);
     try {
       await splitData.deleteExpense(expense.id, groupId);
-      notify.success('Harcama silindi');
+      notify.success(strings.expense.deleted);
       goBackOr(router, `/groups/${groupId}`);
     } catch (e) {
-      notify.error('Harcama silinemedi', apiErrorMessage(e, 'Lütfen tekrar deneyin.'));
+      notify.error(strings.expense.notDeleted, apiErrorMessage(e, strings.common.tryAgain));
     } finally {
       setDeleting(false);
     }
   }
 
   function confirmRemove() {
-    Alert.alert('Sil', 'Bu harcamayı silmek istediğinizden emin misiniz?', [
-      { text: 'İptal', style: 'cancel' },
-      { text: 'Sil', style: 'destructive', onPress: () => void remove() },
+    Alert.alert(strings.common.delete, strings.expense.deleteConfirm, [
+      { text: strings.common.cancel, style: 'cancel' },
+      { text: strings.common.delete, style: 'destructive', onPress: () => void remove() },
     ]);
   }
 
   return (
     <ExpenseForm
       form={form}
-      heading="Harcama Detayı"
+      heading={strings.expense.details}
       headerAction={
         <Pressable
-          accessibilityLabel="Harcamayı sil"
+          accessibilityLabel={strings.expense.deleteExpense}
           accessibilityRole="button"
           accessibilityState={{ disabled: saving || deleting, busy: deleting }}
           disabled={saving || deleting}
@@ -145,12 +146,12 @@ function EditExpenseForm({ expense, groupId }: { expense: Expense; groupId: stri
         // zero-byte objects that will never load, and an error row for them is
         // noise the user can't act on (there is no re-upload UI here).
         expense.receiptImageUrl && !receiptFailed ? (
-          <FormSection title="Fiş">
+          <FormSection title={strings.receipt.title}>
             {receiptUrl ? (
               <Pressable
                 onPress={() => setViewerOpen(true)}
                 accessibilityRole="button"
-                accessibilityLabel="Fişi tam ekran aç"
+                accessibilityLabel={strings.receipt.openFullScreen}
               >
                 <View style={[styles.receipt, { backgroundColor: t.inputBackground }]}>
                   <Image
@@ -163,7 +164,7 @@ function EditExpenseForm({ expense, groupId }: { expense: Expense; groupId: stri
                 </View>
               </Pressable>
             ) : (
-              <Text style={{ color: t.mutedForeground, fontSize: 13 }}>Fiş yükleniyor…</Text>
+              <Text style={{ color: t.mutedForeground, fontSize: 13 }}>{strings.receipt.loading}</Text>
             )}
           </FormSection>
         ) : null

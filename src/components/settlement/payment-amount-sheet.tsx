@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { strings } from '@/i18n';
 import { formatCurrencyTry } from '@/utils/format';
 import { parseAmount, sanitizeAmountInput, validateAmount } from '@/utils/validation';
 
@@ -28,7 +29,7 @@ type Props = {
 /** "Farklı tutar": records a part of a suggested payment, or a rounded one. */
 export function PaymentAmountSheet({ payment, onClose, onSubmit }: Props) {
   return (
-    <BottomSheet visible={payment !== null} onClose={onClose} title="Farklı Tutar">
+    <BottomSheet visible={payment !== null} onClose={onClose} title={strings.settlement.otherAmountTitle}>
       {payment ? <AmountForm key={payment.key} payment={payment} onClose={onClose} onSubmit={onSubmit} /> : null}
     </BottomSheet>
   );
@@ -54,10 +55,10 @@ function AmountForm({ payment, onClose, onSubmit }: Props & { payment: Suggested
   return (
     <View style={styles.body}>
       <Text style={[styles.hint, { color: t.mutedForeground }]}>
-        {payment.fromName} → {payment.toName}, önerilen {formatCurrencyTry(payment.amount)}
+        {strings.settlement.suggestedPayment(payment.fromName, payment.toName, formatCurrencyTry(payment.amount))}
       </Text>
       <Input
-        label="Ödenen tutar (₺)"
+        label={strings.settlement.paidAmount}
         testID="payment-amount"
         value={text}
         onChangeText={(value) => {
@@ -69,14 +70,14 @@ function AmountForm({ payment, onClose, onSubmit }: Props & { payment: Suggested
         error={error}
       />
       {rest > 0.005 ? (
-        <Text style={[styles.hint, { color: t.mutedForeground }]}>Kalan borç: {formatCurrencyTry(rest)}</Text>
+        <Text style={[styles.hint, { color: t.mutedForeground }]}>{strings.settlement.remaining(formatCurrencyTry(rest))}</Text>
       ) : null}
       <View style={styles.actions}>
         <Button variant="secondary" flex={1} onPress={onClose}>
-          İptal
+          {strings.common.cancel}
         </Button>
         <Button flex={1} onPress={submit} disabled={!text.trim()}>
-          Kaydet
+          {strings.common.save}
         </Button>
       </View>
     </View>

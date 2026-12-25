@@ -1,3 +1,5 @@
+import type { Language } from '@/i18n/language';
+
 /**
  * The small file on the website that says which app builds are still supported
  * and whether the backend is under planned maintenance (`website/app-config.json`,
@@ -25,16 +27,27 @@ function toBuild(value: unknown): number | null {
   return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : null;
 }
 
-/** Reads the parsed JSON file. `null` when it is not an object at all. */
-export function parseAppConfig(raw: unknown): AppConfig | null {
+function toText(value: unknown): string | null {
+  const text = typeof value === 'string' ? value.trim() : '';
+  return text.length > 0 ? text : null;
+}
+
+/**
+ * Reads the parsed JSON file. `null` when it is not an object at all.
+ *
+ * `maintenance` is the Turkish text and decides whether there is maintenance;
+ * `maintenanceEn` only replaces the text. Keep `maintenance` a plain string:
+ * versions from before the English app ignore anything else.
+ */
+export function parseAppConfig(raw: unknown, language: Language): AppConfig | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
-  const { ios, maintenance } = raw as { ios?: unknown; maintenance?: unknown };
+  const { ios, maintenance, maintenanceEn } = raw as Record<string, unknown>;
   const builds = (typeof ios === 'object' && ios !== null ? ios : {}) as Record<string, unknown>;
-  const text = typeof maintenance === 'string' ? maintenance.trim() : '';
+  const text = toText(maintenance);
   return {
     minBuild: toBuild(builds.minBuild),
     latestBuild: toBuild(builds.latestBuild),
-    maintenance: text.length > 0 ? text : null,
+    maintenance: text && language === 'en' ? (toText(maintenanceEn) ?? text) : text,
   };
 }
 

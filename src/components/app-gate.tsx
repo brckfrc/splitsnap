@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Spacing } from '@/constants/theme';
 import { APP_STORE_URL, useAppConfigRefresh, useAppGate } from '@/hooks/use-app-gate';
 import { useTheme } from '@/hooks/use-theme';
+import { strings } from '@/i18n';
 import { refreshAppConfig } from '@/services/app-config';
 
 /**
@@ -50,22 +51,22 @@ export function AppGateOverlay() {
         <View style={styles.body}>
           <Text style={styles.emoji}>{updating ? '✨' : '🛠️'}</Text>
           <Text style={[styles.title, { color: t.foreground }]} accessibilityRole="header">
-            {updating ? 'Güncelleme gerekli' : 'Bakımdayız'}
+            {updating ? strings.appGate.updateTitle : strings.appGate.maintenanceTitle}
           </Text>
           <Text style={[styles.text, { color: t.mutedForeground }]}>
             {updating
-              ? 'SplitSnap’in bu sürümü artık desteklenmiyor. Devam etmek için App Store’dan güncelleyin. Gruplarınız ve harcamalarınız olduğu gibi duruyor.'
+              ? strings.appGate.updateText
               : gate.message}
           </Text>
         </View>
         <View style={styles.footer}>
           {updating ? (
             <Button size="lg" onPress={() => void Linking.openURL(APP_STORE_URL).catch(() => {})}>
-              App Store’da Aç
+              {strings.appGate.openAppStore}
             </Button>
           ) : (
-            <Button size="lg" loading={checking} onPress={() => void retry()} accessibilityLabel="Tekrar Dene">
-              Tekrar Dene
+            <Button size="lg" loading={checking} onPress={() => void retry()} accessibilityLabel={strings.common.retry}>
+              {strings.common.retry}
             </Button>
           )}
           <AppVersionLabel />

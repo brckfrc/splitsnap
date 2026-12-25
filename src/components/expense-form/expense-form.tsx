@@ -13,6 +13,7 @@ import { APP_TAB_BAR_CONTENT_INSET } from '@/constants/layout';
 import { Spacing } from '@/constants/theme';
 import type { ExpenseForm as ExpenseFormState } from '@/hooks/use-expense-form';
 import { useTheme } from '@/hooks/use-theme';
+import { strings } from '@/i18n';
 import { ArrowLeft } from '@/lib/icons';
 import type { GroupMember } from '@/types';
 import { parseAmount } from '@/utils/validation';
@@ -68,7 +69,7 @@ export function ExpenseForm({
       <View style={[styles.topBar, { borderBottomColor: t.border }]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Geri"
+          accessibilityLabel={strings.common.back}
           onPress={() => goBackOr(router, '/groups')}
           style={styles.iconBtn}
         >
@@ -86,15 +87,15 @@ export function ExpenseForm({
       >
         {beforeDetails}
 
-        <FormSection title="Harcama Bilgileri">
+        <FormSection title={strings.expense.info}>
           <View style={{ gap: Spacing.two }}>
-            <Text style={[styles.label, { color: t.foreground }]}>Başlık</Text>
+            <Text style={[styles.label, { color: t.foreground }]}>{strings.expense.title}</Text>
             <View style={styles.titleRow}>
               <Pressable
                 onPress={() => setShowIconPicker(!showIconPicker)}
                 style={[styles.iconBtnBig, { backgroundColor: t.inputBackground }]}
                 accessibilityRole="button"
-                accessibilityLabel="İkon seç"
+                accessibilityLabel={strings.expense.pickIcon}
               >
                 <Text style={{ fontSize: 24 }}>{form.icon}</Text>
               </Pressable>
@@ -102,7 +103,7 @@ export function ExpenseForm({
                 <Input
                   value={form.title}
                   onChangeText={form.setTitle}
-                  placeholder="örn. Akşam Yemeği"
+                  placeholder={strings.expense.titlePlaceholder}
                   error={form.titleError ?? undefined}
                 />
               </View>
@@ -128,11 +129,11 @@ export function ExpenseForm({
             </ScrollView>
           )}
           <View style={{ gap: Spacing.two }}>
-            <Text style={[styles.label, { color: t.foreground }]}>Açıklama (İsteğe bağlı)</Text>
+            <Text style={[styles.label, { color: t.foreground }]}>{strings.expense.description}</Text>
             <TextInput
               value={form.description}
               onChangeText={form.setDescription}
-              placeholder="Detaylar..."
+              placeholder={strings.expense.descriptionPlaceholder}
               placeholderTextColor={t.mutedForeground}
               multiline
               inputAccessoryViewID={Platform.OS === 'ios' ? KEYBOARD_ACCESSORY_ID : undefined}
@@ -142,7 +143,7 @@ export function ExpenseForm({
           <View style={styles.row2}>
             <View style={{ flex: 1 }}>
               <Input
-                label="Tutar (₺)"
+                label={strings.expense.amount}
                 value={form.amount}
                 onChangeText={form.setAmount}
                 keyboardType="decimal-pad"
@@ -151,15 +152,15 @@ export function ExpenseForm({
               />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.label, { color: t.foreground }]}>Tarih</Text>
+              <Text style={[styles.label, { color: t.foreground }]}>{strings.expense.date}</Text>
               <Pressable
                 onPress={() => setShowDatePicker(true)}
                 style={[styles.dateBtn, { backgroundColor: t.inputBackground }]}
                 accessibilityRole="button"
-                accessibilityLabel="Tarih seç"
+                accessibilityLabel={strings.fields.pickDate}
               >
                 <Text style={{ color: t.foreground, fontSize: 16 }}>
-                  {form.date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}
+                  {form.date.toLocaleDateString(strings.locale, { day: 'numeric', month: 'long', year: 'numeric' })}
                 </Text>
               </Pressable>
               <DatePickerModal
@@ -179,23 +180,23 @@ export function ExpenseForm({
 
         {afterDetails}
 
-        <FormSection title="Kim Ödedi">
+        <FormSection title={strings.expense.whoPaid}>
           <FormSelectionField
             value={
               form.payerType === 'single'
                 ? memberStack(payer ? [payer] : [], payer?.user.name ?? '')
-                : memberStack(payers, `${payers.length} Kişi Ödedi`)
+                : memberStack(payers, strings.expense.payersCount(payers.length))
             }
-            placeholder="Ödeyen Seçin"
+            placeholder={strings.expense.pickPayer}
             onPress={() => setShowPayers(true)}
           />
         </FormSection>
 
-        <FormSection title="Bölüşüm">
+        <FormSection title={strings.expense.split}>
           <FormSelectionField
             value={memberStack(
               participants,
-              `${form.splitType === 'equal' ? 'Eşit' : 'Manuel'} (${form.selected.size} Kişi)`,
+              strings.expense.splitSummary(form.splitType === 'equal', form.selected.size),
             )}
             onPress={() => setShowSplit(true)}
           />
@@ -207,10 +208,10 @@ export function ExpenseForm({
 
         <View style={styles.footerBtns}>
           <Button variant="secondary" style={{ flex: 1 }} onPress={() => goBackOr(router, '/groups')}>
-            İptal
+            {strings.common.cancel}
           </Button>
           <Button style={{ flex: 1 }} onPress={onSubmit} loading={submitting} disabled={submitting || submitDisabled}>
-            Kaydet
+            {strings.common.save}
           </Button>
         </View>
       </ScrollView>

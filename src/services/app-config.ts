@@ -1,3 +1,4 @@
+import { language } from '@/i18n';
 import { useAppConfigStore } from '@/stores/app-config-store';
 import { parseAppConfig } from '@/utils/app-config';
 
@@ -29,7 +30,7 @@ export async function refreshAppConfig(): Promise<boolean> {
       signal: controller.signal,
     });
     if (!response.ok) return false;
-    const config = parseAppConfig(await response.json());
+    const config = parseAppConfig(await response.json(), language);
     if (!config) return false;
     useAppConfigStore.getState().setConfig(config, Date.now());
     return true;

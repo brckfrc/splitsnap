@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
+import { strings } from '@/i18n';
 
 type Props = {
   visible: boolean;
@@ -33,7 +34,7 @@ export function DatePickerModal({ visible, value, maximumDate, minimumDate, onCo
           style={styles.backdrop}
           onPress={onCancel}
           accessibilityRole="button"
-          accessibilityLabel="Kapat"
+          accessibilityLabel={strings.common.close}
         />
         <View
           style={[
@@ -42,17 +43,17 @@ export function DatePickerModal({ visible, value, maximumDate, minimumDate, onCo
           ]}
         >
           <View style={[styles.header, { borderBottomColor: t.border }]}>
-            <Pressable onPress={onCancel} accessibilityRole="button" accessibilityLabel="İptal" hitSlop={12}>
-              <Text style={[styles.headerBtn, { color: t.mutedForeground }]}>İptal</Text>
+            <Pressable onPress={onCancel} accessibilityRole="button" accessibilityLabel={strings.common.cancel} hitSlop={12}>
+              <Text style={[styles.headerBtn, { color: t.mutedForeground }]}>{strings.common.cancel}</Text>
             </Pressable>
-            <Text style={[styles.headerTitle, { color: t.foreground }]}>Tarih Seç</Text>
+            <Text style={[styles.headerTitle, { color: t.foreground }]}>{strings.fields.pickDate}</Text>
             <Pressable
               onPress={() => onConfirm(draft.current)}
               accessibilityRole="button"
-              accessibilityLabel="Tamam"
+              accessibilityLabel={strings.common.done}
               hitSlop={12}
             >
-              <Text style={[styles.headerBtn, { color: t.primary }]}>Tamam</Text>
+              <Text style={[styles.headerBtn, { color: t.primary }]}>{strings.common.done}</Text>
             </Pressable>
           </View>
           <View style={styles.pickerWrap}>
@@ -60,7 +61,7 @@ export function DatePickerModal({ visible, value, maximumDate, minimumDate, onCo
               value={draft.current}
               mode="date"
               display="spinner"
-              locale="tr-TR"
+              locale={strings.locale}
               // The native spinner does not follow the in-app theme override on its own;
               // without this its text stays black on the dark sheet.
               themeVariant={scheme === 'dark' ? 'dark' : 'light'}

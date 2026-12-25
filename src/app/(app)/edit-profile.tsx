@@ -1,3 +1,4 @@
+import { strings } from '@/i18n';
 import { ArrowLeft, Trash2 } from '@/lib/icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -41,7 +42,7 @@ export default function EditProfileScreen() {
       });
 
       if (error) {
-        setNameError(apiErrorMessage(error, 'İsminiz kaydedilemedi. Lütfen tekrar deneyin.'));
+        setNameError(apiErrorMessage(error, strings.profile.nameNotSaved));
         return;
       }
 
@@ -50,11 +51,11 @@ export default function EditProfileScreen() {
       // the new name reaches the member lists through an explicit reload.
       void reloadGroupsAndExpenses().catch(() => {});
 
-      notify.success('İsminiz değiştirildi');
+      notify.success(strings.profile.nameChanged);
 
       goBackOr(router, '/profile');
     } catch (e) {
-      setNameError(apiErrorMessage(e, 'İsminiz kaydedilemedi. Lütfen tekrar deneyin.'));
+      setNameError(apiErrorMessage(e, strings.profile.nameNotSaved));
     } finally {
       setLoading(false);
     }
@@ -65,14 +66,14 @@ export default function EditProfileScreen() {
       <View style={[styles.topBar, { borderBottomColor: t.border }]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Geri"
+          accessibilityLabel={strings.common.back}
           onPress={() => goBackOr(router, '/profile')}
           style={styles.iconBtn}
         >
           <ArrowLeft size={22} color={t.foreground} />
         </Pressable>
         <Text style={[styles.topTitle, { color: t.foreground }]} accessibilityRole="header">
-          Kişisel Bilgiler
+          {strings.profile.personalInfo}
         </Text>
       </View>
 
@@ -97,10 +98,10 @@ export default function EditProfileScreen() {
           </View>
 
           <Input
-            label="Ad Soyad"
+            label={strings.fields.fullName}
             value={name}
             onChangeText={setName}
-            placeholder="Ahmet Yılmaz"
+            placeholder={strings.fields.fullNamePlaceholder}
             autoCapitalize="words"
             autoCorrect={false}
             autoComplete="name"
@@ -109,7 +110,7 @@ export default function EditProfileScreen() {
           />
 
           <View style={styles.infoRow}>
-            <Text style={[styles.infoLabel, { color: t.mutedForeground }]}>E-posta</Text>
+            <Text style={[styles.infoLabel, { color: t.mutedForeground }]}>{strings.fields.email}</Text>
             <Text style={[styles.infoValue, { color: t.foreground }]}>{user?.email ?? '—'}</Text>
           </View>
 
@@ -118,15 +119,15 @@ export default function EditProfileScreen() {
           <Button
             loading={loading}
             onPress={onSave}
-            accessibilityLabel="Değişiklikleri kaydet"
+            accessibilityLabel={strings.profile.saveChanges}
             style={{ marginTop: Spacing.four }}
           >
-            Kaydet
+            {strings.common.save}
           </Button>
 
           <View style={[styles.dangerDivider, { backgroundColor: t.border }]} />
 
-          <Text style={[styles.dangerLabel, { color: t.mutedForeground }]}>TEHLİKELİ ALAN</Text>
+          <Text style={[styles.dangerLabel, { color: t.mutedForeground }]}>{strings.profile.dangerZone}</Text>
           <Pressable
             style={({ pressed }) => [
               styles.deleteBtn,
@@ -136,7 +137,7 @@ export default function EditProfileScreen() {
           >
             <Trash2 size={16} color={t.destructive} />
             <Text style={[styles.deleteBtnText, { color: t.destructive }]}>
-              Hesabı Kapat ve Sil
+              {strings.profile.closeAccount}
             </Text>
           </Pressable>
         </ScrollView>

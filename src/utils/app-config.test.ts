@@ -19,32 +19,40 @@ const config = (over: Partial<AppConfig> = {}): AppConfig => ({
 describe('parseAppConfig', () => {
   it('reads the documented shape', () => {
     expect(
-      parseAppConfig({ ios: { minBuild: 22, latestBuild: 24 }, maintenance: null }),
+      parseAppConfig({ ios: { minBuild: 22, latestBuild: 24 }, maintenance: null }, 'tr'),
     ).toEqual({ minBuild: 22, latestBuild: 24, maintenance: null });
     expect(
-      parseAppConfig({ ios: { minBuild: 22, latestBuild: 24 }, maintenance: ' Bakım ' }),
+      parseAppConfig({ ios: { minBuild: 22, latestBuild: 24 }, maintenance: ' Bakım ' }, 'tr'),
     ).toEqual({ minBuild: 22, latestBuild: 24, maintenance: 'Bakım' });
   });
 
   it('ignores a value it does not understand instead of blocking on it', () => {
     for (const bad of ['22', 22.5, -1, 0, NaN, null, undefined, {}, []]) {
-      expect(parseAppConfig({ ios: { minBuild: bad, latestBuild: bad } })).toEqual({
+      expect(parseAppConfig({ ios: { minBuild: bad, latestBuild: bad } }, 'tr')).toEqual({
         minBuild: null,
         latestBuild: null,
         maintenance: null,
       });
     }
-    expect(parseAppConfig({ ios: 'x', maintenance: true })).toEqual({
+    expect(parseAppConfig({ ios: 'x', maintenance: true }, 'tr')).toEqual({
       minBuild: null,
       latestBuild: null,
       maintenance: null,
     });
-    expect(parseAppConfig({ maintenance: '   ' })?.maintenance).toBeNull();
+    expect(parseAppConfig({ maintenance: '   ' }, 'tr')?.maintenance).toBeNull();
+  });
+
+  it('shows the English maintenance text only when there is maintenance', () => {
+    const both = { maintenance: 'Bakım', maintenanceEn: 'Back soon' };
+    expect(parseAppConfig(both, 'en')?.maintenance).toBe('Back soon');
+    expect(parseAppConfig(both, 'tr')?.maintenance).toBe('Bakım');
+    expect(parseAppConfig({ maintenance: 'Bakım', maintenanceEn: ' ' }, 'en')?.maintenance).toBe('Bakım');
+    expect(parseAppConfig({ maintenance: null, maintenanceEn: 'Back soon' }, 'en')?.maintenance).toBeNull();
   });
 
   it('returns null for anything that is not an object', () => {
     for (const bad of [null, undefined, 'x', 3, true, []]) {
-      expect(parseAppConfig(bad)).toBeNull();
+      expect(parseAppConfig(bad, 'tr')).toBeNull();
     }
   });
 });

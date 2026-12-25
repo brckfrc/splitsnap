@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { Alert } from 'react-native';
 
 import type { ExpenseForm } from '@/hooks/use-expense-form';
+import { strings } from '@/i18n';
 import { parseReceipt, type ReceiptScan } from '@/services/receipt-parse';
 import { fromDateString } from '@/utils/expense-form';
 import { formatCurrency } from '@/utils/format';
@@ -15,21 +16,21 @@ function noticeFor(scan: ReceiptScan): ReceiptNotice {
     case 'no_text':
       return {
         tone: 'warn',
-        text: 'Görüntüde okunabilir yazı bulunamadı. Fiş fotoğrafı olduğundan emin olun, bilgileri elle girebilirsiniz.',
+        text: strings.receipt.noText,
       };
     case 'empty':
-      return { tone: 'warn', text: 'Fiş bilgileri okunamadı. Tutar ve tarihi elle girin.' };
+      return { tone: 'warn', text: strings.receipt.nothingRead };
     case 'failed':
-      return { tone: 'warn', text: 'Fiş okunamadı. Fotoğraf yine de eklendi, bilgileri elle girin.' };
+      return { tone: 'warn', text: strings.receipt.readFailed };
     case 'filled': {
       const { total, date, merchantName, currency } = scan.result;
       if (currency != null && currency !== 'TRY') {
-        return { tone: 'warn', text: `Bu fiş ${currency} cinsinden, tutarı kendiniz girin.` };
+        return { tone: 'warn', text: strings.receipt.otherCurrency(currency) };
       }
       const detail = [total != null ? formatCurrency(total) : null, date, merchantName].filter(Boolean).join(' · ');
       return total == null
-        ? { tone: 'warn', text: `Fiş okundu (${detail}) ama tutar bulunamadı, elle girin.` }
-        : { tone: 'ok', text: `Otomatik dolduruldu: ${detail}` };
+        ? { tone: 'warn', text: strings.receipt.noTotal(detail) }
+        : { tone: 'ok', text: strings.receipt.filled(detail) };
     }
   }
 }
@@ -91,7 +92,7 @@ export function useReceiptScan(form: ExpenseForm) {
   async function pickFromCamera() {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert('İzin gerekli', 'Kamera erişimi için izin verin.');
+      Alert.alert(strings.receipt.permissionNeeded, strings.receipt.cameraPermission);
       return;
     }
     const res = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 });
@@ -101,7 +102,7 @@ export function useReceiptScan(form: ExpenseForm) {
   async function pickFromGallery() {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert('İzin gerekli', 'Galeri erişimi için izin verin.');
+      Alert.alert(strings.receipt.permissionNeeded, strings.receipt.photosPermission);
       return;
     }
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });

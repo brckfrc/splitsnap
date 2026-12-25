@@ -1,3 +1,5 @@
+import { strings } from '@/i18n';
+
 /**
  * Waits for `promise` at most `ms` milliseconds. Resolves to the promise's
  * value, or to `'timeout'` if it has not settled by then; a rejection is
@@ -16,7 +18,7 @@ export async function settleWithin<T>(promise: Promise<T>, ms: number): Promise<
 }
 
 /** Shown when a request never got an HTTP response, even after retrying. */
-export const NETWORK_ERROR_MESSAGE = 'Bağlantı kurulamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.';
+export const NETWORK_ERROR_MESSAGE = strings.common.noConnectionTryAgain;
 
 /**
  * Runs a PostgREST call and repeats it while it ends without an HTTP response

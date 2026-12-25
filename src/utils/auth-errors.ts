@@ -1,3 +1,4 @@
+import { strings } from '@/i18n';
 import { passwordResetErrorMessage } from '@/utils/password-reset';
 
 type AuthErrorLike = { code?: string; status?: number; name?: string; message?: string } | null | undefined;
@@ -13,14 +14,14 @@ export function isAuthRateLimited(error: AuthErrorLike): boolean {
 
 /** Turkish message for a failed e-mail and password sign-in. */
 export function signInErrorMessage(error: AuthErrorLike): string {
-  if (isInvalidCredentials(error)) return 'E-posta veya şifre hatalı.';
+  if (isInvalidCredentials(error)) return strings.auth.wrongCredentials;
   return passwordResetErrorMessage(error);
 }
 
 /** Turkish message for a failed sign-up. */
 export function signUpErrorMessage(error: AuthErrorLike): string {
   if (error?.code === 'user_already_exists' || error?.code === 'email_exists') {
-    return 'Bu e-posta adresiyle bir hesap zaten var. Giriş yapmayı deneyin.';
+    return strings.auth.emailTaken;
   }
   return passwordResetErrorMessage(error);
 }

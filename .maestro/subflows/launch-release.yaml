@@ -4,6 +4,8 @@ appId: dev.borak.splitsnap
 ---
 - launchApp:
     clearState: true
+    arguments:
+      AppleLanguages: "(tr)"
 - extendedWaitUntil:
     visible: "Giriş Yap"
     timeout: 60000

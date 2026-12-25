@@ -3,6 +3,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Radii, Spacing } from '@/constants/theme';
 import { APP_STORE_URL, useAppGate } from '@/hooks/use-app-gate';
 import { useTheme } from '@/hooks/use-theme';
+import { strings } from '@/i18n';
 import { X } from '@/lib/icons';
 import { useAppConfigStore } from '@/stores/app-config-store';
 
@@ -22,15 +23,15 @@ export function UpdateBanner() {
       <Pressable
         style={styles.main}
         accessibilityRole="link"
-        accessibilityLabel="Yeni sürüm hazır, App Store’da aç"
+        accessibilityLabel={strings.appGate.newVersionOpen}
         onPress={() => void Linking.openURL(APP_STORE_URL).catch(() => {})}
       >
-        <Text style={[styles.title, { color: t.foreground }]}>Yeni sürüm hazır</Text>
-        <Text style={[styles.text, { color: t.mutedForeground }]}>App Store’dan güncelleyebilirsiniz.</Text>
+        <Text style={[styles.title, { color: t.foreground }]}>{strings.appGate.newVersion}</Text>
+        <Text style={[styles.text, { color: t.mutedForeground }]}>{strings.appGate.newVersionText}</Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Güncelleme bildirimini kapat"
+        accessibilityLabel={strings.appGate.newVersionClose}
         hitSlop={12}
         onPress={() => dismissUpdate(latestBuild)}
       >

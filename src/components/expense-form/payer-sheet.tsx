@@ -9,12 +9,13 @@ import { MemberAmountCard } from '@/components/ui/member-amount-card';
 import { Spacing } from '@/constants/theme';
 import type { ExpenseForm } from '@/hooks/use-expense-form';
 import { useTheme } from '@/hooks/use-theme';
+import { strings } from '@/i18n';
 import { Check } from '@/lib/icons';
 import { sumEntered, togglePayer } from '@/utils/expense-form';
 
 const PAYER_TYPES = [
-  { value: 'single', label: '👤 Tek Kişi' },
-  { value: 'multiple', label: '👥 Birden Fazla' },
+  { value: 'single', label: strings.expense.onePayer },
+  { value: 'multiple', label: strings.expense.severalPayers },
 ] as const;
 
 type Props = { form: ExpenseForm; visible: boolean; onClose: () => void };
@@ -26,7 +27,7 @@ export function PayerSheet({ form, visible, onClose }: Props) {
   const { activeMembers, paidBy, payerAmounts, setPayerAmounts } = form;
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} title="Kim Ödedi?">
+    <BottomSheet visible={visible} onClose={onClose} title={strings.expense.whoPaidQuestion}>
       <View style={{ gap: Spacing.four }}>
         <SegmentedControl options={PAYER_TYPES} value={form.payerType} onChange={form.setPayerType} />
 
@@ -100,7 +101,7 @@ export function PayerSheet({ form, visible, onClose }: Props) {
               </View>
             </ScrollView>
 
-            <Button onPress={onClose}>Tamam</Button>
+            <Button onPress={onClose}>{strings.common.done}</Button>
           </View>
         )}
       </View>

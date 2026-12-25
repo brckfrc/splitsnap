@@ -1,3 +1,4 @@
+import { strings } from '@/i18n';
 import { ArrowLeft, ArrowUpDown, ArrowUpRight, Receipt, TrendingUp, UserPlus } from '@/lib/icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState, useCallback, useMemo, useRef } from 'react';
@@ -78,7 +79,7 @@ export default function GroupDetailScreen() {
     }
     const sorted = [...payers].sort((a, b) => b.amount - a.amount);
     const mainPayerName = sorted[0].user?.name ?? '—';
-    return `${mainPayerName} + ${payers.length - 1} kişi`;
+    return strings.group.payerAndOthers(mainPayerName, payers.length - 1);
   }, []);
 
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -90,7 +91,7 @@ export default function GroupDetailScreen() {
     try {
       await splitData.loadExpensesForGroup(gid);
     } catch (e) {
-      notify.error('Yenilenemedi', apiErrorMessage(e, 'Kayıtlı bilgiler gösteriliyor. Lütfen tekrar deneyin.'));
+      notify.error(strings.common.refreshFailed, apiErrorMessage(e, strings.common.showingSavedData));
     } finally {
       setRefreshing(false);
     }
@@ -99,9 +100,9 @@ export default function GroupDetailScreen() {
   if (!group) {
     return (
       <SafeAreaView style={[styles.center, { backgroundColor: t.background }]}>
-        <Text style={{ color: t.mutedForeground }}>Grup bulunamadı</Text>
+        <Text style={{ color: t.mutedForeground }}>{strings.groups.notFound}</Text>
         <Button variant="secondary" onPress={() => goBackOr(router, '/groups')} style={{ marginTop: Spacing.four }}>
-          Geri
+          {strings.common.back}
         </Button>
       </SafeAreaView>
     );
@@ -142,10 +143,7 @@ export default function GroupDetailScreen() {
       // separate items, and single-text-field targets (WhatsApp, Notes) append the
       // URL a second time. Plain-text URLs still get linkified and previewed.
       await Share.share({
-        message:
-          `${inviter ? `${inviter} seni` : 'Seni'} "${groupName}" grubuna davet etti 💸\n\n` +
-          `${url}\n\n` +
-          `Uygulamadan katılmak için kod: ${code}`,
+        message: strings.group.invite(inviter, groupName, url, code),
       });
     } catch {
       /* kullanıcı iptal */
@@ -158,7 +156,7 @@ export default function GroupDetailScreen() {
         <View style={styles.headerTop}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Geri"
+            accessibilityLabel={strings.common.back}
             onPress={() => goBackOr(router, '/groups')}
             style={styles.backBtn}
           >
@@ -172,7 +170,7 @@ export default function GroupDetailScreen() {
               ]}
               selectable={canInvite}
               accessibilityLabel={
-                canInvite ? `Grup ${group.name}, davet kodu ${inviteCode}` : undefined
+                canInvite ? strings.group.withInviteCode(group.name, inviteCode) : undefined
               }
             >
               <Text style={[styles.title, { color: t.foreground }]} accessibilityRole="header" numberOfLines={1}>
@@ -194,7 +192,7 @@ export default function GroupDetailScreen() {
             {canInvite ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Davet kodunu paylaş"
+                accessibilityLabel={strings.group.shareInvite}
                 onPress={() => void shareInviteCode()}
                 style={({ pressed }) => [
                   styles.inviteIconBtn,
@@ -211,11 +209,11 @@ export default function GroupDetailScreen() {
           <PressableCard
             style={[styles.statCard, { borderColor: `${t.primary}33`, backgroundColor: `${t.primary}0D` }]}
             onPress={() => scrollRef.current?.scrollToEnd({ animated: true })}
-            accessibilityLabel="Harcamalar listesine git"
+            accessibilityLabel={strings.group.goToExpenses}
           >
             <View style={styles.statLabelRow}>
               <Receipt size={16} color={t.mutedForeground} />
-              <Text style={[styles.statLabel, { color: t.mutedForeground }]}>Toplam Harcama</Text>
+              <Text style={[styles.statLabel, { color: t.mutedForeground }]}>{strings.group.totalSpent}</Text>
             </View>
             <Text style={[styles.statValue, { color: t.primary }]}>{formatCurrencyTry(total)}</Text>
           </PressableCard>
@@ -226,11 +224,11 @@ export default function GroupDetailScreen() {
               balance < 0 && { borderColor: `${t.destructive}44`, backgroundColor: `${t.destructive}14` },
             ]}
             onPress={() => router.push(href(`/groups/${gid}/settlement`))}
-            accessibilityLabel="Ödeme özetine git"
+            accessibilityLabel={strings.group.goToSettlement}
           >
             <View style={styles.statLabelRow}>
               <TrendingUp size={16} color={t.mutedForeground} />
-              <Text style={[styles.statLabel, { color: t.mutedForeground }]}>Durumunuz</Text>
+              <Text style={[styles.statLabel, { color: t.mutedForeground }]}>{strings.group.yourStatus}</Text>
             </View>
             <Text
               style={[
@@ -242,7 +240,7 @@ export default function GroupDetailScreen() {
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <Text style={[styles.statHint, { color: t.mutedForeground }]}>
-                {balance > 0.01 ? 'Alacaklısınız' : balance < -0.01 ? 'Borçlusunuz' : 'Eşitsiniz'}
+                {balance > 0.01 ? strings.group.youAreOwed : balance < -0.01 ? strings.group.youOwe : strings.group.even}
               </Text>
               <ArrowUpRight size={14} color={t.mutedForeground} style={{ opacity: 0.6 }} />
             </View>
@@ -254,9 +252,9 @@ export default function GroupDetailScreen() {
             <Button
               style={styles.actionButtonFill}
               onPress={() => router.push(href(`/groups/${gid}/add-expense`))}
-              accessibilityLabel="Yeni harcama"
+              accessibilityLabel={strings.group.newExpense}
             >
-              + Harcama Ekle
+              {strings.group.addExpense}
             </Button>
           </View>
         </View>
@@ -268,7 +266,7 @@ export default function GroupDetailScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={t.primary} />}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.sectionTitle, { color: t.foreground }]}>Üyeler</Text>
+        <Text style={[styles.sectionTitle, { color: t.foreground }]}>{strings.group.members}</Text>
         <Card style={{ gap: Spacing.three }}>
           {(() => {
             const displayed = isMembersExpanded ? members : members.slice(0, 3);
@@ -300,14 +298,14 @@ export default function GroupDetailScreen() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.memberName, { color: t.foreground }]}>
-                    {m.user.name} {isMe && <Text style={{ color: t.mutedForeground, fontWeight: '400' }}>(Sen)</Text>}
+                    {m.user.name} {isMe && <Text style={{ color: t.mutedForeground, fontWeight: '400' }}>{strings.common.you}</Text>}
                   </Text>
                   <View style={styles.memberMeta}>
                     {isAdmin ? (
-                      <Text style={[styles.badge, { color: t.primary, borderColor: `${t.primary}55` }]}>Yönetici</Text>
+                      <Text style={[styles.badge, { color: t.primary, borderColor: `${t.primary}55` }]}>{strings.group.admin}</Text>
                     ) : null}
                     {left ? (
-                      <Text style={[styles.badge, { color: t.mutedForeground, borderColor: t.border }]}>Ayrıldı</Text>
+                      <Text style={[styles.badge, { color: t.mutedForeground, borderColor: t.border }]}>{strings.group.left}</Text>
                     ) : null}
                   </View>
                 </View>
@@ -321,14 +319,14 @@ export default function GroupDetailScreen() {
               style={{ paddingTop: Spacing.two, alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border, marginTop: Spacing.one }}
             >
               <Text style={{ color: t.primary, fontWeight: '600' }}>
-                {isMembersExpanded ? 'Daha Az Göster' : `Tümünü Gör (+${members.length - 3} kişi)`}
+                {isMembersExpanded ? strings.group.showLess : strings.group.showAllMembers(members.length - 3)}
               </Text>
             </Pressable>
           )}
         </Card>
 
         <View style={[styles.expensesHeader, { marginTop: Spacing.five }]}>
-          <Text style={[styles.sectionTitle, { color: t.foreground }]}>Harcamalar</Text>
+          <Text style={[styles.sectionTitle, { color: t.foreground }]}>{strings.group.expenses}</Text>
           {expenses.length > 1 ? (
             <Pressable
               onPress={toggleSortKey}
@@ -337,13 +335,13 @@ export default function GroupDetailScreen() {
               accessibilityRole="button"
               accessibilityLabel={
                 sortKey === 'spent'
-                  ? 'Harcama tarihine göre sıralı, eklenme tarihine geç'
-                  : 'Eklenme tarihine göre sıralı, harcama tarihine geç'
+                  ? strings.group.sortedBySpent
+                  : strings.group.sortedByAdded
               }
             >
               <ArrowUpDown size={14} color={t.mutedForeground} />
               <Text style={[styles.sortLabel, { color: t.mutedForeground }]}>
-                {sortKey === 'spent' ? 'Harcama tarihi' : 'Eklenme tarihi'}
+                {sortKey === 'spent' ? strings.group.spentDate : strings.group.addedDate}
               </Text>
             </Pressable>
           ) : null}
@@ -351,11 +349,11 @@ export default function GroupDetailScreen() {
         {expenses.length === 0 ? (
           <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: Spacing.seven, gap: Spacing.four }}>
             <Text style={{ fontSize: 48 }}>🧾</Text>
-            <Text style={{ color: t.mutedForeground, textAlign: 'center', fontSize: 16 }}>Bu grupta henüz harcama bulunmuyor.</Text>
+            <Text style={{ color: t.mutedForeground, textAlign: 'center', fontSize: 16 }}>{strings.group.noExpenses}</Text>
             <Button
               onPress={() => router.push(href(`/groups/${gid}/add-expense`))}
             >
-              İlk Harcamayı Ekle
+              {strings.group.addFirstExpense}
             </Button>
           </View>
         ) : (
@@ -365,7 +363,7 @@ export default function GroupDetailScreen() {
                 key={e.id}
                 onPress={() => router.push(href(`/groups/${gid}/expenses/${e.id}/edit`))}
                 accessibilityRole="button"
-                accessibilityLabel={`Harcama ${e.title}`}
+                accessibilityLabel={strings.group.expense(e.title)}
               >
                 <Card>
                   <View style={styles.expRow}>
@@ -376,7 +374,7 @@ export default function GroupDetailScreen() {
                       <Text style={[styles.expTitle, { color: t.foreground }]}>{e.title}</Text>
                       <Text style={[styles.expMeta, { color: t.mutedForeground }]}>
                         {sortKey === 'entered'
-                          ? `Eklendi ${formatShortDate(e.createdAt ?? e.date)}`
+                          ? strings.group.added(formatShortDate(e.createdAt ?? e.date))
                           : formatShortDate(e.date)}{' '}
                         · {getPayerDisplay(e.id)}
                       </Text>

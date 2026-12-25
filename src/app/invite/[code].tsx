@@ -14,6 +14,7 @@ import { useEffect, useRef } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 
+import { strings } from '@/i18n';
 import { href } from '@/lib/href';
 import { useAuth } from '@/contexts/auth-context';
 import { useTheme } from '@/hooks/use-theme';
@@ -51,11 +52,11 @@ export default function InviteDeepLinkScreen() {
       .joinByInviteCode(inviteCode)
       .then(() => reloadGroupsAndExpenses())
       .then(() => {
-        notify.success('Gruba katıldınız');
+        notify.success(strings.groups.joined);
         router.replace(href('/(app)/groups'));
       })
       .catch((e: unknown) => {
-        notify.error('Gruba katılınamadı', apiErrorMessage(e, 'Lütfen tekrar deneyin.'));
+        notify.error(strings.groups.joinFailed, apiErrorMessage(e, strings.common.tryAgain));
         router.replace(href('/(app)/groups'));
       });
   }, [initializing, user, code]);
@@ -63,7 +64,7 @@ export default function InviteDeepLinkScreen() {
   return (
     <View style={[styles.center, { backgroundColor: t.background }]}>
       <ActivityIndicator size="large" color={t.primary} />
-      <Text style={[styles.label, { color: t.mutedForeground }]}>Davet işleniyor…</Text>
+      <Text style={[styles.label, { color: t.mutedForeground }]}>{strings.groups.joining}</Text>
     </View>
   );
 }

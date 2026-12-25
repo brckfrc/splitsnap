@@ -1,4 +1,6 @@
-import { Check, ChevronRight, Key, LogOut, Monitor, Moon, Sun, User as UserIcon } from '@/lib/icons';
+import { language, strings } from '@/i18n';
+import { LANGUAGES } from '@/i18n/language';
+import { Check, ChevronRight, Key, Languages, LogOut, Monitor, Moon, Sun, User as UserIcon } from '@/lib/icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View, useColorScheme as useNativeColorScheme } from 'react-native';
@@ -6,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppBottomBar } from '@/components/app-bottom-bar';
 import { AppVersionLabel } from '@/components/app-version-label';
+import { LanguageSheet } from '@/components/profile/language-sheet';
 import { Card } from '@/components/ui/card';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { APP_TAB_BAR_CONTENT_INSET } from '@/constants/layout';
@@ -15,12 +18,15 @@ import { useTheme } from '@/hooks/use-theme';
 import { useAppSettingsStore } from '@/stores/app-settings-store';
 import { hasPasswordProvider } from '@/utils/social-auth';
 
+const languageName = LANGUAGES.find(({ code }) => code === language)?.name;
+
 export default function ProfileScreen() {
   const t = useTheme();
   const { user, signOutApp } = useAuth();
   const canChangePassword = hasPasswordProvider(user?.providers ?? []);
   const { themeMode, setThemeMode } = useAppSettingsStore();
   const [themeSheetVisible, setThemeSheetVisible] = useState(false);
+  const [languageSheetVisible, setLanguageSheetVisible] = useState(false);
 
   const handleThemePress = () => {
     setThemeSheetVisible(true);
@@ -29,16 +35,16 @@ export default function ProfileScreen() {
   const systemScheme = useNativeColorScheme();
   const themeLabel =
     themeMode === 'light'
-      ? 'Açık'
+      ? strings.profile.themeLight
       : themeMode === 'dark'
-      ? 'Koyu'
-      : `Sistem (${systemScheme === 'dark' ? 'Koyu' : 'Açık'})`;
+      ? strings.profile.themeDark
+      : strings.profile.themeSystem(systemScheme === 'dark');
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: t.background }]} edges={['top']}>
       <View style={[styles.header, { borderBottomColor: t.border }]}>
         <Text style={[styles.title, { color: t.foreground }]} accessibilityRole="header">
-          Profil
+          {strings.tabs.profile}
         </Text>
       </View>
 
@@ -54,12 +60,12 @@ export default function ProfileScreen() {
               })()}
             </Text>
           </View>
-          <Text style={[styles.userName, { color: t.foreground }]}>{user?.name ?? 'Kullanıcı'}</Text>
-          <Text style={[styles.userEmail, { color: t.mutedForeground }]}>{user?.email ?? 'E-posta tanımlı değil'}</Text>
+          <Text style={[styles.userName, { color: t.foreground }]}>{user?.name ?? strings.common.user}</Text>
+          <Text style={[styles.userEmail, { color: t.mutedForeground }]}>{user?.email ?? strings.profile.noEmail}</Text>
         </View>
 
         {/* HESAP (ACCOUNT) */}
-        <Text style={[styles.sectionTitle, { color: t.mutedForeground }]}>HESAP</Text>
+        <Text style={[styles.sectionTitle, { color: t.mutedForeground }]}>{strings.profile.account}</Text>
         <Card style={{ padding: 0, overflow: 'hidden' }}>
           <Pressable
             style={({ pressed }) => [styles.listItem, pressed && { backgroundColor: t.accent }]}
@@ -68,7 +74,7 @@ export default function ProfileScreen() {
             <View style={[styles.iconBox, { backgroundColor: t.primary }]}>
               <UserIcon size={16} color={t.primaryForeground} />
             </View>
-            <Text style={[styles.listLabel, { color: t.foreground }]}>Kişisel Bilgiler</Text>
+            <Text style={[styles.listLabel, { color: t.foreground }]}>{strings.profile.personalInfo}</Text>
             <ChevronRight size={18} color={t.mutedForeground} style={styles.chevron} />
           </Pressable>
           {canChangePassword ? (
@@ -81,7 +87,7 @@ export default function ProfileScreen() {
                 <View style={[styles.iconBox, { backgroundColor: t.primary }]}>
                   <Key size={16} color={t.primaryForeground} />
                 </View>
-                <Text style={[styles.listLabel, { color: t.foreground }]}>Şifre Değiştir</Text>
+                <Text style={[styles.listLabel, { color: t.foreground }]}>{strings.password.changeTitle}</Text>
                 <ChevronRight size={18} color={t.mutedForeground} style={styles.chevron} />
               </Pressable>
             </>
@@ -89,7 +95,7 @@ export default function ProfileScreen() {
         </Card>
 
         {/* UYGULAMA (APP SETTINGS) */}
-        <Text style={[styles.sectionTitle, { color: t.mutedForeground, marginTop: Spacing.four }]}>UYGULAMA</Text>
+        <Text style={[styles.sectionTitle, { color: t.mutedForeground, marginTop: Spacing.four }]}>{strings.profile.app}</Text>
         <Card style={{ padding: 0, overflow: 'hidden' }}>
           <Pressable
             style={({ pressed }) => [styles.listItem, pressed && { backgroundColor: t.accent }]}
@@ -104,28 +110,40 @@ export default function ProfileScreen() {
                 <Monitor size={16} color={t.background} />
               )}
             </View>
-            <Text style={[styles.listLabel, { color: t.foreground }]}>Tema</Text>
+            <Text style={[styles.listLabel, { color: t.foreground }]}>{strings.profile.theme}</Text>
             <Text style={[styles.listValue, { color: t.mutedForeground }]}>{themeLabel}</Text>
+            <ChevronRight size={18} color={t.mutedForeground} style={styles.chevron} />
+          </Pressable>
+          <View style={[styles.divider, { backgroundColor: t.border }]} />
+          <Pressable
+            style={({ pressed }) => [styles.listItem, pressed && { backgroundColor: t.accent }]}
+            onPress={() => setLanguageSheetVisible(true)}
+          >
+            <View style={[styles.iconBox, { backgroundColor: t.foreground }]}>
+              <Languages size={16} color={t.background} />
+            </View>
+            <Text style={[styles.listLabel, { color: t.foreground }]}>{strings.profile.language}</Text>
+            <Text style={[styles.listValue, { color: t.mutedForeground }]}>{languageName}</Text>
             <ChevronRight size={18} color={t.mutedForeground} style={styles.chevron} />
           </Pressable>
         </Card>
 
         {/* GÜVENLİK */}
-        <Text style={[styles.sectionTitle, { color: t.mutedForeground, marginTop: Spacing.four }]}>GÜVENLİK</Text>
+        <Text style={[styles.sectionTitle, { color: t.mutedForeground, marginTop: Spacing.four }]}>{strings.profile.security}</Text>
         <Card style={{ padding: 0, overflow: 'hidden' }}>
           <Pressable
             style={({ pressed }) => [styles.listItem, pressed && { backgroundColor: `${t.destructive}1A` }]}
             onPress={() => {
-              Alert.alert('Çıkış Yap', 'Hesabınızdan çıkmak istediğinize emin misiniz?', [
-                { text: 'İptal', style: 'cancel' },
-                { text: 'Çıkış Yap', style: 'destructive', onPress: () => void signOutApp() },
+              Alert.alert(strings.profile.signOut, strings.profile.signOutConfirm, [
+                { text: strings.common.cancel, style: 'cancel' },
+                { text: strings.profile.signOut, style: 'destructive', onPress: () => void signOutApp() },
               ]);
             }}
           >
             <View style={[styles.iconBox, { backgroundColor: t.destructive }]}>
               <LogOut size={16} color={t.destructiveForeground} />
             </View>
-            <Text style={[styles.listLabel, { color: t.destructive, fontWeight: '600' }]}>Çıkış Yap</Text>
+            <Text style={[styles.listLabel, { color: t.destructive, fontWeight: '600' }]}>{strings.profile.signOut}</Text>
           </Pressable>
         </Card>
 
@@ -137,7 +155,7 @@ export default function ProfileScreen() {
       <BottomSheet
         visible={themeSheetVisible}
         onClose={() => setThemeSheetVisible(false)}
-        title="Uygulama Teması"
+        title={strings.profile.themeTitle}
       >
         <View style={{ gap: Spacing.one }}>
           <Pressable
@@ -155,7 +173,7 @@ export default function ProfileScreen() {
               <Monitor size={16} color={t.primaryForeground} />
             </View>
             <Text style={[styles.themeOptionText, { color: t.foreground }]}>
-              Sistem ({systemScheme === 'dark' ? 'Koyu' : 'Açık'})
+              {strings.profile.themeSystem(systemScheme === 'dark')}
             </Text>
             {themeMode === 'system' && <Check size={18} color={t.primary} />}
           </Pressable>
@@ -174,7 +192,7 @@ export default function ProfileScreen() {
             <View style={[styles.iconBox, { backgroundColor: t.primary }]}>
               <Sun size={16} color={t.primaryForeground} />
             </View>
-            <Text style={[styles.themeOptionText, { color: t.foreground }]}>Açık</Text>
+            <Text style={[styles.themeOptionText, { color: t.foreground }]}>{strings.profile.themeLight}</Text>
             {themeMode === 'light' && <Check size={18} color={t.primary} />}
           </Pressable>
 
@@ -192,7 +210,7 @@ export default function ProfileScreen() {
             <View style={[styles.iconBox, { backgroundColor: t.primary }]}>
               <Moon size={16} color={t.primaryForeground} />
             </View>
-            <Text style={[styles.themeOptionText, { color: t.foreground }]}>Koyu</Text>
+            <Text style={[styles.themeOptionText, { color: t.foreground }]}>{strings.profile.themeDark}</Text>
             {themeMode === 'dark' && <Check size={18} color={t.primary} />}
           </Pressable>
 
@@ -205,10 +223,11 @@ export default function ProfileScreen() {
             ]}
             onPress={() => setThemeSheetVisible(false)}
           >
-            <Text style={[styles.sheetCancelText, { color: t.destructive }]}>Vazgeç</Text>
+            <Text style={[styles.sheetCancelText, { color: t.destructive }]}>{strings.common.dismiss}</Text>
           </Pressable>
         </View>
       </BottomSheet>
+      <LanguageSheet visible={languageSheetVisible} onClose={() => setLanguageSheetVisible(false)} />
       <AppBottomBar />
     </SafeAreaView>
   );

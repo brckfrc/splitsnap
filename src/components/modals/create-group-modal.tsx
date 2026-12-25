@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input, KeyboardDoneToolbar } from '@/components/ui/input';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { strings } from '@/i18n';
 import { MAX_GROUP_DESCRIPTION_LENGTH, MAX_GROUP_NAME_LENGTH } from '@/utils/validation';
 
 type Props = {
@@ -33,21 +34,21 @@ export function CreateGroupModal({
   const t = useTheme();
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} title="Yeni Grup">
+    <BottomSheet visible={visible} onClose={onClose} title={strings.groups.newGroup}>
       <KeyboardDoneToolbar />
       <View style={styles.body}>
         <Input
-          label="Grup adı"
+          label={strings.groups.name}
           value={name}
           onChangeText={onChangeName}
-          placeholder="Örn. Hafta sonu gezisi"
+          placeholder={strings.groups.namePlaceholder}
           maxLength={MAX_GROUP_NAME_LENGTH}
         />
         <Input
-          label="Açıklama (isteğe bağlı)"
+          label={strings.groups.description}
           value={description}
           onChangeText={onChangeDescription}
-          placeholder="Kısa not"
+          placeholder={strings.groups.descriptionPlaceholder}
           multiline
           maxLength={MAX_GROUP_DESCRIPTION_LENGTH}
         />
@@ -58,10 +59,10 @@ export function CreateGroupModal({
         ) : null}
         <View style={styles.actions}>
           <Button variant="secondary" flex={1} onPress={onClose} disabled={submitting}>
-            İptal
+            {strings.common.cancel}
           </Button>
           <Button flex={1} loading={submitting} onPress={onSubmit} disabled={!name.trim() || submitting}>
-            Oluştur
+            {strings.groups.create}
           </Button>
         </View>
       </View>

@@ -31,6 +31,7 @@ import { PasswordStrengthMeter } from '@/components/ui/password-strength-meter';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useTheme } from '@/hooks/use-theme';
+import { strings } from '@/i18n';
 import { href } from '@/lib/href';
 import { setNewPassword, verifyRecoveryLink } from '@/services/auth';
 import { pendingRecoveryStore } from '@/stores/pending-recovery-store';
@@ -102,7 +103,7 @@ export default function ResetPasswordScreen() {
     const pwErr = validateNewPassword(password);
     if (pwErr) setPasswordError(pwErr);
     const mismatch = password !== confirm;
-    if (mismatch) setConfirmError('Şifreler eşleşmiyor.');
+    if (mismatch) setConfirmError(strings.password.mismatch);
     if (pwErr || mismatch) return;
 
     setSaving(true);
@@ -117,7 +118,7 @@ export default function ResetPasswordScreen() {
         return;
       }
       pendingRecoveryStore.clear();
-      notify.success('Şifreniz değiştirildi', 'Lütfen yeni şifrenizle giriş yapın.');
+      notify.success(strings.password.changed, strings.auth.signInWithNewPassword);
       // Sign out everywhere and sign in again, as change-password.tsx does:
       // the login form is where iOS offers to update the saved password, which
       // for someone who forgot theirs is most likely the stale one. Leave the
@@ -148,9 +149,9 @@ export default function ResetPasswordScreen() {
   if (phase === 'verifying') {
     return (
       <View style={[styles.center, { backgroundColor: t.background }]}>
-        <ActivityIndicator size="large" accessibilityLabel="Bağlantı doğrulanıyor" />
+        <ActivityIndicator size="large" accessibilityLabel={strings.auth.verifyingLink} />
         <Text style={[styles.hint, { color: t.mutedForeground, marginTop: Spacing.four }]}>
-          Bağlantı doğrulanıyor…
+          {strings.auth.verifyingLink}
         </Text>
       </View>
     );
@@ -161,7 +162,7 @@ export default function ResetPasswordScreen() {
       <SafeAreaView style={[styles.safe, { backgroundColor: t.background }]} edges={['top', 'bottom']}>
         <View style={styles.invalid}>
           <Text style={[styles.title, { color: t.foreground }]} accessibilityRole="header">
-            Bağlantı Geçersiz
+            {strings.auth.linkInvalid}
           </Text>
           <Text style={[styles.hint, { color: t.mutedForeground, textAlign: 'center' }]}>
             {linkError}
@@ -169,12 +170,12 @@ export default function ResetPasswordScreen() {
           <Button
             size="lg"
             onPress={() => router.replace(href('/forgot-password'))}
-            accessibilityLabel="Yeni sıfırlama e-postası iste"
+            accessibilityLabel={strings.auth.requestNewReset}
           >
-            Yeni E-posta İste
+            {strings.auth.requestNewReset}
           </Button>
-          <Button variant="ghost" onPress={() => router.replace(href('/'))} accessibilityLabel="Girişe dön">
-            Girişe Dön
+          <Button variant="ghost" onPress={() => router.replace(href('/'))} accessibilityLabel={strings.auth.backToSignIn}>
+            {strings.auth.backToSignIn}
           </Button>
         </View>
       </SafeAreaView>
@@ -185,7 +186,7 @@ export default function ResetPasswordScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: t.background }]} edges={['top', 'bottom']}>
       <View style={[styles.topBar, { borderBottomColor: t.border }]}>
         <Text style={[styles.topTitle, { color: t.foreground }]} accessibilityRole="header">
-          Yeni Şifre Belirle
+          {strings.auth.resetTitle}
         </Text>
       </View>
 
@@ -194,16 +195,17 @@ export default function ResetPasswordScreen() {
           <Text style={[styles.hint, { color: t.mutedForeground }]}>
             {user?.email ? (
               <>
-                <Text style={{ color: t.foreground, fontWeight: '600' }}>{user.email}</Text> hesabı için
-                yeni bir şifre belirleyin.
+                {strings.auth.resetFor.before}
+                <Text style={{ color: t.foreground, fontWeight: '600' }}>{user.email}</Text>
+                {strings.auth.resetFor.after}
               </>
             ) : (
-              'Hesabınız için yeni bir şifre belirleyin.'
+              strings.auth.resetForAccount
             )}
           </Text>
 
           <Input
-            label="Yeni Şifre"
+            label={strings.fields.newPassword}
             testID="reset-password"
             value={password}
             onChangeText={setPassword}
@@ -218,7 +220,7 @@ export default function ResetPasswordScreen() {
           <PasswordStrengthMeter password={password} />
 
           <Input
-            label="Yeni Şifre (Tekrar)"
+            label={strings.fields.newPasswordAgain}
             testID="reset-password-confirm"
             value={confirm}
             onChangeText={setConfirm}
@@ -243,19 +245,19 @@ export default function ResetPasswordScreen() {
             loading={saving}
             disabled={leaving}
             onPress={onSubmit}
-            accessibilityLabel="Yeni şifreyi kaydet"
+            accessibilityLabel={strings.auth.savePassword}
             style={{ marginTop: Spacing.two }}
           >
-            Şifreyi Kaydet
+            {strings.auth.savePassword}
           </Button>
           <Button
             variant="ghost"
             loading={leaving}
             disabled={saving}
             onPress={onCancel}
-            accessibilityLabel="Vazgeç ve çıkış yap"
+            accessibilityLabel={strings.auth.leaveReset}
           >
-            Vazgeç
+            {strings.common.dismiss}
           </Button>
         </ScrollView>
       </KeyboardAvoidingView>

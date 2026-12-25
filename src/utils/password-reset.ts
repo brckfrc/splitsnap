@@ -1,3 +1,5 @@
+import { strings } from '@/i18n';
+
 /**
  * Pure helpers for the password-reset flow (no Supabase client, no React),
  * so they can be unit-tested.
@@ -15,9 +17,9 @@ export function sanitizeOtpInput(raw: string): string {
 }
 
 export function validateOtpCode(code: string): string | null {
-  if (!code) return 'Kod gerekli.';
+  if (!code) return strings.auth.codeRequired;
   if (!/^\d+$/.test(code) || code.length < OTP_MIN_LENGTH || code.length > OTP_MAX_LENGTH) {
-    return 'E-postadaki kodu eksiksiz girin.';
+    return strings.auth.codeIncomplete;
   }
   return null;
 }
@@ -43,33 +45,33 @@ type AuthErrorLike = { code?: string; status?: number; name?: string; message?: 
 
 /** Turkish message for the auth errors the reset flow can hit. */
 export function passwordResetErrorMessage(error: AuthErrorLike): string {
-  if (!error) return 'Bir hata oluştu. Lütfen tekrar deneyin.';
+  if (!error) return strings.common.somethingWentWrong;
   switch (error.code) {
     case 'otp_expired':
-      return 'Bağlantının ya da kodun süresi dolmuş veya daha önce kullanılmış. Yeni bir e-posta isteyin.';
+      return strings.auth.resetExpired;
     case 'over_email_send_rate_limit':
     case 'over_request_rate_limit':
-      return 'Çok fazla deneme yapıldı. Lütfen biraz bekleyip tekrar deneyin.';
+      return strings.auth.tooManyAttempts;
     case 'same_password':
-      return 'Yeni şifre eski şifrenizden farklı olmalıdır.';
+      return strings.auth.passwordSameAsOld;
     case 'weak_password':
-      return 'Bu şifre çok zayıf. Daha güçlü bir şifre seçin.';
+      return strings.auth.passwordTooWeak;
     case 'email_address_invalid':
     case 'validation_failed':
-      return 'Geçerli bir e-posta adresi girin.';
+      return strings.validation.emailInvalid;
     case 'email_address_not_authorized':
-      return 'E-posta şu an gönderilemiyor. Lütfen daha sonra tekrar deneyin.';
+      return strings.auth.emailCannotBeSent;
     case 'session_not_found':
     case 'session_expired':
-      return 'Oturumun süresi doldu. Lütfen yeni bir sıfırlama e-postası isteyin.';
+      return strings.auth.resetSessionExpired;
     default:
       break;
   }
   if (error.status === 429) {
-    return 'Çok fazla deneme yapıldı. Lütfen biraz bekleyip tekrar deneyin.';
+    return strings.auth.tooManyAttempts;
   }
   if (error.name === 'AuthRetryableFetchError' || error.status === 0) {
-    return 'Bağlantı kurulamadı. İnternet bağlantınızı kontrol edin.';
+    return strings.common.noConnection;
   }
-  return 'Bir hata oluştu. Lütfen tekrar deneyin.';
+  return strings.common.somethingWentWrong;
 }

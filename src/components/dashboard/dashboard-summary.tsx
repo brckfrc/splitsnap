@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
 import { BalanceGroupsSheet } from '@/components/dashboard/balance-groups-sheet';
+import { strings } from '@/i18n';
 import { ChevronRight } from '@/lib/icons';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -45,12 +46,12 @@ export function DashboardSummary() {
           <View style={styles.actionCardInner}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.actionTitle, { color: t.destructive }]}>
-                Ödenmemiş Borçların
+                {strings.dashboard.debtsTitle}
               </Text>
               <Text style={[styles.actionSub, { color: t.mutedForeground }]}>
                 {groupsIOwe.length === 1
                   ? groupsIOwe[0].group.name
-                  : `${groupsIOwe.length} grupta bekliyor`}
+                  : strings.dashboard.inGroups(groupsIOwe.length)}
               </Text>
             </View>
             <View style={{ alignItems: 'flex-end', gap: 2 }}>
@@ -64,7 +65,7 @@ export function DashboardSummary() {
                   {formatCurrency(total, currency)}
                 </Text>
               ))}
-              <Text style={[styles.actionCta, { color: t.destructive }]}>Öde →</Text>
+              <Text style={[styles.actionCta, { color: t.destructive }]}>{strings.dashboard.pay}</Text>
             </View>
           </View>
         </Pressable>
@@ -72,12 +73,12 @@ export function DashboardSummary() {
 
       {/* Overview: General Balance + This Month in one card */}
       <Card>
-        <Text style={[styles.sectionTitle, { color: t.mutedForeground }]}>Genel Bakiye</Text>
+        <Text style={[styles.sectionTitle, { color: t.mutedForeground }]}>{strings.dashboard.balance.toLocaleUpperCase(strings.locale)}</Text>
         {!hasAnyExpenses ? (
-          <Text style={[styles.emptyLine, { color: t.mutedForeground }]}>Henüz harcama yok</Text>
+          <Text style={[styles.emptyLine, { color: t.mutedForeground }]}>{strings.dashboard.noExpenses}</Text>
         ) : balanceBuckets.length === 0 ? (
           <View style={styles.balanceRow}>
-            <Text style={[styles.balanceLabel, { color: t.mutedForeground }]}>Borçların temiz</Text>
+            <Text style={[styles.balanceLabel, { color: t.mutedForeground }]}>{strings.dashboard.noDebts}</Text>
           </View>
         ) : (
           balanceBuckets.map((bucket) => {
@@ -90,9 +91,9 @@ export function DashboardSummary() {
                   disabled={bucket.credit <= 0}
                   onPress={() => openBalance('credit', creditGroups)}
                   accessibilityRole="button"
-                  accessibilityLabel="Alacak detayı"
+                  accessibilityLabel={strings.dashboard.creditDetails}
                 >
-                  <Text style={[styles.statLabel, { color: t.mutedForeground }]}>Alacak</Text>
+                  <Text style={[styles.statLabel, { color: t.mutedForeground }]}>{strings.dashboard.credit}</Text>
                   <View style={styles.statValueRow}>
                     <Text style={[styles.statValue, { color: t.positive }]}>
                       {formatCurrency(bucket.credit, bucket.currency)}
@@ -106,9 +107,9 @@ export function DashboardSummary() {
                   disabled={bucket.debt <= 0}
                   onPress={() => openBalance('debt', debtGroups)}
                   accessibilityRole="button"
-                  accessibilityLabel="Borç detayı"
+                  accessibilityLabel={strings.dashboard.debtDetails}
                 >
-                  <Text style={[styles.statLabel, { color: t.mutedForeground }]}>Borç</Text>
+                  <Text style={[styles.statLabel, { color: t.mutedForeground }]}>{strings.dashboard.debt}</Text>
                   <View style={styles.statValueRow}>
                     <Text style={[styles.statValue, { color: t.destructive }]}>
                       {formatCurrency(bucket.debt, bucket.currency)}
@@ -125,7 +126,7 @@ export function DashboardSummary() {
 
         <View style={styles.monthRow}>
           <Text style={[styles.sectionTitle, styles.sectionTitleInline, { color: t.mutedForeground }]}>
-            Bu ayki harcaman
+            {strings.dashboard.thisMonth.toLocaleUpperCase(strings.locale)}
           </Text>
           {thisMonthBuckets.length === 0 ? (
             <Text style={[styles.emptyLine, { color: t.mutedForeground }]}>—</Text>
@@ -145,7 +146,7 @@ export function DashboardSummary() {
       {recentActivity.length > 0 && (
         <Card style={{ padding: 0, overflow: 'hidden' }}>
           <Text style={[styles.sectionTitle, { color: t.mutedForeground, margin: Spacing.four, marginBottom: Spacing.two }]}>
-            Son Hareketler
+            {strings.dashboard.recent.toLocaleUpperCase(strings.locale)}
           </Text>
           {recentActivity.map((item, index) => (
             <Pressable
@@ -193,7 +194,6 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 12,
     fontWeight: '600',
-    textTransform: 'uppercase',
     letterSpacing: 0.5,
     marginBottom: Spacing.two,
   },

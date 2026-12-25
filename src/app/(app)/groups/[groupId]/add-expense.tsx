@@ -13,6 +13,7 @@ import { useExpenseForm } from '@/hooks/use-expense-form';
 import { useGroupAggregates } from '@/hooks/use-group-aggregates';
 import { useReceiptScan } from '@/hooks/use-receipt-scan';
 import { useTheme } from '@/hooks/use-theme';
+import { strings } from '@/i18n';
 import { uploadReceipt } from '@/services/receipts';
 import { splitData } from '@/services/split-data';
 import { apiErrorMessage } from '@/utils/api-errors';
@@ -39,7 +40,7 @@ export default function AddExpenseScreen() {
 
   async function submit() {
     if (!user) {
-      notify.error('Giriş yapmanız gerekiyor');
+      notify.error(strings.auth.signInRequired);
       return;
     }
     const payload = form.validate();
@@ -67,11 +68,11 @@ export default function AddExpenseScreen() {
         receiptStoragePath,
         ocrSuggestions: receipt.suggestions,
       });
-      if (receiptFailed) notify.error('Fiş yüklenemedi', 'Harcama kaydedildi, ama fiş fotoğrafı eklenemedi.');
-      else notify.success('Harcama kaydedildi');
+      if (receiptFailed) notify.error(strings.expense.receiptNotUploaded, strings.expense.receiptNotAttached);
+      else notify.success(strings.expense.saved);
       goBackOr(router, `/groups/${gid}`);
     } catch (e) {
-      notify.error('Harcama kaydedilemedi', apiErrorMessage(e, 'Lütfen tekrar deneyin.'));
+      notify.error(strings.expense.notSaved, apiErrorMessage(e, strings.common.tryAgain));
     } finally {
       setSubmitting(false);
     }
@@ -80,9 +81,9 @@ export default function AddExpenseScreen() {
   if (!group) {
     return (
       <SafeAreaView style={[styles.center, { backgroundColor: t.background }]}>
-        <Text style={{ color: t.mutedForeground }}>Grup bulunamadı</Text>
+        <Text style={{ color: t.mutedForeground }}>{strings.groups.notFound}</Text>
         <Button variant="secondary" onPress={() => goBackOr(router, '/groups')} style={{ marginTop: Spacing.four }}>
-          Geri
+          {strings.common.back}
         </Button>
       </SafeAreaView>
     );
@@ -91,7 +92,7 @@ export default function AddExpenseScreen() {
   return (
     <ExpenseForm
       form={form}
-      heading="Yeni Harcama"
+      heading={strings.expense.newTitle}
       afterDetails={<ReceiptScanSection receipt={receipt} onOpen={() => setViewerOpen(true)} />}
       onDatePicked={receipt.markDateTouched}
       onSubmit={() => void submit()}

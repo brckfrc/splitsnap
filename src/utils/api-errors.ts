@@ -1,3 +1,4 @@
+import { strings } from '@/i18n';
 import { NETWORK_ERROR_MESSAGE } from '@/utils/async';
 
 /**
@@ -8,10 +9,10 @@ export class UserFacingError extends Error {
   readonly name = 'UserFacingError';
 }
 
-const NOT_ALLOWED = 'Bu işlem için yetkiniz yok. Hâlâ grubun üyesi olduğunuzdan emin olun.';
-const SESSION_EXPIRED = 'Oturumunuzun süresi doldu. Lütfen yeniden giriş yapın.';
-const BAD_AMOUNT = 'Tutar geçersiz. Kontrol edip tekrar deneyin.';
-const MEMBER_LEFT = 'Seçtiğiniz kişilerden biri artık bu grupta değil. Grubu yenileyip tekrar deneyin.';
+const NOT_ALLOWED = strings.apiErrors.notAllowed;
+const SESSION_EXPIRED = strings.apiErrors.sessionExpired;
+const BAD_AMOUNT = strings.apiErrors.badAmount;
+const MEMBER_LEFT = strings.apiErrors.memberLeft;
 
 /**
  * What the database functions and our own services raise (`raise exception
@@ -19,17 +20,17 @@ const MEMBER_LEFT = 'Seçtiğiniz kişilerden biri artık bu grupta değil. Grub
  * column after the code, so these match anywhere in the message.
  */
 const CODES: [RegExp, string][] = [
-  [/empty_title/, 'Harcama için bir başlık girin.'],
-  [/empty_name/, 'Grup için bir ad girin.'],
-  [/empty_code/, 'Davet kodunu girin.'],
-  [/invalid_invite_code/, 'Geçersiz davet kodu veya grup bulunamadı.'],
-  [/no_shares/, 'En az bir katılımcı seçin.'],
-  [/no_payers/, 'Ödeyen kişiyi seçin.'],
-  [/_total_mismatch/, 'Girilen tutarların toplamı harcama tutarına eşit olmalı.'],
+  [/empty_title/, strings.apiErrors.emptyTitle],
+  [/empty_name/, strings.apiErrors.emptyName],
+  [/empty_code/, strings.apiErrors.emptyCode],
+  [/invalid_invite_code/, strings.apiErrors.invalidInviteCode],
+  [/no_shares/, strings.apiErrors.noShares],
+  [/no_payers/, strings.apiErrors.noPayers],
+  [/_total_mismatch/, strings.apiErrors.totalMismatch],
   [/invalid_(\w+_)?amount/, BAD_AMOUNT],
   [/_not_in_group/, MEMBER_LEFT],
-  [/expense_not_found/, 'Bu harcama bulunamadı. Silinmiş olabilir.'],
-  [/invalid_receipt_path/, 'Fiş bu harcamaya eklenemedi. Fişi kaldırıp tekrar deneyin.'],
+  [/expense_not_found/, strings.apiErrors.expenseNotFound],
+  [/invalid_receipt_path/, strings.apiErrors.invalidReceipt],
   [/not_group_member|not_authorized|unauthorized|row-level security|permission denied/, NOT_ALLOWED],
   [/jwt expired|invalid jwt|jwt is expired|refresh token/, SESSION_EXPIRED],
   [/network request failed|failed to fetch|network connection was lost|internet connection|timed? ?out/, NETWORK_ERROR_MESSAGE],

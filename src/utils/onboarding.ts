@@ -3,6 +3,7 @@
  * (no Supabase client, no React), so they can be unit-tested cleanly.
  */
 
+import { strings } from '@/i18n';
 import { passwordResetErrorMessage } from '@/utils/password-reset';
 
 /**
@@ -64,12 +65,12 @@ export function isEmailNotConfirmedError(error: AuthErrorLike): boolean {
 
 /** Turkish message for auth errors during email confirmation and resend. */
 export function emailVerificationErrorMessage(error: AuthErrorLike): string {
-  if (!error) return 'Bir hata oluştu. Lütfen tekrar deneyin.';
+  if (!error) return strings.common.somethingWentWrong;
   if (error.code === 'otp_expired') {
-    return 'Doğrulama bağlantısının ya da kodunun süresi dolmuş veya daha önce kullanılmış. Yeni bir e-posta isteyin.';
+    return strings.auth.verificationExpired;
   }
   if (error.code === 'email_not_confirmed') {
-    return 'E-posta adresiniz henüz doğrulanmamış. E-postanızdaki bağlantıya dokunun veya kodu girin.';
+    return strings.auth.notVerified;
   }
   return passwordResetErrorMessage(error);
 }
