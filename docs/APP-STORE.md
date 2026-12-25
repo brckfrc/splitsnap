@@ -244,7 +244,7 @@ Ekran görüntüleri için gerçekçi veri üreten betikler `supabase/seed-local
 | Betik | İşi |
 |---|---|
 | `screenshot-seed.sql` | 5 test hesabı için 3 grup, harcamalar, ödeşme kaydı oluşturur |
-| `screenshot-refresh-dates.sql` | Tarihleri bugüne kaydırır; "Bu ayki harcaman" ve "Bugün / Dün" etiketleri tazelenir |
+| `screenshot-refresh-dates.sql` | Tarihleri bugüne kaydırır; "Bu ayki harcamanız" ve "Bugün / Dün" etiketleri tazelenir |
 | `screenshot-teardown.sql` | Hepsini siler |
 
 Hesaplar panelden **Authentication > Users > Add user** ile ("Auto Confirm User" işaretli) açılır. Kare çekmeden önce `screenshot-refresh-dates.sql` çalıştır.
