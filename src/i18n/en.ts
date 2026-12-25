@@ -169,7 +169,7 @@ export const en: Strings = {
       'This account could not be matched with another sign-in method. Please try signing in with your email and password.',
     appleProblem: 'There was a problem with Sign in with Apple. Please try again.',
     securityCheckFailed: 'The security check failed. Please try again.',
-    appleRequired: 'You need to verify with Apple to delete your Apple account link.',
+    appleRequired: 'You need to verify with Apple to delete this account.',
     appleRevokeNotConfigured: 'Unlinking Apple is not set up on the server right now. Please try again later.',
     appleRevokeFailed: 'The Apple link could not be removed. Please try again.',
     sessionNotVerified: 'Your session could not be verified. Please sign in again and retry.',
