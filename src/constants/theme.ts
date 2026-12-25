@@ -7,26 +7,7 @@ import { Radii, type TokenScheme } from '@/theme/tokens';
 
 export { Radii };
 
-export type AppThemeColors = TokenScheme & {
-  /** @deprecated use foreground */
-  text: string;
-  /** @deprecated use mutedForeground */
-  textSecondary: string;
-  /** @deprecated use muted */
-  backgroundElement: string;
-  /** @deprecated use accent */
-  backgroundSelected: string;
-};
-
-export function extendLegacy(tokens: TokenScheme): AppThemeColors {
-  return {
-    ...tokens,
-    text: tokens.foreground,
-    textSecondary: tokens.mutedForeground,
-    backgroundElement: tokens.muted,
-    backgroundSelected: tokens.accent,
-  };
-}
+export type AppThemeColors = TokenScheme;
 
 export const Spacing = {
   half: 2,

@@ -435,13 +435,10 @@ Card Stack UI (which retunes the sheets these screens embed).
   (`delete-account.tsx` signs out first, and the auth layout redirects away; carry a one-time
   message into login instead, as the password-reset flow does with its toast). `needs: ExpenseForm
   extraction · blocks: nothing`
-- **[🧹 Medium] Finish the Tamagui removal.** `hooks/use-theme.ts` still resolves themes through
-  Tamagui's `useTheme` + `getVariableValue`, and `app/_layout.tsx` still wraps in
-  `TamaguiProvider`. Five Tamagui packages + the `@tamagui/portal` `overrides` are load-bearing for
-  a design system already replaced. *Fix:* have `use-theme.ts` read `LightTokens` / `DarkTokens`
-  from `theme/tokens.ts` off `useColorScheme` directly (also removes the `as never` casts), drop the
-  provider, then remove the packages and the dead themed components below. `needs: nothing · blocks:
-  dead-file cleanup`
+- **[🧹 Medium] Finish the Tamagui removal.** `needs: nothing · blocks: nothing`
+  - **[Code done · 2026-12-23, after 1.4.0]** `useTheme()` reads the tokens directly, the provider,
+    config, babel plugin, `overrides` and five packages (209 with their dependencies) are gone, and
+    so are the Inter font files, which no text used. The native fingerprint did not change.
 - **[🧹 Low] Delete dead files and unused dependencies.** The unused components, `Colors`,
   `Fonts`, `BottomTabInset`, `MaxContentWidth` and `userById` are gone (2026-12-23). **Left:**
   `expo-device`, which nothing imports. It is a native module, so removing it changes the
