@@ -159,7 +159,12 @@ export function ExpenseForm({
                 accessibilityRole="button"
                 accessibilityLabel={strings.fields.pickDate}
               >
-                <Text style={{ color: t.foreground, fontSize: 16 }}>
+                <Text
+                  // "30 September 2026" does not fit at full size.
+                  adjustsFontSizeToFit
+                  numberOfLines={1}
+                  style={{ color: t.foreground, fontSize: 16 }}
+                >
                   {form.date.toLocaleDateString(strings.locale, { day: 'numeric', month: 'long', year: 'numeric' })}
                 </Text>
               </Pressable>
