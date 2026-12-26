@@ -65,16 +65,18 @@ App Store text, release notes, website, README) so nothing users or readers see 
   reconciles with its own headline; stale suggestions can't book silent overpayments), and the Sprint #5
   fixes (old-client payer preservation, sub-kuruş equal split, `UIScene` lifecycle, local-first stack,
   Expo SDK 58 upgrade) are all merged to `main` and verified.
-- **Next steps (written 2026-12-25, start here):**
-  1. After the first night on our server: memory during the backup, update and scan jobs, the database dump inside the
-     restic snapshot, monitor history, container restarts.
-  2. While 1.4.0 is in review: no risky server changes.
-  3. When 1.4.0 is live: the "update the app" text on the old hosted project; PR #95 as the first OTA; then the "update
-     required" screen (Sprint #15).
-  4. Clean the names of the four accounts deleted before 2026-12-25 (Sprint #15, needs the developer's OK).
-  5. Restic restore drill, health monitors, hourly dump, image scan (Sprint #15; the server side is listed in BORAKDEV
-     `docs/12` §0).
-  6. Talk through Sprint #9 (network, local data) with the developer before building it.
+- **Next steps (written 2026-12-26, start here):**
+  1. First OTA (`mode=ota`) from `main` as it is: PR #95 is its only app change. Merge no other app PR before it.
+  2. The "update the app" text on the old hosted project (needs the developer's OK).
+  3. PR #103 ("update required" screen), then deploy the website from `main`, then PRs #104, #105, #106 and #108 in that
+     order (each contains the ones before it), then the second OTA.
+  4. PR #107 (session encryption) only after an update on a real phone kept the session.
+  5. PR #110 (English) last: it changes the native fingerprint, so it needs a store build. Make that build on EAS, not on
+     the Mac: the OTA fingerprint gate reads the newest production build on EAS and does not see local ones. After it is
+     merged, 1.4.0 gets no more OTA updates.
+  6. Server side: health monitors and image scan rules (BORAKDEV `docs/12` §0). The restore drill and the hourly dump are
+     done (2026-12-25).
+  7. Talk through Sprint #9 (network, local data) with the developer before building it; PR #106 has four open questions.
 - **Where we left off (2026-11-30, updated 2026-12-25):**
   - **Sprint #13 is closed** (pulled ahead of #6): [`docs/changelog/sprint_13_test_harness_ci.md`](docs/changelog/sprint_13_test_harness_ci.md), including its follow-ups. On `main` since then: required CI on every PR (Jest, SQL suites, Expo pin check), Renovate auto-merge for safe updates, the one-button Release workflow with a hosted `splitsnap-staging` project and cloud Maestro, release tags, PolyForm Noncommercial license, `docs/RELEASE_NOTES.md`, `docs/store-assets/listing.md`. The `dev` branch is gone: feature branch from `main` → PR → `main`.
   - **`1.2.1` Build 17 is live on the App Store** (submitted 2026-11-24, released about 1–2 days later; tag `v1.2.1-build.17` on `1895c96`). How it got there: the Maestro failures on the `xcode-27` runner (iOS 27.2) were the flow's `APP_TARGET` default overriding `-e` (PR #38) and the password tap leaving the focus in the e-mail field (PR #39). A screenshot of the latter showed the staging password in a public artifact; the artifacts were deleted, `STAGING_TEST_PASSWORD` was rotated, and the workflow now uploads only one guarded post-login screenshot (PR #41). One add-expense failure (run 45082263230) did not repeat; watch for it. Run 45120484680 built Build 17, but the upload failed on an unsigned Apple agreement; after it was accepted the build was uploaded by hand (`eas submit --id`). The workflow now reuses builds when no app file changed and uploads as a separate step, so a rerun would have done the same (`scripts/reusable-eas-build.sh`, PR #42).
@@ -89,10 +91,9 @@ App Store text, release notes, website, README) so nothing users or readers see 
   - **2026-12-15:** OTA updates (PR #74) and email verification + onboarding (PR #75) are on `main`; the simulator checklist passed on the local stack. Site deployed (privacy policy's EAS Update line, `/verify-email` fallback page, AASA path). Production Dashboard: `https://splitsnap.borak.dev/verify-email` added to the redirect URLs and the Confirm signup template saved; **Confirm email stays off until 1.4.0 is live** (1.3.2 has no verification screen). Toolchain moved to Xcode 27.3 / iOS 27.3, `ios:27` is the iPhone 18 Pro Max (PR #76). A Supabase Disk IO budget warning on 2026-12-14 came from one burst around 23:00 the day before, not the warmup probe's steady load; the monitor stays. 1.4.0 prep: version bumped; next the Release workflow with `mode=build`, then the phone check.
   - **2026-12-23:** 1.4.0 grew: Apple and Google sign-in (PR #78) and encrypted session storage (PR #79) ship with OTA and onboarding. Provider setup is done on production (Google and Apple providers, Apple key as Edge Function secrets, `delete-account` deployed, Google client IDs in the EAS `production` and `preview` environments). PR #86 aligned Expo with SDK 58.1.5; PR #87 made Turkish the app's only localization, so the Apple button and other in-app system controls are Turkish on any device, and pinned the auth storage key. Checked on the simulator against the local stack: Google sign-in for a new and an existing password account (linked, no second account), cancelling both providers, session kept across a restart, no session after a reinstall. **Left for TestFlight:** Apple sign-in end to end (the simulator got no answer from Apple's servers), Apple account deletion with token revocation, the 1.3.2 → 1.4.0 upgrade keeping the session, sign-up with a real e-mail. **Then:** submit, turn on Confirm email when 1.4.0 is live, deploy the site (privacy policy mentions Apple and Google sign-in).
   - **2026-12-23, keep-warm verdict:** the probe did not stop the stalls (`docs/PERF-INVESTIGATION.md` → *Verdict*). No Pro plan. The plan is to move production to the developer's own server after 1.4.0 ships, once feasibility is studied.
-  - **2026-12-25:** **1.4.0 (Build 24) submitted for review**, automatic release, France off sale. Built on the Mac because the
-    EAS quota was used up. Production runs on our own server since 2026-12-24 (Sprint #15). **When it is live:** the hosted
-    project's error text for old versions ("App Store'dan güncelleyin"), PR #95 as the first OTA after the production
-    migration `20261225090000`, then the "update required" screen. Open: the Apple account deletion test on a phone.
+  - **2026-12-25:** **1.4.0 (Build 24) is live on the App Store** (submitted and released the same day), France off sale. Built
+    on the Mac because the EAS quota was used up. Production runs on our own server since 2026-12-24 (Sprint #15); its first
+    night (backup, updates, scan) went without a problem. The Apple account deletion test passed on a phone.
   - **Standing rule:** every production build passes the full pre-release test gate first (`docs/APP-STORE.md` → *Yayın öncesi test kapısı*); in practice that is the Release workflow plus the phone check.
 
 ---
@@ -366,9 +367,9 @@ users to migrate. Plan, conditions and steps: [`docs/plans/self-hosted-supabase.
   the e-mail and the user metadata, but not `auth.identities`. For a Google or Apple account the name, e-mail, photo URL and
   provider ID stayed, and the same account could not register again. `independent`
   - **[Done · 2026-12-25, PR #99, on production]** The function ends with a soft delete. Checked on a phone with an Apple account:
-    nothing personal left in the database, no session, and Apple sent its own "sign-in revoked" mail. **Left:** four
-    accounts deleted before the fix still hold a name in `auth.identities`; and a group whose only member was deleted
-    stays in the database with its name.
+    nothing personal left in the database, no session, and Apple sent its own "sign-in revoked" mail. The four accounts
+    deleted before the fix were cleaned on 2026-12-26. **Left:** a group whose only member was deleted stays in the
+    database with its name.
 - **[🚀 Low] More than one way to sign in, managed in the profile.** *(developer, 2026-12-25)* Someone who joined with Apple or
   Google sees no "Şifre Değiştir", which is right, but cannot add a password either; and nobody can see or connect a second
   provider. A "Giriş yöntemleri" section: which ones are connected, "Şifre oluştur", connect or remove Apple and Google, and
