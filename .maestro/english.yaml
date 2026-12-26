@@ -1,0 +1,87 @@
+# The app in English: change the language in Profile, walk through the main
+# screens, and find it still in English after a restart.
+#
+# Runs against the freshly seeded backend, like smoke.yaml. The launches after
+# the sign-in pass no `AppleLanguages`: a launch argument would win over the
+# language chosen in the app.
+appId: dev.borak.splitsnap
+name: English — language choice, texts, restart
+---
+- assertTrue: ${APP_TARGET == 'dev' || APP_TARGET == 'release'}
+- runFlow:
+    when:
+      true: ${APP_TARGET == 'dev'}
+    file: subflows/launch-dev.yaml
+- runFlow:
+    when:
+      true: ${APP_TARGET == 'release'}
+    file: subflows/launch-release.yaml
+- runFlow: subflows/login.yaml
+
+# Start in Turkish by choice, whatever the simulator speaks.
+- stopApp
+- launchApp:
+    clearState: false
+- runFlow: subflows/connect-dev.yaml
+- extendedWaitUntil:
+    visible: "Profil|Profile"
+    timeout: 60000
+- tapOn: "Profil|Profile"
+# The row reads "Dil, Türkçe": its value belongs to the label.
+- tapOn: "(Dil|Language), .*"
+- tapOn: "Türkçe"
+- extendedWaitUntil:
+    visible: "Gruplarım|Uygulama"
+    timeout: 60000
+
+- tapOn: "Profil"
+- tapOn: "Dil, Türkçe"
+- assertVisible: "Uygulama Dili"
+- tapOn: "English"
+- extendedWaitUntil:
+    visible: "My groups"
+    timeout: 60000
+- assertVisible: "Details of what you owe"
+- takeScreenshot: en-home
+
+- tapOn: "Group Test grubu"
+- extendedWaitUntil:
+    visible: "Members"
+    timeout: 15000
+- assertVisible: "Admin"
+- takeScreenshot: en-group
+
+- tapOn: "New expense"
+- tapOn: "e.g. Dinner"
+- inputText: "Bus tickets"
+- tapOn: "0"
+- inputText: "1234.5"
+- tapOn: "Done|Bitti"
+- takeScreenshot: en-expense
+- scrollUntilVisible:
+    element: "Save"
+    direction: DOWN
+- takeScreenshot: en-expense-bottom
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Expense Bus tickets"
+    timeout: 15000
+
+- tapOn: "Go to payments"
+- extendedWaitUntil:
+    visible: "Suggested payments"
+    timeout: 15000
+- assertVisible: "Total: ₺5,734.5"
+- takeScreenshot: en-settlement
+
+# The choice is kept where iOS keeps it, so it outlives the process.
+- stopApp
+- launchApp:
+    clearState: false
+- runFlow: subflows/connect-dev.yaml
+- extendedWaitUntil:
+    visible: "My groups"
+    timeout: 60000
+- tapOn: "Profile"
+- assertVisible: "Personal details"
+- takeScreenshot: en-profile

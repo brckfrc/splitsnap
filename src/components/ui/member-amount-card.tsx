@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View, Pressable, TextInput, StyleProp, ViewStyle } from 'react-native';
 import { useTheme } from '@/hooks/use-theme';
 import { Spacing } from '@/constants/theme';
+import { strings } from '@/i18n';
 import { formatShortName } from '@/utils/format';
 import type { GroupMember } from '@/types';
 
@@ -57,7 +58,7 @@ export function MemberAmountCard({
               style={[styles.kalanBadge, { backgroundColor: `${t.primary}12` }]}
             >
               <Text style={{ color: t.primary, fontSize: 10, fontWeight: '700' }}>
-                Kalanı Doldur: ₺{remainingAmount.toFixed(2)}
+                {strings.expense.fillRest(`₺${remainingAmount.toFixed(2)}`)}
               </Text>
             </Pressable>
           )}

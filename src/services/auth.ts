@@ -7,6 +7,7 @@ import {
 } from '@react-native-google-signin/google-signin';
 import type { AuthError, Session, User as SupabaseUser } from '@supabase/supabase-js';
 
+import { strings } from '@/i18n';
 import { supabase } from '@/lib/supabase';
 import { settleWithin } from '@/utils/async';
 import {
@@ -103,7 +104,7 @@ function mapUser(user: SupabaseUser | null): AppAuthUser | null {
   return {
     id: user.id,
     email,
-    name: trimmedMetaName || email.split('@')[0] || 'Kullanıcı',
+    name: trimmedMetaName || email.split('@')[0] || strings.common.user,
     hasExplicitName: trimmedMetaName.length > 0,
     providers: getAuthProviders(user),
     createdAt: user.created_at ?? null,

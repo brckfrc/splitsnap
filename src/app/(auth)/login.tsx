@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Spacing } from '@/constants/theme';
 import { useLoginLock } from '@/hooks/use-login-lock';
 import { useTheme } from '@/hooks/use-theme';
+import { strings } from '@/i18n';
 import { href } from '@/lib/href';
 import { signIn } from '@/services/auth';
 import { isAuthRateLimited, isInvalidCredentials, signInErrorMessage } from '@/utils/auth-errors';
@@ -83,16 +84,16 @@ export default function LoginScreen() {
               SplitSnap
             </Text>
             <Text style={[styles.muted, { color: t.mutedForeground }]}>
-              Ortak harcamalarınızı kolayca takip edin
+              {strings.auth.tagline}
             </Text>
 
             <View style={styles.form}>
               <Input
-                label="E-posta"
+                label={strings.fields.email}
                 testID="login-email"
                 value={email}
                 onChangeText={setEmail}
-                placeholder="ornek@email.com"
+                placeholder={strings.fields.emailPlaceholder}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -101,7 +102,7 @@ export default function LoginScreen() {
                 error={emailError ?? undefined}
               />
               <Input
-                label="Şifre"
+                label={strings.fields.password}
                 testID="login-password"
                 value={password}
                 onChangeText={setPassword}
@@ -114,7 +115,7 @@ export default function LoginScreen() {
               />
               <Pressable
                 accessibilityRole="link"
-                accessibilityLabel="Şifremi unuttum"
+                accessibilityLabel={strings.auth.forgotPassword}
                 testID="login-forgot-password"
                 onPress={() =>
                   router.push(href(`/forgot-password?email=${encodeURIComponent(email.trim())}`))
@@ -122,7 +123,7 @@ export default function LoginScreen() {
                 style={styles.forgot}
                 hitSlop={8}
               >
-                <Text style={{ color: t.primary, fontWeight: '600' }}>Şifremi Unuttum</Text>
+                <Text style={{ color: t.primary, fontWeight: '600' }}>{strings.auth.forgotPassword}</Text>
               </Pressable>
               {error ? (
                 <Text style={{ color: t.destructive }} accessibilityRole="alert">
@@ -135,10 +136,10 @@ export default function LoginScreen() {
                 disabled={socialLoading || lock.secondsLeft > 0}
                 onPress={onSubmit}
                 accessibilityLabel={
-                  lock.secondsLeft > 0 ? `Giriş yapmak için ${lock.secondsLeft} saniye bekleyin` : 'Giriş yap'
+                  lock.secondsLeft > 0 ? strings.auth.signInWait(lock.secondsLeft) : strings.auth.signIn
                 }
               >
-                {lock.secondsLeft > 0 ? `Tekrar Dene (${lock.secondsLeft} sn)` : 'Giriş Yap'}
+                {lock.secondsLeft > 0 ? strings.auth.retryIn(lock.secondsLeft) : strings.auth.signIn}
               </Button>
               <SocialSignInButtons
                 mode="signin"
@@ -149,10 +150,10 @@ export default function LoginScreen() {
             </View>
 
             <View style={styles.footer}>
-              <Text style={{ color: t.mutedForeground }}>Hesabınız yok mu? </Text>
+              <Text style={{ color: t.mutedForeground }}>{strings.auth.noAccount}{' '}</Text>
               <Link href={href('/register')} asChild>
-                <Pressable accessibilityRole="link" accessibilityLabel="Kayıt sayfasına git">
-                  <Text style={{ color: t.primary, fontWeight: '600' }}>Kayıt Olun</Text>
+                <Pressable accessibilityRole="link" accessibilityLabel={strings.auth.goToSignUp}>
+                  <Text style={{ color: t.primary, fontWeight: '600' }}>{strings.auth.signUpLink}</Text>
                 </Pressable>
               </Link>
             </View>

@@ -1,10 +1,15 @@
 # Cold-starts the dev build signed out and points it at the local Metro.
 # The dev client opens its launcher on a cold start, so the deep link below
 # loads the bundle directly. Metro must be running (`npm start`, port 8081).
+#
+# Every launch passes `AppleLanguages`: the flows look for Turkish texts, and the
+# app would otherwise follow the language of the simulator (English in CI).
 appId: dev.borak.splitsnap
 ---
 - launchApp:
     clearState: true
+    arguments:
+      AppleLanguages: "(tr)"
 - openLink: splitsnap://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081
 # iOS asks "Open in “SplitSnap”?" for a custom-scheme link; the prompt can
 # appear a moment after openLink returns, so wait for it before tapping.

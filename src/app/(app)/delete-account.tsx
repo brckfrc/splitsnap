@@ -1,7 +1,8 @@
+import { strings } from '@/i18n';
 import { ArrowLeft, Trash2 } from '@/lib/icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
@@ -16,6 +17,7 @@ import {
   revokeGoogleBestEffort,
   signInWithGoogle,
 } from '@/services/auth';
+import { apiErrorMessage } from '@/utils/api-errors';
 import { isInvalidCredentials, signInErrorMessage } from '@/utils/auth-errors';
 import {
   hasAppleProvider,
@@ -24,6 +26,7 @@ import {
   socialAuthErrorMessage,
 } from '@/utils/social-auth';
 import { goBackOr } from '@/utils/navigation';
+import { notify } from '@/utils/notify';
 
 type DeleteStep = 'warning' | 'confirm';
 
@@ -55,7 +58,8 @@ export default function DeleteAccountScreen() {
       await revokeGoogleBestEffort();
     }
     await signOutApp();
-    Alert.alert('Hesabınız Silindi', 'Hesabınız başarıyla kalıcı olarak kapatıldı ve silindi.');
+    // Shown over the login screen: the toast lives above the navigator.
+    notify.success(strings.deleteAccount.deleted, strings.deleteAccount.deletedText);
   }
 
   async function handlePasswordDelete() {
@@ -63,7 +67,7 @@ export default function DeleteAccountScreen() {
     const trimmedPassword = password.trim();
 
     if (!trimmedPassword) {
-      setConfirmError('Lütfen şifrenizi girin.');
+      setConfirmError(strings.deleteAccount.enterPassword);
       return;
     }
 
@@ -77,7 +81,7 @@ export default function DeleteAccountScreen() {
       if (authError) {
         setConfirmError(
           isInvalidCredentials(authError)
-            ? 'Şifre hatalı. Lütfen tekrar deneyin.'
+            ? strings.deleteAccount.wrongPassword
             : signInErrorMessage(authError),
         );
         return;
@@ -85,8 +89,7 @@ export default function DeleteAccountScreen() {
 
       await finishDeletion();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Hesap silinemedi.';
-      setConfirmError(msg);
+      setConfirmError(apiErrorMessage(e, strings.deleteAccount.failed));
     } finally {
       setLoading(false);
     }
@@ -105,8 +108,7 @@ export default function DeleteAccountScreen() {
 
       await finishDeletion(authorizationCode);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Hesap silinemedi.';
-      setConfirmError(msg);
+      setConfirmError(apiErrorMessage(e, strings.deleteAccount.failed));
     } finally {
       setLoading(false);
     }
@@ -123,23 +125,22 @@ export default function DeleteAccountScreen() {
         return;
       }
       if (user && result.user.id !== user.id) {
-        setConfirmError('Lütfen silmek istediğiniz mevcut Google hesabıyla doğrulama yapın.');
+        setConfirmError(strings.deleteAccount.useSameGoogleAccount);
         return;
       }
 
       await finishDeletion();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Hesap silinemedi.';
-      setConfirmError(msg);
+      setConfirmError(apiErrorMessage(e, strings.deleteAccount.failed));
     } finally {
       setLoading(false);
     }
   }
 
   const confirmStepTitle =
-    confirmMode === 'password' ? 'Şifre Doğrulama' : 'Kimlik Doğrulama';
+    confirmMode === 'password' ? strings.deleteAccount.passwordStep : strings.deleteAccount.identityStep;
   const warningNextLabel =
-    confirmMode === 'password' ? 'Anladım, Şifre Adımına Geç' : 'Anladım, Doğrulama Adımına Geç';
+    confirmMode === 'password' ? strings.deleteAccount.toPasswordStep : strings.deleteAccount.toIdentityStep;
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: t.background }]} edges={['top', 'bottom']}>
@@ -147,7 +148,7 @@ export default function DeleteAccountScreen() {
       <View style={[styles.topBar, { borderBottomColor: t.border }]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Geri"
+          accessibilityLabel={strings.common.back}
           onPress={() => {
             if (step === 'confirm') {
               setStep('warning');
@@ -162,7 +163,7 @@ export default function DeleteAccountScreen() {
           <ArrowLeft size={22} color={t.foreground} />
         </Pressable>
         <Text style={[styles.topTitle, { color: t.foreground }]} accessibilityRole="header">
-          {step === 'warning' ? 'Hesabı Kapat ve Sil' : confirmStepTitle}
+          {step === 'warning' ? strings.profile.closeAccount : confirmStepTitle}
         </Text>
       </View>
 
@@ -180,30 +181,30 @@ export default function DeleteAccountScreen() {
               </View>
 
               <Text style={[styles.warnTitle, { color: t.foreground }]}>
-                Bunu yapmak istediğinizden emin misiniz?
+                {strings.deleteAccount.sure}
               </Text>
 
               <Text style={[styles.warnDesc, { color: t.mutedForeground }]}>
-                Hesabınızı silmek kalıcı bir işlemdir ve aşağıdaki sonuçları doğuracaktır:
+                {strings.deleteAccount.consequences}
               </Text>
 
               <View style={styles.bulletList}>
                 <View style={styles.bulletRow}>
                   <Text style={[styles.bulletPoint, { color: t.destructive }]}>•</Text>
                   <Text style={[styles.bulletText, { color: t.foreground }]}>
-                    Profiliniz, kayıtlı kişisel bilgileriniz ve ayarlarınız kalıcı olarak veritabanımızdan silinir.
+                    {strings.deleteAccount.consequenceData}
                   </Text>
                 </View>
                 <View style={styles.bulletRow}>
                   <Text style={[styles.bulletPoint, { color: t.destructive }]}>•</Text>
                   <Text style={[styles.bulletText, { color: t.foreground }]}>
-                    {'Katıldığınız gruplardaki harcama geçmişiniz ve borç/alacak kayıtlarınız korunur ancak isminiz anonimleştirilir ("Silinmiş Kullanıcı").'}
+                    {strings.deleteAccount.consequenceGroups}
                   </Text>
                 </View>
                 <View style={styles.bulletRow}>
                   <Text style={[styles.bulletPoint, { color: t.destructive }]}>•</Text>
                   <Text style={[styles.bulletText, { color: t.foreground }]}>
-                    Bu işlem geri alınamaz. Hesabınızı sildikten sonra aynı bilgilerle sisteme tekrar giriş yapamaz veya verilerinizi kurtaramazsınız.
+                    {strings.deleteAccount.consequenceFinal}
                   </Text>
                 </View>
               </View>
@@ -219,14 +220,14 @@ export default function DeleteAccountScreen() {
           ) : confirmMode === 'password' ? (
             <View style={styles.content}>
               <Text style={[styles.formTitle, { color: t.foreground }]}>
-                Güvenliğiniz için şifrenizi doğrulayın
+                {strings.deleteAccount.verifyPassword}
               </Text>
               <Text style={[styles.formDesc, { color: t.mutedForeground }]}>
-                Hesabınızı kalıcı olarak silmek için lütfen mevcut şifrenizi girerek onaylayın.
+                {strings.deleteAccount.verifyPasswordText}
               </Text>
 
               <Input
-                label="Mevcut Şifreniz"
+                label={strings.deleteAccount.yourCurrentPassword}
                 placeholder="••••••••"
                 secureTextEntry
                 secureToggle
@@ -244,17 +245,16 @@ export default function DeleteAccountScreen() {
                 onPress={handlePasswordDelete}
                 style={styles.actionBtn}
               >
-                Hesabımı Kalıcı Olarak Sil
+                {strings.deleteAccount.deleteForever}
               </Button>
             </View>
           ) : confirmMode === 'apple' ? (
             <View style={styles.content}>
               <Text style={[styles.formTitle, { color: t.foreground }]}>
-                Apple ile Kimliğinizi Doğrulayın
+                {strings.deleteAccount.appleTitle}
               </Text>
               <Text style={[styles.formDesc, { color: t.mutedForeground }]}>
-                Hesabınızı kalıcı olarak silmek ve Apple ile Giriş bağlantısını iptal etmek için
-                aşağıdaki düğmeye dokunarak Apple kimliğinizi yeniden doğrulayın.
+                {strings.deleteAccount.appleText}
               </Text>
 
               {confirmError ? (
@@ -269,17 +269,16 @@ export default function DeleteAccountScreen() {
                 onPress={handleAppleDelete}
                 style={styles.actionBtn}
               >
-                Apple ile Doğrula ve Hesabı Sil
+                {strings.deleteAccount.appleButton}
               </Button>
             </View>
           ) : (
             <View style={styles.content}>
               <Text style={[styles.formTitle, { color: t.foreground }]}>
-                Google ile Kimliğinizi Doğrulayın
+                {strings.deleteAccount.googleTitle}
               </Text>
               <Text style={[styles.formDesc, { color: t.mutedForeground }]}>
-                Hesabınızı kalıcı olarak silmek için lütfen Google hesabınızla kimliğinizi yeniden
-                doğrulayın.
+                {strings.deleteAccount.googleText}
               </Text>
 
               {confirmError ? (
@@ -294,7 +293,7 @@ export default function DeleteAccountScreen() {
                 onPress={handleGoogleDelete}
                 style={styles.actionBtn}
               >
-                Google ile Doğrula ve Hesabı Sil
+                {strings.deleteAccount.googleButton}
               </Button>
             </View>
           )}

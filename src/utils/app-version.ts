@@ -1,3 +1,5 @@
+import { strings } from '@/i18n';
+
 export type AppVersionInput = {
   version: string | null | undefined;
   buildNumber: string | null | undefined;
@@ -16,12 +18,12 @@ export const SHORT_UPDATE_ID_LENGTH = 6;
 export function formatAppVersionLabel(input: AppVersionInput): string {
   const version = input.version?.trim() || '0.0.0';
   const build = input.buildNumber?.trim();
-  const base = build ? `sürüm ${version} (${build})` : `sürüm ${version}`;
+  const base = strings.common.version(version, build);
 
   const rawUpdateId = input.updateId?.trim();
   if (!input.isEmbeddedLaunch && rawUpdateId) {
     const shortId = rawUpdateId.slice(0, SHORT_UPDATE_ID_LENGTH).toLowerCase();
-    return `${base} · güncelleme ${shortId}`;
+    return `${base} · ${strings.common.update(shortId)}`;
   }
 
   return base;

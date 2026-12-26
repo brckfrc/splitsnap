@@ -24,7 +24,6 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Toast from 'react-native-toast-message';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -32,6 +31,7 @@ import { Input } from '@/components/ui/input';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useTheme } from '@/hooks/use-theme';
+import { strings } from '@/i18n';
 import { href } from '@/lib/href';
 import { ArrowLeft, Check, Monitor, Moon, Plus, Sun, UserPlus } from '@/lib/icons';
 import { completeOnboarding, updateDisplayName } from '@/services/auth';
@@ -39,7 +39,9 @@ import { createGroupRemote, joinGroupByInviteCodeRemote } from '@/services/group
 import { reloadGroupsAndExpenses } from '@/services/groups-sync';
 import { type AppThemeMode, useAppSettingsStore } from '@/stores/app-settings-store';
 import { pendingInviteStore } from '@/stores/pending-invite-store';
+import { apiErrorMessage } from '@/utils/api-errors';
 import { looksLikeInviteBlob, parseInviteCode } from '@/utils/invite';
+import { notify } from '@/utils/notify';
 import { buildOnboardingInitialName } from '@/utils/social-auth';
 import {
   MAX_GROUP_DESCRIPTION_LENGTH,
@@ -95,7 +97,7 @@ export default function OnboardingScreen() {
       try {
         const { error: updateErr } = await updateDisplayName(trimmed);
         if (updateErr) {
-          setNameError(updateErr.message);
+          setNameError(apiErrorMessage(updateErr, strings.profile.nameNotSaved));
           return;
         }
         await refreshSession();
@@ -110,7 +112,7 @@ export default function OnboardingScreen() {
     const trimmed = name.trim();
     const { error: completeErr } = await completeOnboarding(trimmed);
     if (completeErr) {
-      setGroupError(completeErr.message);
+      setGroupError(apiErrorMessage(completeErr, strings.onboarding.notCompleted));
       return false;
     }
     await refreshSession();
@@ -150,15 +152,10 @@ export default function OnboardingScreen() {
       await reloadGroupsAndExpenses().catch(() => {});
       const ok = await finishWizard(created.id);
       if (ok) {
-        Toast.show({
-          type: 'success',
-          text1: 'Grup Oluşturuldu',
-          text2: `${created.name} kullanıma hazır.`,
-          position: 'bottom',
-        });
+        notify.success(strings.groups.created);
       }
     } catch (e) {
-      setGroupError(e instanceof Error ? e.message : 'Grup oluşturulamadı.');
+      setGroupError(apiErrorMessage(e, strings.groups.createFailed));
     } finally {
       setFinishing(false);
     }
@@ -169,7 +166,7 @@ export default function OnboardingScreen() {
     setGroupError(null);
     const parsed = parseInviteCode(inviteCode);
     if (!parsed) {
-      setGroupError('Lütfen bir davet kodu veya bağlantısı girin.');
+      setGroupError(strings.onboarding.codeOrLinkRequired);
       return;
     }
 
@@ -182,14 +179,10 @@ export default function OnboardingScreen() {
       await reloadGroupsAndExpenses().catch(() => {});
       const ok = await finishWizard(joinedGroupId);
       if (ok) {
-        Toast.show({
-          type: 'success',
-          text1: 'Gruba Katıldınız',
-          position: 'bottom',
-        });
+        notify.success(strings.groups.joined);
       }
     } catch (e) {
-      setGroupError(e instanceof Error ? e.message : 'Gruba katılınamadı.');
+      setGroupError(apiErrorMessage(e, strings.groups.joinFailedTryAgain));
     } finally {
       setFinishing(false);
     }
@@ -207,18 +200,18 @@ export default function OnboardingScreen() {
   const themeOptions: { mode: AppThemeMode; label: string; description: string }[] = [
     {
       mode: 'system',
-      label: `Sistem (${systemScheme === 'dark' ? 'Koyu' : 'Açık'})`,
-      description: 'Cihazınızın görünüm ayarını takip eder.',
+      label: strings.profile.themeSystem(systemScheme === 'dark'),
+      description: strings.onboarding.themeSystemText,
     },
     {
       mode: 'light',
-      label: 'Açık',
-      description: 'Aydınlık ve ferah arayüz.',
+      label: strings.profile.themeLight,
+      description: strings.onboarding.themeLightText,
     },
     {
       mode: 'dark',
-      label: 'Koyu',
-      description: 'Düşük ışıkta göz yormayan koyu arayüz.',
+      label: strings.profile.themeDark,
+      description: strings.onboarding.themeDarkText,
     },
   ];
 
@@ -228,7 +221,7 @@ export default function OnboardingScreen() {
         {step > 1 ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Geri"
+            accessibilityLabel={strings.common.back}
             onPress={() => {
               setGroupError(null);
               setStep((s) => (s === 3 ? 2 : 1));
@@ -241,7 +234,7 @@ export default function OnboardingScreen() {
           <View style={styles.iconPlaceholder} />
         )}
         <View style={styles.progressWrap}>
-          <Text style={[styles.stepCaption, { color: t.mutedForeground }]}>Adım {step} / 3</Text>
+          <Text style={[styles.stepCaption, { color: t.mutedForeground }]}>{strings.onboarding.step(step, 3)}</Text>
           <View style={styles.progressTrack}>
             {([1, 2, 3] as const).map((idx) => (
               <View
@@ -268,22 +261,22 @@ export default function OnboardingScreen() {
                   </Text>
                 </View>
                 <Text style={[styles.title, { color: t.foreground }]} accessibilityRole="header">
-                  Adınızı Belirleyin
+                  {strings.onboarding.nameTitle}
                 </Text>
                 <Text style={[styles.subtitle, { color: t.mutedForeground }]}>
-                  Grup arkadaşlarınız harcama ve ödemelerde sizi bu adla görecek.
+                  {strings.onboarding.nameText}
                 </Text>
               </View>
 
               <Input
-                label="Görünen Ad"
+                label={strings.onboarding.displayName}
                 testID="onboarding-name"
                 value={name}
                 onChangeText={(v) => {
                   setNameDraft(v);
                   if (nameError) setNameError(null);
                 }}
-                placeholder="Ahmet Yılmaz"
+                placeholder={strings.fields.fullNamePlaceholder}
                 autoCapitalize="words"
                 autoCorrect={false}
                 autoComplete="name"
@@ -297,10 +290,10 @@ export default function OnboardingScreen() {
                 size="lg"
                 loading={savingName}
                 onPress={onContinueFromName}
-                accessibilityLabel="Devam et"
+                accessibilityLabel={strings.common.continue}
                 style={{ marginTop: Spacing.two }}
               >
-                Devam Et
+                {strings.common.continue}
               </Button>
             </>
           ) : null}
@@ -309,10 +302,10 @@ export default function OnboardingScreen() {
             <>
               <View style={styles.headerBlock}>
                 <Text style={[styles.title, { color: t.foreground }]} accessibilityRole="header">
-                  Temanızı Seçin
+                  {strings.onboarding.themeTitle}
                 </Text>
                 <Text style={[styles.subtitle, { color: t.mutedForeground }]}>
-                  Görünümü şimdi seçebilir ya da daha sonra Profil ekranından değiştirebilirsiniz.
+                  {strings.onboarding.themeText}
                 </Text>
               </View>
 
@@ -356,17 +349,17 @@ export default function OnboardingScreen() {
               <Button
                 size="lg"
                 onPress={() => setStep(3)}
-                accessibilityLabel="Devam et"
+                accessibilityLabel={strings.common.continue}
                 style={{ marginTop: Spacing.two }}
               >
-                Devam Et
+                {strings.common.continue}
               </Button>
               <Button
                 variant="ghost"
                 onPress={() => setStep(3)}
-                accessibilityLabel="Tema seçimini atla"
+                accessibilityLabel={strings.onboarding.skipTheme}
               >
-                Atla
+                {strings.onboarding.skip}
               </Button>
             </>
           ) : null}
@@ -375,10 +368,10 @@ export default function OnboardingScreen() {
             <>
               <View style={styles.headerBlock}>
                 <Text style={[styles.title, { color: t.foreground }]} accessibilityRole="header">
-                  İlk Grubunuz
+                  {strings.onboarding.groupTitle}
                 </Text>
                 <Text style={[styles.subtitle, { color: t.mutedForeground }]}>
-                  Yeni bir harcama grubu oluşturun veya davet koduyla mevcut bir gruba katılın.
+                  {strings.onboarding.groupText}
                 </Text>
               </View>
 
@@ -403,7 +396,7 @@ export default function OnboardingScreen() {
                       { color: groupMode === 'create' ? t.foreground : t.mutedForeground },
                     ]}
                   >
-                    Grup Oluştur
+                    {strings.groups.createGroup}
                   </Text>
                 </Pressable>
                 <Pressable
@@ -426,7 +419,7 @@ export default function OnboardingScreen() {
                       { color: groupMode === 'join' ? t.foreground : t.mutedForeground },
                     ]}
                   >
-                    Gruba Katıl
+                    {strings.groups.joinGroup}
                   </Text>
                 </Pressable>
               </View>
@@ -434,23 +427,23 @@ export default function OnboardingScreen() {
               {groupMode === 'create' ? (
                 <>
                   <Input
-                    label="Grup Adı"
+                    label={strings.groups.name}
                     testID="onboarding-group-name"
                     value={groupName}
                     onChangeText={(v) => {
                       setGroupName(v);
                       if (groupError) setGroupError(null);
                     }}
-                    placeholder="örn. Ev Arkadaşları"
+                    placeholder={strings.onboarding.groupNamePlaceholder}
                     autoCapitalize="sentences"
                     returnKeyType="next"
                   />
                   <Input
-                    label="Açıklama (İsteğe Bağlı)"
+                    label={strings.groups.description}
                     testID="onboarding-group-description"
                     value={groupDescription}
                     onChangeText={(v) => setGroupDescription(v.slice(0, MAX_GROUP_DESCRIPTION_LENGTH))}
-                    placeholder="Kısa bir açıklama ekleyin"
+                    placeholder={strings.onboarding.descriptionPlaceholder}
                     autoCapitalize="sentences"
                     returnKeyType="done"
                     onSubmitEditing={onCreateGroup}
@@ -464,20 +457,20 @@ export default function OnboardingScreen() {
                     size="lg"
                     loading={finishing}
                     onPress={onCreateGroup}
-                    accessibilityLabel="Grubu oluştur ve başla"
+                    accessibilityLabel={strings.onboarding.createAndStart}
                     style={{ marginTop: Spacing.two }}
                   >
-                    Grubu Oluştur ve Başla
+                    {strings.onboarding.createAndStart}
                   </Button>
                 </>
               ) : (
                 <>
                   <Input
-                    label="Davet Kodu veya Bağlantısı"
+                    label={strings.onboarding.codeOrLink}
                     testID="onboarding-invite-code"
                     value={inviteCode}
                     onChangeText={onInviteTextChange}
-                    placeholder="örn. ABCD1234 veya davet bağlantısı"
+                    placeholder={strings.onboarding.codeOrLinkPlaceholder}
                     autoCapitalize="characters"
                     autoCorrect={false}
                     returnKeyType="done"
@@ -492,10 +485,10 @@ export default function OnboardingScreen() {
                     size="lg"
                     loading={finishing}
                     onPress={onJoinGroup}
-                    accessibilityLabel="Gruba katıl ve başla"
+                    accessibilityLabel={strings.onboarding.joinAndStart}
                     style={{ marginTop: Spacing.two }}
                   >
-                    Gruba Katıl ve Başla
+                    {strings.onboarding.joinAndStart}
                   </Button>
                 </>
               )}
@@ -504,9 +497,9 @@ export default function OnboardingScreen() {
                 variant="ghost"
                 disabled={finishing}
                 onPress={onSkipGroup}
-                accessibilityLabel="Grup adımını şimdilik atla"
+                accessibilityLabel={strings.onboarding.skipGroupLabel}
               >
-                Şimdilik Atla
+                {strings.onboarding.skipGroup}
               </Button>
             </>
           ) : null}

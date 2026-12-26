@@ -1,12 +1,18 @@
+import { strings } from '@/i18n';
 import { getEmojiMap } from '@/services/emoji-map-service';
 
+const CURRENCY_SYMBOLS: Record<string, string> = { TRY: '₺', USD: '$', EUR: '€', GBP: '£' };
+
+/**
+ * The symbol is put in by hand: in English the engine writes "TRY 100", and the
+ * one on the phone ignores `currencyDisplay: 'narrowSymbol'`.
+ */
 export function formatCurrency(amount: number, currency = 'TRY') {
-  return new Intl.NumberFormat('tr-TR', {
-    style: 'currency',
-    currency,
+  const number = new Intl.NumberFormat(strings.locale, {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
-  }).format(amount);
+  }).format(Math.abs(amount));
+  return `${amount < 0 ? '-' : ''}${CURRENCY_SYMBOLS[currency] ?? `${currency} `}${number}`;
 }
 
 export function formatCurrencyTry(amount: number) {
@@ -16,10 +22,10 @@ export function formatCurrencyTry(amount: number) {
 /** Time-of-day greeting based on the device's local clock. */
 export function getGreeting(date = new Date()): string {
   const hour = date.getHours();
-  if (hour >= 6 && hour < 12) return 'Günaydın';
-  if (hour >= 12 && hour < 18) return 'İyi günler';
-  if (hour >= 18 && hour < 22) return 'İyi akşamlar';
-  return 'İyi geceler';
+  if (hour >= 6 && hour < 12) return strings.greeting.morning;
+  if (hour >= 12 && hour < 18) return strings.greeting.day;
+  if (hour >= 18 && hour < 22) return strings.greeting.evening;
+  return strings.greeting.night;
 }
 
 /**
@@ -34,15 +40,15 @@ export function formatRelativeDay(iso: string, now = new Date()) {
   const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((startOfDay(now) - startOfDay(then)) / 86_400_000);
 
-  if (days <= 0) return 'Bugün';
-  if (days === 1) return 'Dün';
-  if (days < 7) return `${days} gün önce`;
+  if (days <= 0) return strings.dates.today;
+  if (days === 1) return strings.dates.yesterday;
+  if (days < 7) return strings.dates.daysAgo(days);
   return formatShortDate(iso);
 }
 
 export function formatShortDate(iso: string) {
   try {
-    return new Date(iso).toLocaleDateString('tr-TR', {
+    return new Date(iso).toLocaleDateString(strings.locale, {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
@@ -55,7 +61,7 @@ export function formatShortDate(iso: string) {
 /** Spelled-out month with weekday, for detail views where space isn't tight. */
 export function formatLongDate(iso: string) {
   try {
-    return new Date(iso).toLocaleDateString('tr-TR', {
+    return new Date(iso).toLocaleDateString(strings.locale, {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
@@ -77,12 +83,24 @@ const EMOJI_MAP: Record<string, string[]> = {
   '🐾': ['kedi', 'köpek', 'mama', 'veteriner', 'pet', 'evcil'],
 };
 
+/** Matched as whole words: as parts of a word they would hit Turkish titles. */
+const ENGLISH_EMOJI_WORDS: Record<string, string[]> = {
+  '🍔': ['food', 'breakfast', 'brunch', 'lunch', 'dinner', 'restaurant', 'takeaway', 'coffee', 'tea', 'dessert', 'drinks', 'snacks'],
+  '🛒': ['groceries', 'grocery', 'supermarket', 'shopping', 'bakery', 'butcher'],
+  '🚕': ['taxi', 'cab', 'bus', 'train', 'subway', 'ferry', 'flight', 'flights', 'plane', 'transport', 'fuel', 'petrol', 'gas', 'parking', 'toll'],
+  '🏠': ['rent', 'home', 'house', 'electricity', 'water', 'heating', 'bill', 'bills', 'cleaning', 'furniture'],
+  '🎮': ['game', 'games', 'cinema', 'movie', 'movies', 'theatre', 'theater', 'concert', 'ticket', 'tickets', 'subscription', 'party'],
+  '🏥': ['health', 'hospital', 'doctor', 'medicine', 'pharmacy', 'dentist'],
+  '👕': ['clothes', 'clothing', 'shoes', 'dress', 'jacket', 'bag', 'haircut', 'hairdresser', 'cosmetics'],
+  '🐾': ['cat', 'dog', 'pets', 'vet'],
+};
+
 /**
  * Guess an emoji for an expense title.
  *
  * Priority:
  * 1. Dynamic emoji map (platform-wide usage stats from Supabase, cached in MMKV)
- * 2. Static keyword dictionary (hardcoded fallback)
+ * 2. Static keyword dictionaries (hardcoded fallback)
  * 3. Default 📝
  */
 export function guessCategoryEmoji(title: string): string {
@@ -98,7 +116,11 @@ export function guessCategoryEmoji(title: string): string {
     }
   }
 
-  // 2. Fallback to static keyword dictionary
+  // 2. Fallback to the static keywords. English first: "su" and "ev" are also
+  // parts of "sushi" and "event".
+  for (const [emoji, keywords] of Object.entries(ENGLISH_EMOJI_WORDS)) {
+    if (keywords.some((k) => words.includes(k))) return emoji;
+  }
   for (const [emoji, keywords] of Object.entries(EMOJI_MAP)) {
     if (keywords.some(k => lowerTitle.includes(k))) {
       return emoji;

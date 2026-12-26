@@ -7,6 +7,10 @@
     "icon": "./assets/icon/icon.png",
     "scheme": "splitsnap",
     "userInterfaceStyle": "automatic",
+    "locales": {
+      "tr": "./languages/tr.json",
+      "en": "./languages/en.json"
+    },
     "ios": {
       "icon": "./assets/icon/icon.png",
       "bundleIdentifier": "dev.borak.splitsnap",
@@ -16,8 +20,9 @@
       },
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": false,
-        "CFBundleDevelopmentRegion": "tr",
-        "CFBundleLocalizations": ["tr"]
+        "CFBundleDevelopmentRegion": "en",
+        "CFBundleLocalizations": ["tr", "en"],
+        "UIPrefersShowingLanguageSettings": true
       },
       "associatedDomains": [
         "applinks:splitsnap.borak.dev",

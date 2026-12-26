@@ -3,8 +3,8 @@
  *
  * Uses iOS Keychain (`expo-secure-store`) with `AFTER_FIRST_UNLOCK` for the
  * 256-bit master encryption key (so background token refresh works while the
- * device is locked), MMKV for the AES-256-GCM ciphertext and fresh-install
- * marker, and AsyncStorage strictly for one-time migration & cleanup of legacy
+ * device is locked), Apple's CryptoKit (`expo-crypto`) for AES-256-GCM, MMKV for
+ * the ciphertext and fresh-install marker, and AsyncStorage strictly for one-time migration & cleanup of legacy
  * plaintext sessions.
  */
 
@@ -16,11 +16,25 @@ import { mmkv } from '@/lib/storage';
 import {
   AUTH_INSTALL_MARKER_KEY,
   createHardenedAuthStorage,
+  type AesGcmCipher,
   type SupabaseAuthStorageAdapter,
 } from '@/utils/auth-storage';
 
 const KEYCHAIN_OPTIONS: SecureStore.SecureStoreOptions = {
   keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK,
+};
+
+const cryptoKitCipher: AesGcmCipher = {
+  async encrypt(key, iv, plaintext) {
+    const sealed = await Crypto.aesEncryptAsync(plaintext, await Crypto.AESEncryptionKey.import(key), {
+      nonce: { bytes: iv },
+    });
+    return sealed.ciphertext({ includeTag: true });
+  },
+  async decrypt(key, iv, ciphertext) {
+    const sealed = Crypto.AESSealedData.fromParts(iv, ciphertext);
+    return Crypto.aesDecryptAsync(sealed, await Crypto.AESEncryptionKey.import(key));
+  },
 };
 
 export const authStorage: SupabaseAuthStorageAdapter = createHardenedAuthStorage({
@@ -44,5 +58,6 @@ export const authStorage: SupabaseAuthStorageAdapter = createHardenedAuthStorage
     isInitialized: () => mmkv.getString(AUTH_INSTALL_MARKER_KEY) === '1',
     markInitialized: () => mmkv.set(AUTH_INSTALL_MARKER_KEY, '1'),
   },
+  cipher: cryptoKitCipher,
   getRandomBytes: (length) => Crypto.getRandomBytes(length),
 });

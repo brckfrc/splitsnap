@@ -9,11 +9,12 @@ import { MemberAmountCard } from '@/components/ui/member-amount-card';
 import { Spacing } from '@/constants/theme';
 import type { ExpenseForm } from '@/hooks/use-expense-form';
 import { useTheme } from '@/hooks/use-theme';
+import { strings } from '@/i18n';
 import { sumEntered } from '@/utils/expense-form';
 
 const SPLIT_TYPES = [
-  { value: 'equal', label: '⚖️ Eşit' },
-  { value: 'manual', label: '✏️ Manuel' },
+  { value: 'equal', label: strings.expense.splitEqual },
+  { value: 'manual', label: strings.expense.splitManual },
 ] as const;
 
 type Props = { form: ExpenseForm; visible: boolean; onClose: () => void };
@@ -25,7 +26,7 @@ export function SplitSheet({ form, visible, onClose }: Props) {
   const { activeMembers, selected, manual } = form;
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} title="Nasıl Bölünecek?">
+    <BottomSheet visible={visible} onClose={onClose} title={strings.expense.splitQuestion}>
       <View style={{ gap: Spacing.four }}>
         <SegmentedControl options={SPLIT_TYPES} value={form.splitType} onChange={form.setSplitType} />
 
@@ -42,8 +43,8 @@ export function SplitSheet({ form, visible, onClose }: Props) {
         {form.splitType === 'equal' ? (
           <Text style={[styles.perPerson, { color: t.mutedForeground }]}>
             {selected.size > 0 && form.amount
-              ? `Kişi başı düşen pay: ₺${form.perPerson.toFixed(2)}`
-              : 'Katılımcıları seçin ve tutar girin.'}
+              ? strings.expense.perPerson(`₺${form.perPerson.toFixed(2)}`)
+              : strings.expense.pickPeopleAndAmount}
           </Text>
         ) : (
           <ScrollView style={{ maxHeight: 220 }} showsVerticalScrollIndicator={false}>
@@ -71,7 +72,7 @@ export function SplitSheet({ form, visible, onClose }: Props) {
           </ScrollView>
         )}
 
-        <Button onPress={onClose}>Tamam</Button>
+        <Button onPress={onClose}>{strings.common.done}</Button>
       </View>
     </BottomSheet>
   );

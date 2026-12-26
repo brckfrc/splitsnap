@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BottomSheet } from '@/components/ui/bottom-sheet';
+import { strings } from '@/i18n';
 import { ChevronRight } from '@/lib/icons';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -19,9 +20,9 @@ type BalanceGroupsSheetProps = {
 export function BalanceGroupsSheet({ visible, variant, groups, onClose }: BalanceGroupsSheetProps) {
   const t = useTheme();
 
-  const title = variant === 'debt' ? 'Ödenmemiş Borçların' : 'Alacakların';
+  const title = variant === 'debt' ? strings.dashboard.debtsTitle : strings.dashboard.creditsTitle;
   const amountColor = variant === 'debt' ? t.destructive : t.positive;
-  const amountLabel = variant === 'debt' ? 'borç' : 'alacak';
+  const amountText = variant === 'debt' ? strings.dashboard.debtAmount : strings.dashboard.creditAmount;
 
   const handleSelect = (groupId: string) => {
     onClose();
@@ -47,7 +48,7 @@ export function BalanceGroupsSheet({ visible, variant, groups, onClose }: Balanc
                 {item.group.name}
               </Text>
               <Text style={[styles.amount, { color: amountColor }]}>
-                {formatCurrency(item.amount, item.currency)} {amountLabel}
+                {amountText(formatCurrency(item.amount, item.currency))}
               </Text>
             </View>
             <ChevronRight size={18} color={t.mutedForeground} />

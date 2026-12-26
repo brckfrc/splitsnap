@@ -2,6 +2,7 @@ import { Redirect } from 'expo-router';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { useAuth } from '@/contexts/auth-context';
+import { strings } from '@/i18n';
 import { href } from '@/lib/href';
 
 export default function Index() {
@@ -9,7 +10,7 @@ export default function Index() {
 
   if (initializing) {
     return (
-      <View style={styles.center} accessibilityLabel="Yükleniyor">
+      <View style={styles.center} accessibilityLabel={strings.common.loading}>
         <ActivityIndicator size="large" />
       </View>
     );
