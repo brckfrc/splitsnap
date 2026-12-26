@@ -1,7 +1,7 @@
 import { ArrowLeft, Trash2 } from '@/lib/icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,7 @@ import {
   revokeGoogleBestEffort,
   signInWithGoogle,
 } from '@/services/auth';
+import { apiErrorMessage } from '@/utils/api-errors';
 import { isInvalidCredentials, signInErrorMessage } from '@/utils/auth-errors';
 import {
   hasAppleProvider,
@@ -24,6 +25,7 @@ import {
   socialAuthErrorMessage,
 } from '@/utils/social-auth';
 import { goBackOr } from '@/utils/navigation';
+import { notify } from '@/utils/notify';
 
 type DeleteStep = 'warning' | 'confirm';
 
@@ -55,7 +57,8 @@ export default function DeleteAccountScreen() {
       await revokeGoogleBestEffort();
     }
     await signOutApp();
-    Alert.alert('Hesabınız Silindi', 'Hesabınız başarıyla kalıcı olarak kapatıldı ve silindi.');
+    // Shown over the login screen: the toast lives above the navigator.
+    notify.success('Hesabınız silindi', 'Kişisel bilgileriniz kaldırıldı.');
   }
 
   async function handlePasswordDelete() {
@@ -85,8 +88,7 @@ export default function DeleteAccountScreen() {
 
       await finishDeletion();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Hesap silinemedi.';
-      setConfirmError(msg);
+      setConfirmError(apiErrorMessage(e, 'Hesabınız silinemedi. Lütfen tekrar deneyin.'));
     } finally {
       setLoading(false);
     }
@@ -105,8 +107,7 @@ export default function DeleteAccountScreen() {
 
       await finishDeletion(authorizationCode);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Hesap silinemedi.';
-      setConfirmError(msg);
+      setConfirmError(apiErrorMessage(e, 'Hesabınız silinemedi. Lütfen tekrar deneyin.'));
     } finally {
       setLoading(false);
     }
@@ -129,8 +130,7 @@ export default function DeleteAccountScreen() {
 
       await finishDeletion();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Hesap silinemedi.';
-      setConfirmError(msg);
+      setConfirmError(apiErrorMessage(e, 'Hesabınız silinemedi. Lütfen tekrar deneyin.'));
     } finally {
       setLoading(false);
     }

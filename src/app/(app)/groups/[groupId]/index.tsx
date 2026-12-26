@@ -14,10 +14,12 @@ import { useTheme } from '@/hooks/use-theme';
 import { href } from '@/lib/href';
 import { splitData } from '@/services/split-data';
 import { expenseSortStore } from '@/stores/expense-sort-store';
+import { apiErrorMessage } from '@/utils/api-errors';
 import { sortExpenses, type ExpenseSortKey } from '@/utils/expense';
 import { formatCurrencyTry, formatShortDate } from '@/utils/format';
 import { userNetBalance } from '@/utils/settlement';
 import { goBackOr } from '@/utils/navigation';
+import { notify } from '@/utils/notify';
 
 const AVATAR_PALETTE = [
   { bg: '#F4B8C1', text: '#7A2E38' },
@@ -87,8 +89,8 @@ export default function GroupDetailScreen() {
     setRefreshing(true);
     try {
       await splitData.loadExpensesForGroup(gid);
-    } catch {
-      /* store keeps previous data */
+    } catch (e) {
+      notify.error('Yenilenemedi', apiErrorMessage(e, 'Kayıtlı bilgiler gösteriliyor. Lütfen tekrar deneyin.'));
     } finally {
       setRefreshing(false);
     }

@@ -13,7 +13,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import Toast from 'react-native-toast-message';
 
 import { href } from '@/lib/href';
 import { useAuth } from '@/contexts/auth-context';
@@ -21,6 +20,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { groupsService } from '@/services/groups';
 import { reloadGroupsAndExpenses } from '@/services/groups-sync';
 import { pendingInviteStore } from '@/stores/pending-invite-store';
+import { apiErrorMessage } from '@/utils/api-errors';
+import { notify } from '@/utils/notify';
 
 export default function InviteDeepLinkScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
@@ -50,15 +51,11 @@ export default function InviteDeepLinkScreen() {
       .joinByInviteCode(inviteCode)
       .then(() => reloadGroupsAndExpenses())
       .then(() => {
-        Toast.show({ type: 'success', text1: 'Gruba katıldınız 🎉' });
+        notify.success('Gruba katıldınız');
         router.replace(href('/(app)/groups'));
       })
       .catch((e: unknown) => {
-        const msg = e instanceof Error ? e.message : 'Gruba katılınamadı.';
-        // "already member" is not an error worth showing
-        if (!msg.includes('already')) {
-          Toast.show({ type: 'error', text1: msg });
-        }
+        notify.error('Gruba katılınamadı', apiErrorMessage(e, 'Lütfen tekrar deneyin.'));
         router.replace(href('/(app)/groups'));
       });
   }, [initializing, user, code]);
