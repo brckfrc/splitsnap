@@ -23,7 +23,13 @@ How it is kept:
 
 ## Unreleased
 
-Nothing yet.
+**TR**
+
+- Uygulamanın yeni bir sürümü çıktığında ana ekranda haber veriliyor.
+
+**EN**
+
+- The home screen now tells you when a new version of the app is out.
 
 ---
 

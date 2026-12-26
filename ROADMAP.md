@@ -351,6 +351,8 @@ users to migrate. Plan, conditions and steps: [`docs/plans/self-hosted-supabase.
   a user that a version is no longer supported. Design: [`docs/plans/minimum-version.md`](docs/plans/minimum-version.md).
   JS only, so it goes to 1.4.0 over the air. The next server change depends on it. `needs: 1.4.0 live · blocks: any
   change that old versions cannot survive`
+  - **[Code done · 2026-12-25]** Full screens for "update required" and planned maintenance, a banner for a new version, and
+    the file on the website. **Left:** deploy the website, then ship it over the air with or after PR #95.
 - **[🐛 High] The first group could not be left without an expense.** *(developer, build 22, 2026-12-24)* Onboarding opened
   the group with nothing under it, so its back button did nothing until a restart. `needs: nothing · blocks: nothing`
   - **[Done · 2026-12-25, PR #98, build 24]** The list goes under the group; every header back button has a fallback.
