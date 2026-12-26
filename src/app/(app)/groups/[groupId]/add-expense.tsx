@@ -6,7 +6,9 @@ import Toast from 'react-native-toast-message';
 
 import { ExpenseForm } from '@/components/expense-form/expense-form';
 import { ReceiptScanSection } from '@/components/expense-form/receipt-scan-section';
+import { Button } from '@/components/ui/button';
 import { ImageViewerModal } from '@/components/ui/image-viewer-modal';
+import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useExpenseForm } from '@/hooks/use-expense-form';
 import { useGroupAggregates } from '@/hooks/use-group-aggregates';
@@ -80,6 +82,9 @@ export default function AddExpenseScreen() {
     return (
       <SafeAreaView style={[styles.center, { backgroundColor: t.background }]}>
         <Text style={{ color: t.mutedForeground }}>Grup bulunamadı</Text>
+        <Button variant="secondary" onPress={() => goBackOr(router, '/groups')} style={{ marginTop: Spacing.four }}>
+          Geri
+        </Button>
       </SafeAreaView>
     );
   }

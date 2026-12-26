@@ -79,6 +79,7 @@ Kapı geçtikten sonra build gönderilene kadar bağımlılık PR'ı merge edilm
 4. Build TestFlight'a düşünce telefonda kısa smoke testi (test kapısı 6. adım).
 5. [`RELEASE_NOTES.md`](RELEASE_NOTES.md) → *Unreleased* metnini son haline getir (run özetindeki "son release'ten beri" commit listesiyle karşılaştır), ASC'de "What's New"e yapıştır, dosyada bölümü sürüm ve build numarasıyla arşivle.
 6. ASC'de sürüme build'i ata → **Add for Review**.
+7. Sürüm App Store'da **herkese** açıldıktan sonra `website/app-config.json` → `latestBuild` yeni build numarası olur, site deploy edilir: eski sürümlerde "Yeni sürüm hazır" bildirimi çıkar. `minBuild` yalnız eski sürüm artık çalışamayacaksa ve birkaç gün sonra yükseltilir; incelemedeyken ya da kademeli dağıtımda asla. Kurallar: [`plans/minimum-version.md`](plans/minimum-version.md).
 
 Uygulama kodu değiştiyse bir release aylık 15 iOS build'inden 2'sini kullanır (simülatör + production); değişmediyse son build'ler tekrar kullanılır, yüklenmemiş bir production build'i de yeniden build alınmadan yüklenir. Yeni build'e zorlamak için "new_builds" seçeneği var. Workflow'un neyi neden yaptığı: `DEVELOPMENT_WORKFLOW.md` §4 → *Staging and the release workflow*.
 

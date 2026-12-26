@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 
@@ -74,6 +74,7 @@ function EditExpenseForm({ expense, groupId }: { expense: Expense; groupId: stri
   const [initial] = useState(() => initialValues(expense, defaultPayerId));
   const form = useExpenseForm({ activeMembers, defaultPayerId, initial });
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
   const [receiptFailed, setReceiptFailed] = useState(false);
@@ -101,12 +102,15 @@ function EditExpenseForm({ expense, groupId }: { expense: Expense; groupId: stri
   }
 
   async function remove() {
+    setDeleting(true);
     try {
       await splitData.deleteExpense(expense.id, groupId);
       Toast.show({ type: 'success', text1: 'Harcama başarıyla silindi' });
       goBackOr(router, `/groups/${groupId}`);
     } catch (e) {
       Alert.alert('Hata', e instanceof Error ? e.message : 'Silinemedi.');
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -125,10 +129,12 @@ function EditExpenseForm({ expense, groupId }: { expense: Expense; groupId: stri
         <Pressable
           accessibilityLabel="Harcamayı sil"
           accessibilityRole="button"
+          accessibilityState={{ disabled: saving || deleting, busy: deleting }}
+          disabled={saving || deleting}
           onPress={confirmRemove}
-          style={styles.iconBtn}
+          style={[styles.iconBtn, saving && styles.disabled]}
         >
-          <Trash2 size={22} color={t.destructive} />
+          {deleting ? <ActivityIndicator color={t.destructive} /> : <Trash2 size={22} color={t.destructive} />}
         </Pressable>
       }
       beforeDetails={
@@ -162,6 +168,7 @@ function EditExpenseForm({ expense, groupId }: { expense: Expense; groupId: stri
       }
       onSubmit={() => void save()}
       submitting={saving}
+      submitDisabled={deleting}
     >
       <ImageViewerModal visible={viewerOpen} uri={receiptUrl} onClose={() => setViewerOpen(false)} />
     </ExpenseForm>
@@ -171,6 +178,7 @@ function EditExpenseForm({ expense, groupId }: { expense: Expense; groupId: stri
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Spacing.five },
   iconBtn: { padding: Spacing.two },
+  disabled: { opacity: 0.5 },
   receipt: { width: '100%', height: 180, borderRadius: 10, overflow: 'hidden' },
   receiptImage: { width: '100%', height: '100%' },
 });
