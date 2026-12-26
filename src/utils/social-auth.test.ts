@@ -48,6 +48,8 @@ describe('isApplePrivateRelayEmail', () => {
   it('detects Apple Hide My Email relay addresses case-insensitively', () => {
     expect(isApplePrivateRelayEmail('abc123xyz@privaterelay.appleid.com')).toBe(true);
     expect(isApplePrivateRelayEmail('ABC@PRIVATERELAY.APPLEID.COM')).toBe(true);
+    expect(isApplePrivateRelayEmail('abc123xyz@private.icloud.com')).toBe(true);
+    expect(isApplePrivateRelayEmail('deniz@icloud.com')).toBe(false);
     expect(isApplePrivateRelayEmail('deniz@borak.dev')).toBe(false);
     expect(isApplePrivateRelayEmail(null)).toBe(false);
   });

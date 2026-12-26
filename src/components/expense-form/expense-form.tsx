@@ -33,6 +33,8 @@ type Props = {
   onDatePicked?: () => void;
   onSubmit: () => void;
   submitting: boolean;
+  /** Blocks the save button without a spinner, while something else is running. */
+  submitDisabled?: boolean;
   /** Modals that belong to the screen. */
   children?: ReactNode;
 };
@@ -47,6 +49,7 @@ export function ExpenseForm({
   onDatePicked,
   onSubmit,
   submitting,
+  submitDisabled = false,
   children,
 }: Props) {
   const t = useTheme();
@@ -206,7 +209,7 @@ export function ExpenseForm({
           <Button variant="secondary" style={{ flex: 1 }} onPress={() => goBackOr(router, '/groups')}>
             İptal
           </Button>
-          <Button style={{ flex: 1 }} onPress={onSubmit} loading={submitting} disabled={submitting}>
+          <Button style={{ flex: 1 }} onPress={onSubmit} loading={submitting} disabled={submitting || submitDisabled}>
             Kaydet
           </Button>
         </View>

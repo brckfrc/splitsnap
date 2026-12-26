@@ -83,6 +83,7 @@ export const useSplitDataStore = create<SplitState>()(persist((set, get) => ({
     const next = buildEmptySplitStateForUser(user);
     set({
       ...next,
+      settlements: [],
       sessionUserId: user.id,
       initialSyncDone: false,
       syncFailed: false,
@@ -274,3 +275,14 @@ export const useSplitDataStore = create<SplitState>()(persist((set, get) => ({
     };
   },
 }));
+
+/**
+ * Call before a load starts; the returned check says whether its result still
+ * belongs to the person using the app. A load that outlives its session must
+ * not write: it would put the signed-out account's data back on the phone, or
+ * into the next account's lists.
+ */
+export function sameSession(): () => boolean {
+  const { sessionUserId } = useSplitDataStore.getState();
+  return () => sessionUserId !== null && useSplitDataStore.getState().sessionUserId === sessionUserId;
+}
