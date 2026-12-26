@@ -1,8 +1,7 @@
 import { ArrowLeft } from '@/lib/icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Toast from 'react-native-toast-message';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
@@ -13,10 +12,12 @@ import { useAuth } from '@/contexts/auth-context';
 import { useTheme } from '@/hooks/use-theme';
 import { supabase } from '@/lib/supabase';
 import { signOutOtherDevices } from '@/services/auth';
+import { apiErrorMessage } from '@/utils/api-errors';
 import { isInvalidCredentials, signInErrorMessage } from '@/utils/auth-errors';
 import { passwordResetErrorMessage } from '@/utils/password-reset';
 import { validateLoginPassword, validateNewPassword } from '@/utils/validation';
 import { goBackOr } from '@/utils/navigation';
+import { notify } from '@/utils/notify';
 
 export default function ChangePasswordScreen() {
   const t = useTheme();
@@ -87,16 +88,7 @@ export default function ChangePasswordScreen() {
         return;
       }
 
-      // Dismiss the keyboard first so the bottom toast isn't pushed up over
-      // the keyboard (which made it appear mid-screen).
-      Keyboard.dismiss();
-      Toast.show({
-        type: 'success',
-        text1: 'Şifre Değiştirildi',
-        text2: 'Lütfen yeni şifrenizle tekrar giriş yapın.',
-        position: 'bottom',
-        visibilityTime: 5000,
-      });
+      notify.success('Şifreniz değiştirildi', 'Lütfen yeni şifrenizle tekrar giriş yapın.');
 
       // Sign out and route back to the login screen so the user re-authenticates
       // with the NEW password. Logging in is the flow where iOS/password managers
@@ -107,8 +99,7 @@ export default function ChangePasswordScreen() {
       await signOutOtherDevices();
       await signOutApp();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Bir hata oluştu.';
-      setError(msg);
+      setError(apiErrorMessage(e, 'Şifreniz değiştirilemedi. Lütfen tekrar deneyin.'));
     } finally {
       setLoading(false);
     }

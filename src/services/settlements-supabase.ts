@@ -1,6 +1,9 @@
 import { supabase } from '@/lib/supabase';
 import { mapProfileToUser, unwrapProfile, type ProfileRow } from '@/services/profile-mapper';
+import { readAll } from '@/services/read-all';
 import type { Settlement } from '@/types';
+import { UserFacingError } from '@/utils/api-errors';
+import { NETWORK_ERROR_MESSAGE, retryOnNetworkFailure } from '@/utils/async';
 import { parseNumeric } from '@/utils/numeric';
 
 type SettlementRow = {
@@ -44,19 +47,34 @@ export async function fetchSettlementsForGroup(groupId: string): Promise<Settlem
 /** One request for any number of groups (it used to be one request per group). */
 export async function fetchSettlementsForGroups(groupIds: string[]): Promise<Settlement[]> {
   if (groupIds.length === 0) return [];
-  const { data, error } = await supabase
-    .from('settlements')
-    .select(SETTLEMENT_SELECT)
-    .in('group_id', groupIds)
-    .is('deleted_at', null)
-    .order('created_at', { ascending: false });
+  const rows = await readAll<SettlementRow>((from, to) =>
+    supabase
+      .from('settlements')
+      .select(SETTLEMENT_SELECT)
+      .in('group_id', groupIds)
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, to),
+  );
+  return rows.map(mapSettlementRow);
+}
 
-  if (error) {
-    console.error('fetchSettlementsForGroups error:', error);
-    throw error;
-  }
-
-  return ((data ?? []) as SettlementRow[]).map(mapSettlementRow);
+/**
+ * Takes a payment back. The policy lets both parties do it and nobody else; an
+ * update it filters out changes no row and reports no error, hence the check.
+ */
+export async function softDeleteSettlementRemote(settlementId: string): Promise<void> {
+  // Safe to repeat: a second run only moves deleted_at.
+  const { data, error, status } = await retryOnNetworkFailure(() =>
+    supabase
+      .from('settlements')
+      .update({ deleted_at: new Date().toISOString() })
+      .eq('id', settlementId)
+      .select('id'),
+  );
+  if (error) throw status === 0 ? new UserFacingError(NETWORK_ERROR_MESSAGE) : new Error(error.message);
+  if (!data?.length) throw new Error('not_authorized');
 }
 
 export async function createSettlementRemote(input: {

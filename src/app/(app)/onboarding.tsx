@@ -24,7 +24,6 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Toast from 'react-native-toast-message';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -39,7 +38,9 @@ import { createGroupRemote, joinGroupByInviteCodeRemote } from '@/services/group
 import { reloadGroupsAndExpenses } from '@/services/groups-sync';
 import { type AppThemeMode, useAppSettingsStore } from '@/stores/app-settings-store';
 import { pendingInviteStore } from '@/stores/pending-invite-store';
+import { apiErrorMessage } from '@/utils/api-errors';
 import { looksLikeInviteBlob, parseInviteCode } from '@/utils/invite';
+import { notify } from '@/utils/notify';
 import { buildOnboardingInitialName } from '@/utils/social-auth';
 import {
   MAX_GROUP_DESCRIPTION_LENGTH,
@@ -95,7 +96,7 @@ export default function OnboardingScreen() {
       try {
         const { error: updateErr } = await updateDisplayName(trimmed);
         if (updateErr) {
-          setNameError(updateErr.message);
+          setNameError(apiErrorMessage(updateErr, 'İsminiz kaydedilemedi. Lütfen tekrar deneyin.'));
           return;
         }
         await refreshSession();
@@ -110,7 +111,7 @@ export default function OnboardingScreen() {
     const trimmed = name.trim();
     const { error: completeErr } = await completeOnboarding(trimmed);
     if (completeErr) {
-      setGroupError(completeErr.message);
+      setGroupError(apiErrorMessage(completeErr, 'Kurulum tamamlanamadı. Lütfen tekrar deneyin.'));
       return false;
     }
     await refreshSession();
@@ -150,15 +151,10 @@ export default function OnboardingScreen() {
       await reloadGroupsAndExpenses().catch(() => {});
       const ok = await finishWizard(created.id);
       if (ok) {
-        Toast.show({
-          type: 'success',
-          text1: 'Grup Oluşturuldu',
-          text2: `${created.name} kullanıma hazır.`,
-          position: 'bottom',
-        });
+        notify.success('Grup oluşturuldu');
       }
     } catch (e) {
-      setGroupError(e instanceof Error ? e.message : 'Grup oluşturulamadı.');
+      setGroupError(apiErrorMessage(e, 'Grup oluşturulamadı. Lütfen tekrar deneyin.'));
     } finally {
       setFinishing(false);
     }
@@ -182,14 +178,10 @@ export default function OnboardingScreen() {
       await reloadGroupsAndExpenses().catch(() => {});
       const ok = await finishWizard(joinedGroupId);
       if (ok) {
-        Toast.show({
-          type: 'success',
-          text1: 'Gruba Katıldınız',
-          position: 'bottom',
-        });
+        notify.success('Gruba katıldınız');
       }
     } catch (e) {
-      setGroupError(e instanceof Error ? e.message : 'Gruba katılınamadı.');
+      setGroupError(apiErrorMessage(e, 'Gruba katılınamadı. Lütfen tekrar deneyin.'));
     } finally {
       setFinishing(false);
     }

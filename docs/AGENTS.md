@@ -95,6 +95,7 @@ These are standing agreements from real sessions — follow them even when a pro
   - Signed-in shell: `src/app/(app)/` (tabs + stack under one layout); auth: `src/app/(auth)/`
   - Root layout: `src/app/_layout.tsx` — gesture handler, safe area, auth and navigation theme providers; the splash screen hides once the session check and the cached data are ready.
 - Reusable UI: `src/components/` — shared primitives under `ui/`; `useTheme()` in [`src/hooks/use-theme.ts`](../src/hooks/use-theme.ts) returns the light or dark tokens from [`src/theme/tokens.ts`](../src/theme/tokens.ts).
+- Feedback: `notify` ([`src/utils/notify.ts`](../src/utils/notify.ts)) for the result of an action, `Alert` only for a decision or a permission, the field's own `error` for input. Texts of failed requests come from `apiErrorMessage(error, fallback)` ([`src/utils/api-errors.ts`](../src/utils/api-errors.ts)); never show `error.message`.
 - Babel: root [`babel.config.js`](../babel.config.js) must keep **`react-native-reanimated/plugin` last**.
 - Supabase API calls: wrap in `src/services/` — screens must not import the raw client for data access (groups: [`groups-supabase.ts`](../src/services/groups-supabase.ts), sync: [`groups-sync.ts`](../src/services/groups-sync.ts))
 - Types: `src/types/`
