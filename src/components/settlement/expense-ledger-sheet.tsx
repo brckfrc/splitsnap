@@ -12,6 +12,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { strings } from '@/i18n';
 import { href } from '@/lib/href';
 import type { ExpensePayer, ExpenseShare } from '@/types';
 import { formatCurrencyTry, formatLongDate } from '@/utils/format';
@@ -72,7 +73,7 @@ export function ExpenseLedgerSheet({
         <Text style={[styles.personName, { color: t.foreground }]} numberOfLines={1}>
           {nameFor(p.userId)}
           {p.userId === currentUserId ? (
-            <Text style={{ color: t.mutedForeground, fontWeight: '400' }}> (Sen)</Text>
+            <Text style={{ color: t.mutedForeground, fontWeight: '400' }}> {strings.common.you}</Text>
           ) : null}
         </Text>
         <Text style={[styles.personAmount, { color: t.foreground }]}>{formatCurrencyTry(p.amount)}</Text>
@@ -80,7 +81,7 @@ export function ExpenseLedgerSheet({
     ));
 
   return (
-    <BottomSheet visible={entry !== null} onClose={onClose} title="Harcama Detayı">
+    <BottomSheet visible={entry !== null} onClose={onClose} title={strings.expense.details}>
       {entry ? (
         <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
           <View style={styles.titleRow}>
@@ -94,7 +95,7 @@ export function ExpenseLedgerSheet({
 
           {payers.length > 0 ? (
             <View style={styles.block}>
-              <Text style={[styles.blockLabel, { color: t.mutedForeground }]}>Ödeyen</Text>
+              <Text style={[styles.blockLabel, { color: t.mutedForeground }]}>{strings.settlement.payer.toLocaleUpperCase(strings.locale)}</Text>
               {renderPeople(payers)}
             </View>
           ) : null}
@@ -102,7 +103,7 @@ export function ExpenseLedgerSheet({
           {shares.length > 0 ? (
             <View style={styles.block}>
               <Text style={[styles.blockLabel, { color: t.mutedForeground }]}>
-                Paylaşanlar ({shares.length})
+                {strings.settlement.sharedBy(shares.length).toLocaleUpperCase(strings.locale)}
               </Text>
               {renderPeople(shares)}
             </View>
@@ -110,19 +111,19 @@ export function ExpenseLedgerSheet({
 
           <View style={[styles.summary, { borderTopColor: divider }]}>
             <View style={styles.summaryRow}>
-              <Text style={[styles.summaryLabel, { color: t.mutedForeground }]}>Ödediğin</Text>
+              <Text style={[styles.summaryLabel, { color: t.mutedForeground }]}>{strings.settlement.youPaidAmount}</Text>
               <Text style={[styles.summaryValue, { color: t.foreground }]}>
                 {formatCurrencyTry(entry.paid)}
               </Text>
             </View>
             <View style={styles.summaryRow}>
-              <Text style={[styles.summaryLabel, { color: t.mutedForeground }]}>Payına düşen</Text>
+              <Text style={[styles.summaryLabel, { color: t.mutedForeground }]}>{strings.settlement.yourShare}</Text>
               <Text style={[styles.summaryValue, { color: t.foreground }]}>
                 {formatCurrencyTry(entry.myShare)}
               </Text>
             </View>
             <View style={[styles.summaryRow, styles.netRow, { borderTopColor: divider }]}>
-              <Text style={[styles.netLabel, { color: t.foreground }]}>Bakiyene etkisi</Text>
+              <Text style={[styles.netLabel, { color: t.foreground }]}>{strings.settlement.effect}</Text>
               <Text style={[styles.netValue, { color: netColor }]}>
                 {entry.net > 0.01 ? '+' : ''}
                 {formatCurrencyTry(entry.net)}
@@ -138,7 +139,7 @@ export function ExpenseLedgerSheet({
             ]}
             accessibilityRole="button"
           >
-            <Text style={[styles.openBtnText, { color: t.primary }]}>Harcamayı Aç</Text>
+            <Text style={[styles.openBtnText, { color: t.primary }]}>{strings.settlement.openExpense}</Text>
           </Pressable>
         </ScrollView>
       ) : null}
@@ -178,7 +179,6 @@ const styles = StyleSheet.create({
   blockLabel: {
     fontSize: 12,
     fontWeight: '700',
-    textTransform: 'uppercase',
     letterSpacing: 0.4,
   },
   personRow: {

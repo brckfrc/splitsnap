@@ -1,22 +1,26 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight } from '@/lib/icons';
+import { strings } from '@/i18n';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, Trash2 } from '@/lib/icons';
 import { useCallback, useRef, useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ExpenseLedgerSheet, type LedgerEntry } from '@/components/settlement/expense-ledger-sheet';
+import { PaymentAmountSheet, type SuggestedPayment } from '@/components/settlement/payment-amount-sheet';
 import { APP_TAB_BAR_CONTENT_INSET } from '@/constants/layout';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useGroupAggregates } from '@/hooks/use-group-aggregates';
 import { useTheme } from '@/hooks/use-theme';
 import { splitData } from '@/services/split-data';
+import { apiErrorMessage } from '@/utils/api-errors';
 import { formatCurrencyTry, formatShortDate } from '@/utils/format';
 import { calculateBalances, calculateSettlements } from '@/utils/settlement';
 import { MONEY_EPSILON } from '@/utils/validation';
 import { goBackOr } from '@/utils/navigation';
+import { notify } from '@/utils/notify';
 
 export default function SettlementScreen() {
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
@@ -28,14 +32,17 @@ export default function SettlementScreen() {
   const [pendingKey, setPendingKey] = useState<string | null>(null);
   /** A ref, not state: it has to flip synchronously inside the tap handler. */
   const dialogOpen = useRef(false);
+  /** Suggestion open in the "Farklı tutar" sheet. */
+  const [customPayment, setCustomPayment] = useState<SuggestedPayment | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [ledgerOpen, setLedgerOpen] = useState(true);
   const [detailId, setDetailId] = useState<string | null>(null);
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
       await splitData.loadExpensesForGroup(gid);
-    } catch {
-      /* store keeps previous data */
+    } catch (e) {
+      notify.error(strings.common.refreshFailed, apiErrorMessage(e, strings.common.showingSavedData));
     } finally {
       setRefreshing(false);
     }
@@ -47,7 +54,10 @@ export default function SettlementScreen() {
   if (!group) {
     return (
       <SafeAreaView style={[styles.center, { backgroundColor: t.background }]}>
-        <Text style={{ color: t.mutedForeground }}>Grup bulunamadı</Text>
+        <Text style={{ color: t.mutedForeground }}>{strings.groups.notFound}</Text>
+        <Button variant="secondary" onPress={() => goBackOr(router, '/groups')} style={{ marginTop: Spacing.four }}>
+          {strings.common.back}
+        </Button>
       </SafeAreaView>
     );
   }
@@ -77,7 +87,7 @@ export default function SettlementScreen() {
 
   const detailEntry = myLedger.find((e) => e.id === detailId) ?? null;
   const nameFor = (userId: string) =>
-    members.find((m) => m.userId === userId)?.user.name ?? 'Bilinmeyen';
+    members.find((m) => m.userId === userId)?.user.name ?? strings.common.unknownPerson;
 
   /**
    * The breakdown has to account for settlements too, otherwise its total is a
@@ -102,7 +112,7 @@ export default function SettlementScreen() {
             : s.fromUser?.name ?? nameFor(s.fromUserId);
           return {
             id: s.id,
-            title: outgoing ? `Siz → ${other}` : `${other} → Siz`,
+            title: outgoing ? strings.settlement.youPaid(other) : strings.settlement.paidYou(other),
             date: s.createdAt,
             amount: s.amount,
             net:
@@ -132,9 +142,11 @@ export default function SettlementScreen() {
   async function save(key: string, fromUserId: string, toUserId: string, amount: number) {
     setPendingKey(key);
     try {
-      await splitData.addSettlement({ groupId: gid, fromUserId, toUserId, amount });
+      const { refreshed } = await splitData.addSettlement({ groupId: gid, fromUserId, toUserId, amount });
+      if (refreshed) notify.success(strings.settlement.saved);
+      else notify.info(strings.settlement.saved, strings.common.listNotRefreshed);
     } catch (error) {
-      Alert.alert('Hata', error instanceof Error ? error.message : 'Ödeme kaydedilemedi.');
+      notify.error(strings.settlement.notSaved, apiErrorMessage(error, strings.common.tryAgain));
     } finally {
       setPendingKey(null);
       dialogOpen.current = false;
@@ -150,7 +162,15 @@ export default function SettlementScreen() {
    * wrong for a reason the screen never explains. Overpaying is still allowed —
    * people do settle up generously — it just has to be a choice.
    */
-  async function confirmSettle(key: string, fromUserId: string, toUserId: string, shownAmount: number) {
+  async function confirmSettle(
+    key: string,
+    fromUserId: string,
+    toUserId: string,
+    shownAmount: number,
+    /** Typed in the "Farklı tutar" sheet: less than the debt is what it is for. */
+    typedAmount?: number,
+  ) {
+    const amount = typedAmount ?? shownAmount;
     setPendingKey(key);
     try {
       await splitData.loadExpensesForGroup(gid);
@@ -173,14 +193,14 @@ export default function SettlementScreen() {
 
     if (!fresh) {
       Alert.alert(
-        'Bu Borç Kapanmış',
-        `${nameFor(fromUserId)} → ${nameFor(toUserId)} ödemesi artık önerilmiyor; aradan başka bir kayıt geçmiş olabilir. Yine de kaydederseniz ters yönde bir borç oluşur.`,
+        strings.settlement.closedTitle,
+        strings.settlement.closedText(nameFor(fromUserId), nameFor(toUserId)),
         [
-          { text: 'Vazgeç', style: 'cancel', onPress: () => { dialogOpen.current = false; } },
+          { text: strings.common.dismiss, style: 'cancel', onPress: () => { dialogOpen.current = false; } },
           {
-            text: 'Yine de kaydet',
+            text: strings.settlement.saveAnyway,
             style: 'destructive',
-            onPress: () => void save(key, fromUserId, toUserId, shownAmount),
+            onPress: () => void save(key, fromUserId, toUserId, amount),
           },
         ],
         { onDismiss: () => { dialogOpen.current = false; } },
@@ -188,18 +208,42 @@ export default function SettlementScreen() {
       return;
     }
 
-    if (Math.abs(fresh.amount - shownAmount) > MONEY_EPSILON) {
+    if (typedAmount !== undefined && typedAmount > fresh.amount + MONEY_EPSILON) {
       Alert.alert(
-        'Tutar Değişmiş',
-        `Bu borç ekranda ${formatCurrencyTry(shownAmount)} görünüyordu, şu an ${formatCurrencyTry(fresh.amount)}. Arada yeni bir harcama veya ödeme kaydedilmiş.`,
+        strings.settlement.tooMuchTitle,
+        strings.settlement.tooMuchText(
+          formatCurrencyTry(fresh.amount),
+          formatCurrencyTry(typedAmount),
+          formatCurrencyTry(typedAmount - fresh.amount),
+        ),
         [
-          { text: 'Vazgeç', style: 'cancel', onPress: () => { dialogOpen.current = false; } },
+          { text: strings.common.dismiss, style: 'cancel', onPress: () => { dialogOpen.current = false; } },
           {
-            text: `${formatCurrencyTry(fresh.amount)} kaydet`,
+            text: strings.settlement.saveAmount(formatCurrencyTry(fresh.amount)),
             onPress: () => void save(key, fromUserId, toUserId, fresh.amount),
           },
           {
-            text: `Yine de ${formatCurrencyTry(shownAmount)}`,
+            text: strings.settlement.saveAmountAnyway(formatCurrencyTry(typedAmount)),
+            onPress: () => void save(key, fromUserId, toUserId, typedAmount),
+          },
+        ],
+        { onDismiss: () => { dialogOpen.current = false; } },
+      );
+      return;
+    }
+
+    if (typedAmount === undefined && Math.abs(fresh.amount - shownAmount) > MONEY_EPSILON) {
+      Alert.alert(
+        strings.settlement.changedTitle,
+        strings.settlement.changedText(formatCurrencyTry(shownAmount), formatCurrencyTry(fresh.amount)),
+        [
+          { text: strings.common.dismiss, style: 'cancel', onPress: () => { dialogOpen.current = false; } },
+          {
+            text: strings.settlement.saveAmount(formatCurrencyTry(fresh.amount)),
+            onPress: () => void save(key, fromUserId, toUserId, fresh.amount),
+          },
+          {
+            text: strings.settlement.saveAmountAnyway(formatCurrencyTry(shownAmount)),
             onPress: () => void save(key, fromUserId, toUserId, shownAmount),
           },
         ],
@@ -208,7 +252,38 @@ export default function SettlementScreen() {
       return;
     }
 
-    await save(key, fromUserId, toUserId, shownAmount);
+    await save(key, fromUserId, toUserId, amount);
+  }
+
+  function handleCustomAmount(payment: SuggestedPayment, amount: number) {
+    setCustomPayment(null);
+    if (dialogOpen.current) return;
+    dialogOpen.current = true;
+    void confirmSettle(payment.key, payment.fromUserId, payment.toUserId, payment.amount, amount);
+  }
+
+  async function removePayment(id: string) {
+    setDeletingId(id);
+    try {
+      const { refreshed } = await splitData.deleteSettlement(id, gid);
+      if (refreshed) notify.success(strings.settlement.deleted);
+      else notify.info(strings.settlement.deleted, strings.common.listNotRefreshed);
+    } catch (error) {
+      notify.error(strings.settlement.notDeleted, apiErrorMessage(error, strings.common.tryAgain));
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
+  function confirmRemovePayment(id: string, from: string, to: string, amount: number) {
+    Alert.alert(
+      strings.settlement.deletePayment,
+      strings.settlement.deleteText(from, to, formatCurrencyTry(amount)),
+      [
+        { text: strings.common.dismiss, style: 'cancel' },
+        { text: strings.common.delete, style: 'destructive', onPress: () => void removePayment(id) },
+      ],
+    );
   }
 
   function handleSettle(key: string, fromUserId: string, toUserId: string, amount: number) {
@@ -218,11 +293,11 @@ export default function SettlementScreen() {
     dialogOpen.current = true;
 
     Alert.alert(
-      'Ödemeyi Onayla',
-      `${formatCurrencyTry(amount)} tutarındaki borcun elden veya banka yoluyla ödendiğini onaylıyor musunuz?\n\n(Bu işlem sadece kayıt amaçlıdır, gerçek para transferi yapılmaz.)`,
+      strings.settlement.confirmTitle,
+      strings.settlement.confirmText(formatCurrencyTry(amount)),
       [
-        { text: 'İptal', style: 'cancel', onPress: () => { dialogOpen.current = false; } },
-        { text: 'Kaydet', onPress: () => void confirmSettle(key, fromUserId, toUserId, amount) },
+        { text: strings.common.cancel, style: 'cancel', onPress: () => { dialogOpen.current = false; } },
+        { text: strings.common.save, onPress: () => void confirmSettle(key, fromUserId, toUserId, amount) },
       ],
       { onDismiss: () => { dialogOpen.current = false; } },
     );
@@ -231,11 +306,11 @@ export default function SettlementScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: t.background }]} edges={['top']}>
       <View style={[styles.topBar, { borderBottomColor: t.border }]}>
-        <Pressable accessibilityLabel="Geri" accessibilityRole="button" onPress={() => goBackOr(router, `/groups/${gid}`)} style={styles.iconBtn}>
+        <Pressable accessibilityLabel={strings.common.back} accessibilityRole="button" onPress={() => goBackOr(router, `/groups/${gid}`)} style={styles.iconBtn}>
           <ArrowLeft size={22} color={t.foreground} />
         </Pressable>
         <Text style={[styles.topTitle, { color: t.foreground }]} accessibilityRole="header">
-          Ödeme Özeti
+          {strings.settlement.title}
         </Text>
       </View>
 
@@ -244,11 +319,11 @@ export default function SettlementScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={t.primary} />}
       >
         <Text style={[styles.muted, { color: t.mutedForeground }]}>{group.name}</Text>
-        <Text style={[styles.big, { color: t.foreground }]}>Toplam: {formatCurrencyTry(total)}</Text>
+        <Text style={[styles.big, { color: t.foreground }]}>{strings.settlement.total(formatCurrencyTry(total))}</Text>
 
         {user ? (
           <Card style={{ marginTop: Spacing.four }}>
-            <Text style={[styles.cardTitle, { color: t.mutedForeground }]}>Sizin Net Bakiyeniz</Text>
+            <Text style={[styles.cardTitle, { color: t.mutedForeground }]}>{strings.settlement.yourNetBalance}</Text>
             <Text
               style={[
                 styles.balance,
@@ -267,7 +342,7 @@ export default function SettlementScreen() {
           </Card>
         ) : null}
 
-        <Text style={[styles.section, { color: t.foreground }]}>Üye Bakiyeleri</Text>
+        <Text style={[styles.section, { color: t.foreground }]}>{strings.settlement.memberBalances}</Text>
         <Card style={{ gap: Spacing.two }}>
           {members.map((m) => (
             <View key={m.userId} style={styles.row}>
@@ -279,11 +354,14 @@ export default function SettlementScreen() {
           ))}
         </Card>
 
-        <Text style={[styles.section, { color: t.foreground }]}>Önerilen Ödemeler</Text>
+        <Text style={[styles.section, { color: t.foreground }]}>{strings.settlement.suggested}</Text>
         {settlements.length === 0 ? (
-          <Text style={{ color: t.mutedForeground }}>Herkes dengede görünüyor.</Text>
+          <Text style={{ color: t.mutedForeground }}>{strings.settlement.allEven}</Text>
         ) : (
           <View style={{ gap: Spacing.three }}>
+            <Text style={{ color: t.mutedForeground, fontSize: 13, lineHeight: 18 }}>
+              {strings.settlement.suggestedText}
+            </Text>
             {settlements.map((s, idx) => {
               const key = `${s.from.id}-${s.to.id}-${idx}`;
               return (
@@ -307,19 +385,40 @@ export default function SettlementScreen() {
                       onPress={() => handleSettle(key, s.from.id, s.to.id, s.amount)}
                       variant="secondary"
                     >
-                      {user?.id === s.from.id ? 'Öde' : 'Ödendi'}
+                      {user?.id === s.from.id ? strings.settlement.pay : strings.settlement.received}
                     </Button>
                   )}
                 </View>
+                {(user?.id === s.from.id || user?.id === s.to.id) && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={strings.settlement.otherAmountFor(s.from.name)}
+                    disabled={pendingKey !== null}
+                    hitSlop={8}
+                    style={styles.customAmount}
+                    onPress={() =>
+                      setCustomPayment({
+                        key,
+                        fromUserId: s.from.id,
+                        toUserId: s.to.id,
+                        fromName: s.from.name,
+                        toName: s.to.name,
+                        amount: s.amount,
+                      })
+                    }
+                  >
+                    <Text style={{ color: t.mutedForeground, fontSize: 13, fontWeight: '600' }}>{strings.settlement.otherAmount}</Text>
+                  </Pressable>
+                )}
               </Card>
               );
             })}
           </View>
         )}
 
-        <Text style={[styles.section, { color: t.foreground, marginTop: Spacing.six }]}>Geçmiş Ödemeler</Text>
+        <Text style={[styles.section, { color: t.foreground, marginTop: Spacing.six }]}>{strings.settlement.past}</Text>
         {pastSettlements.length === 0 ? (
-          <Text style={{ color: t.mutedForeground }}>Henüz ödeme kaydı bulunmuyor.</Text>
+          <Text style={{ color: t.mutedForeground }}>{strings.settlement.noPast}</Text>
         ) : (
           <View style={{ gap: Spacing.three }}>
             {pastSettlements.map((s) => (
@@ -330,7 +429,7 @@ export default function SettlementScreen() {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: t.foreground, fontWeight: '600' }}>
-                      {s.fromUser?.name} <Text style={{ color: t.mutedForeground, fontWeight: '400' }}>ödedi</Text> {s.toUser?.name}
+                      {s.fromUser?.name} <Text style={{ color: t.mutedForeground, fontWeight: '400' }}>{strings.settlement.paidTo}</Text> {s.toUser?.name}
                     </Text>
                     <Text style={{ color: t.mutedForeground, fontSize: 12, marginTop: 2 }}>
                       {formatShortDate(s.createdAt)}
@@ -339,6 +438,29 @@ export default function SettlementScreen() {
                   <Text style={{ color: t.foreground, fontWeight: '700', fontSize: 15 }}>
                     {formatCurrencyTry(s.amount)}
                   </Text>
+                  {user?.id === s.fromUserId || user?.id === s.toUserId ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={strings.settlement.deletePayment}
+                      accessibilityState={{ disabled: deletingId !== null, busy: deletingId === s.id }}
+                      disabled={deletingId !== null}
+                      hitSlop={10}
+                      onPress={() =>
+                        confirmRemovePayment(
+                          s.id,
+                          s.fromUser?.name ?? nameFor(s.fromUserId),
+                          s.toUser?.name ?? nameFor(s.toUserId),
+                          s.amount,
+                        )
+                      }
+                    >
+                      {deletingId === s.id ? (
+                        <ActivityIndicator size="small" color={t.mutedForeground} />
+                      ) : (
+                        <Trash2 size={18} color={t.mutedForeground} />
+                      )}
+                    </Pressable>
+                  ) : null}
                 </View>
               </Card>
             ))}
@@ -351,10 +473,10 @@ export default function SettlementScreen() {
               onPress={() => setLedgerOpen((v) => !v)}
               style={[styles.row, { marginTop: Spacing.six }]}
               accessibilityRole="button"
-              accessibilityLabel="Bakiyeniz nasıl oluştu?"
+              accessibilityLabel={strings.settlement.howBalance}
             >
               <Text style={[styles.section, { color: t.foreground, marginTop: 0, flex: 1 }]}>
-                Bakiye Dökümünüz
+                {strings.settlement.breakdown}
               </Text>
               <ChevronDown
                 size={18}
@@ -374,7 +496,7 @@ export default function SettlementScreen() {
                     key={entry.id}
                     onPress={() => setDetailId(entry.id)}
                     accessibilityRole="button"
-                    accessibilityLabel={`${entry.title} detayı`}
+                    accessibilityLabel={strings.settlement.entryDetails(entry.title)}
                     style={({ pressed }) => [
                       styles.ledgerRow,
                       pressed && { backgroundColor: t.accent },
@@ -404,7 +526,7 @@ export default function SettlementScreen() {
                   <>
                     <View style={[styles.ledgerGroupHeader, { backgroundColor: `${t.foreground}05` }]}>
                       <Text style={{ color: t.mutedForeground, fontSize: 11, fontWeight: '700', letterSpacing: 0.3 }}>
-                        KAYITLI ÖDEMELER
+                        {strings.settlement.recordedPayments}
                       </Text>
                     </View>
                     {mySettlementLedger.map((entry, idx) => (
@@ -441,14 +563,14 @@ export default function SettlementScreen() {
 
                 <View style={[styles.ledgerFooterBlock, { borderTopColor: t.border, backgroundColor: `${t.foreground}08` }]}>
                   <View style={styles.ledgerFooterRow}>
-                    <Text style={{ flex: 1, color: t.mutedForeground, fontSize: 12 }}>Harcamalar</Text>
+                    <Text style={{ flex: 1, color: t.mutedForeground, fontSize: 12 }}>{strings.group.expenses}</Text>
                     <Text style={{ fontWeight: '600', fontSize: 13, color: t.foreground }}>
                       {signed(expenseNet)}
                     </Text>
                   </View>
                   {mySettlementLedger.length > 0 && (
                     <View style={styles.ledgerFooterRow}>
-                      <Text style={{ flex: 1, color: t.mutedForeground, fontSize: 12 }}>Ödemeler</Text>
+                      <Text style={{ flex: 1, color: t.mutedForeground, fontSize: 12 }}>{strings.settlement.payments}</Text>
                       <Text style={{ fontWeight: '600', fontSize: 13, color: t.foreground }}>
                         {signed(settlementNet)}
                       </Text>
@@ -456,7 +578,7 @@ export default function SettlementScreen() {
                   )}
                   <View style={[styles.ledgerFooterRow, styles.ledgerNetRow, { borderTopColor: t.border }]}>
                     <Text style={{ flex: 1, color: t.foreground, fontSize: 13, fontWeight: '700' }}>
-                      Net bakiyeniz
+                      {strings.settlement.netBalance}
                     </Text>
                     <Text style={{ fontWeight: '800', fontSize: 14, color: netColor(myBalance) }}>
                       {signed(myBalance)}
@@ -469,6 +591,11 @@ export default function SettlementScreen() {
         )}
       </ScrollView>
 
+      <PaymentAmountSheet
+        payment={customPayment}
+        onClose={() => setCustomPayment(null)}
+        onSubmit={handleCustomAmount}
+      />
       <ExpenseLedgerSheet
         entry={detailEntry}
         payers={detailEntry ? splitData.getPayers(detailEntry.id) : []}
@@ -503,6 +630,7 @@ const styles = StyleSheet.create({
   section: { fontSize: 16, fontWeight: '700', marginTop: Spacing.four },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   settleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  customAmount: { alignSelf: 'flex-end', marginTop: Spacing.two },
   arrowRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
   iconContainer: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   ledgerRow: {

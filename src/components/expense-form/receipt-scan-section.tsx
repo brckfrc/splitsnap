@@ -6,6 +6,7 @@ import { FormSection } from '@/components/ui/form-selection-card';
 import { Spacing } from '@/constants/theme';
 import type { ReceiptScanState } from '@/hooks/use-receipt-scan';
 import { useTheme } from '@/hooks/use-theme';
+import { strings } from '@/i18n';
 import { Camera, Image as ImageIcon } from '@/lib/icons';
 
 type Props = { receipt: ReceiptScanState; onOpen: () => void };
@@ -16,7 +17,7 @@ export function ReceiptScanSection({ receipt, onOpen }: Props) {
   const { uri, loading, notice } = receipt;
 
   return (
-    <FormSection title="Fiş Fotoğrafı (İsteğe bağlı)">
+    <FormSection title={strings.receipt.photoOptional}>
       {/* Keyed so the thumbnail's width is not carried over to the first button. */}
       {uri ? (
         <View key="photo" style={{ gap: Spacing.three }}>
@@ -25,13 +26,13 @@ export function ReceiptScanSection({ receipt, onOpen }: Props) {
             onPress={onOpen}
             disabled={loading}
             accessibilityRole="button"
-            accessibilityLabel="Fişi tam ekran aç"
+            accessibilityLabel={strings.receipt.openFullScreen}
           >
             <Image source={{ uri }} style={styles.thumb} resizeMode="cover" />
             {loading ? (
               <View style={styles.overlay}>
                 <ActivityIndicator color="#fff" />
-                <Text style={styles.overlayText}>Fiş okunuyor…</Text>
+                <Text style={styles.overlayText}>{strings.receipt.reading}</Text>
               </View>
             ) : (
               <ReceiptZoomBadge />
@@ -45,7 +46,7 @@ export function ReceiptScanSection({ receipt, onOpen }: Props) {
           ) : null}
 
           <Button variant="secondary" size="sm" onPress={receipt.remove} disabled={loading}>
-            Fotoğrafı Kaldır
+            {strings.receipt.removePhoto}
           </Button>
         </View>
       ) : (
@@ -54,22 +55,22 @@ export function ReceiptScanSection({ receipt, onOpen }: Props) {
             onPress={() => void receipt.pickFromCamera()}
             style={[styles.upload, { borderColor: t.border, backgroundColor: t.inputBackground }]}
             accessibilityRole="button"
-            accessibilityLabel="Kamerayla çek"
+            accessibilityLabel={strings.receipt.takePhoto}
           >
             <Camera size={24} color={t.mutedForeground} />
             <Text style={[styles.uploadLabel, { color: t.foreground }]} numberOfLines={2}>
-              Kamerayla Çek
+              {strings.receipt.takePhoto}
             </Text>
           </Pressable>
           <Pressable
             onPress={() => void receipt.pickFromGallery()}
             style={[styles.upload, { borderColor: t.border, backgroundColor: t.inputBackground }]}
             accessibilityRole="button"
-            accessibilityLabel="Galeriden seç"
+            accessibilityLabel={strings.receipt.pickPhoto}
           >
             <ImageIcon size={24} color={t.mutedForeground} />
             <Text style={[styles.uploadLabel, { color: t.foreground }]} numberOfLines={2}>
-              Galeriden Seç
+              {strings.receipt.pickPhoto}
             </Text>
           </Pressable>
         </View>

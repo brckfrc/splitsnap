@@ -2,3 +2,10 @@
 /.well-known/apple-app-site-association
   Content-Type: application/json
   X-Content-Type-Options: nosniff
+
+# Read by the app at launch (docs/plans/minimum-version.md). Short cache, so a
+# change reaches everyone within a minute.
+/app-config.json
+  Content-Type: application/json
+  Cache-Control: public, max-age=60
+  X-Content-Type-Options: nosniff

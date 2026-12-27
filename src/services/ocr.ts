@@ -9,6 +9,7 @@
  */
 
 import * as TextExtractor from 'expo-text-extractor';
+import { strings } from '@/i18n';
 
 /**
  * Runs on-device OCR on the image at `imageUri` and returns the recognised
@@ -16,7 +17,7 @@ import * as TextExtractor from 'expo-text-extractor';
  */
 export async function extractReceiptText(imageUri: string): Promise<string> {
   if (!TextExtractor.isSupported) {
-    throw new Error('OCR bu cihazda desteklenmiyor.');
+    throw new Error(strings.receipt.ocrUnsupported);
   }
   const lines = await TextExtractor.extractTextFromImage(imageUri);
   return lines.join('\n');

@@ -5,15 +5,6 @@ appId: dev.borak.splitsnap
 - stopApp
 - launchApp:
     clearState: false
-- runFlow:
-    when:
-      true: ${APP_TARGET == 'dev'}
-    commands:
-      - openLink: splitsnap://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081
-      - extendedWaitUntil:
-          visible: "Open"
-          timeout: 10000
-          optional: true
-      - tapOn:
-          text: "Open"
-          optional: true
+    arguments:
+      AppleLanguages: "(tr)"
+- runFlow: connect-dev.yaml

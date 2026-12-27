@@ -8,6 +8,8 @@ appId: dev.borak.splitsnap
 # 1. Start clean on the embedded bundle so no older cached update interferes.
 - launchApp:
     clearState: true
+    arguments:
+      AppleLanguages: "(tr)"
 - extendedWaitUntil:
     visible: "Giriş Yap"
     timeout: 60000
@@ -22,6 +24,8 @@ appId: dev.borak.splitsnap
 - stopApp
 - launchApp:
     clearState: false
+    arguments:
+      AppleLanguages: "(tr)"
 - extendedWaitUntil:
     visible: "Giriş Yap"
     timeout: 60000

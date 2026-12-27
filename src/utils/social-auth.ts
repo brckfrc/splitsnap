@@ -3,6 +3,7 @@
  * Supabase client, no React), so every edge case is unit-testable in Jest.
  */
 
+import { strings } from '@/i18n';
 import { passwordResetErrorMessage } from '@/utils/password-reset';
 
 export type AppleFullNameParts = {
@@ -37,10 +38,14 @@ export function deriveGoogleIosUrlScheme(iosClientId: string | null | undefined)
   return `com.googleusercontent.apps.${prefix}`;
 }
 
+// Apple is moving "Hide My Email" addresses from the first domain to the second.
+const APPLE_RELAY_DOMAINS = ['@privaterelay.appleid.com', '@private.icloud.com'];
+
 /** True for Apple's "Hide My Email" relay addresses. */
 export function isApplePrivateRelayEmail(email: string | null | undefined): boolean {
   if (!email) return false;
-  return email.trim().toLowerCase().endsWith('@privaterelay.appleid.com');
+  const address = email.trim().toLowerCase();
+  return APPLE_RELAY_DOMAINS.some((domain) => address.endsWith(domain));
 }
 
 type ProviderUserLike = {
@@ -115,7 +120,7 @@ export function buildOnboardingInitialName(user: OnboardingNameUserLike): string
     return '';
   }
   const fallback = user.name.trim();
-  return fallback === 'Kullanıcı' ? '' : fallback;
+  return fallback === strings.common.user ? '' : fallback;
 }
 
 type ErrorLike = {
@@ -150,7 +155,7 @@ export function isSocialAuthCancelled(error: unknown): boolean {
  */
 export function socialAuthErrorMessage(error: unknown): string {
   if (!error || typeof error !== 'object') {
-    return 'Giriş yapılamadı. Lütfen tekrar deneyin.';
+    return strings.socialAuth.failed;
   }
   const e = error as ErrorLike;
   const code = e.code != null ? String(e.code) : '';
@@ -158,44 +163,44 @@ export function socialAuthErrorMessage(error: unknown): string {
 
   switch (code) {
     case 'google_not_configured':
-      return 'Google ile giriş bu derlemede yapılandırılmamış.';
+      return strings.socialAuth.googleNotConfigured;
     case 'apple_not_available':
-      return 'Bu cihazda Apple ile giriş kullanılamıyor.';
+      return strings.socialAuth.appleUnavailable;
     case 'missing_id_token':
-      return 'Kimlik doğrulama bilgisi alınamadı. Lütfen tekrar deneyin.';
+      return strings.socialAuth.noToken;
     case 'IN_PROGRESS':
-      return 'Giriş işlemi zaten devam ediyor.';
+      return strings.socialAuth.inProgress;
     case 'provider_disabled':
     case 'oauth_provider_not_supported':
-      return 'Bu giriş yöntemi şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.';
+      return strings.socialAuth.providerUnavailable;
     case 'user_banned':
-      return 'Bu hesap kapatılmış olduğu için giriş yapılamıyor.';
+      return strings.socialAuth.accountClosed;
     case 'signup_disabled':
-      return 'Yeni hesap oluşturma şu anda kapalı.';
+      return strings.socialAuth.signUpClosed;
     case 'bad_oauth_state':
     case 'bad_jwt':
     case 'invalid_credentials':
     case 'validation_failed':
-      return 'Kimlik doğrulaması tamamlanamadı. Lütfen tekrar deneyin.';
+      return strings.socialAuth.notCompleted;
     case 'email_exists':
     case 'identity_already_exists':
-      return 'Bu hesap başka bir giriş yöntemiyle eşleştirilemedi. Lütfen e-posta ve şifrenizle giriş yapmayı deneyin.';
+      return strings.socialAuth.otherMethod;
     case 'ERR_REQUEST_FAILED':
     case 'ERR_REQUEST_NOT_HANDLED':
     case 'ERR_REQUEST_UNKNOWN':
-      return 'Apple ile giriş sırasında bir sorun oluştu. Lütfen tekrar deneyin.';
+      return strings.socialAuth.appleProblem;
     default:
       break;
   }
 
   if (msg.includes('network') || msg.includes('offline') || msg.includes('internet')) {
-    return 'Bağlantı kurulamadı. İnternet bağlantınızı kontrol edin.';
+    return strings.common.noConnection;
   }
   if (msg.includes('provider is not enabled')) {
-    return 'Bu giriş yöntemi şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.';
+    return strings.socialAuth.providerUnavailable;
   }
   if (msg.includes('nonce')) {
-    return 'Güvenlik doğrulaması başarısız oldu. Lütfen tekrar deneyin.';
+    return strings.socialAuth.securityCheckFailed;
   }
 
   return passwordResetErrorMessage({
@@ -210,17 +215,17 @@ export function socialAuthErrorMessage(error: unknown): string {
 export function deleteAccountErrorMessage(codeOrMessage: string | null | undefined): string {
   switch (codeOrMessage) {
     case 'apple_authorization_code_required':
-      return 'Apple hesabınızı silmek için Apple doğrulaması gereklidir.';
+      return strings.socialAuth.appleRequired;
     case 'apple_revoke_not_configured':
-      return 'Apple oturum iptali şu anda sunucuda yapılandırılmamış. Lütfen daha sonra tekrar deneyin.';
+      return strings.socialAuth.appleRevokeNotConfigured;
     case 'apple_revoke_failed':
-      return 'Apple bağlantısı iptal edilemedi. Lütfen tekrar deneyin.';
+      return strings.socialAuth.appleRevokeFailed;
     case 'unauthorized':
-      return 'Oturumunuz doğrulanamadı. Lütfen tekrar giriş yapıp deneyin.';
+      return strings.socialAuth.sessionNotVerified;
     case 'profile_anonymize_failed':
     case 'auth_disable_failed':
-      return 'Hesap silme işlemi tamamlanamadı. Lütfen tekrar deneyin.';
+      return strings.socialAuth.deletionNotCompleted;
     default:
-      return 'Hesabınız silinemedi. Lütfen internet bağlantınızı kontrol edip tekrar deneyin.';
+      return strings.socialAuth.deletionFailedCheckConnection;
   }
 }

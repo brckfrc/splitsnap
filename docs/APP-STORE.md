@@ -79,6 +79,7 @@ Kapı geçtikten sonra build gönderilene kadar bağımlılık PR'ı merge edilm
 4. Build TestFlight'a düşünce telefonda kısa smoke testi (test kapısı 6. adım).
 5. [`RELEASE_NOTES.md`](RELEASE_NOTES.md) → *Unreleased* metnini son haline getir (run özetindeki "son release'ten beri" commit listesiyle karşılaştır), ASC'de "What's New"e yapıştır, dosyada bölümü sürüm ve build numarasıyla arşivle.
 6. ASC'de sürüme build'i ata → **Add for Review**.
+7. Sürüm App Store'da **herkese** açıldıktan sonra `website/app-config.json` → `latestBuild` yeni build numarası olur, site deploy edilir: eski sürümlerde "Yeni sürüm hazır" bildirimi çıkar. `minBuild` yalnız eski sürüm artık çalışamayacaksa ve birkaç gün sonra yükseltilir; incelemedeyken ya da kademeli dağıtımda asla. Kurallar: [`plans/minimum-version.md`](plans/minimum-version.md).
 
 Uygulama kodu değiştiyse bir release aylık 15 iOS build'inden 2'sini kullanır (simülatör + production); değişmediyse son build'ler tekrar kullanılır, yüklenmemiş bir production build'i de yeniden build alınmadan yüklenir. Yeni build'e zorlamak için "new_builds" seçeneği var. Workflow'un neyi neden yaptığı: `DEVELOPMENT_WORKFLOW.md` §4 → *Staging and the release workflow*.
 
@@ -243,7 +244,7 @@ Ekran görüntüleri için gerçekçi veri üreten betikler `supabase/seed-local
 | Betik | İşi |
 |---|---|
 | `screenshot-seed.sql` | 5 test hesabı için 3 grup, harcamalar, ödeşme kaydı oluşturur |
-| `screenshot-refresh-dates.sql` | Tarihleri bugüne kaydırır; "Bu ayki harcaman" ve "Bugün / Dün" etiketleri tazelenir |
+| `screenshot-refresh-dates.sql` | Tarihleri bugüne kaydırır; "Bu ayki harcamanız" ve "Bugün / Dün" etiketleri tazelenir |
 | `screenshot-teardown.sql` | Hepsini siler |
 
 Hesaplar panelden **Authentication > Users > Add user** ile ("Auto Confirm User" işaretli) açılır. Kare çekmeden önce `screenshot-refresh-dates.sql` çalıştır.
@@ -352,7 +353,7 @@ Apple Developer Portal'da `dev.borak.splitsnap` App ID'sinde **Associated Domain
 ### Export Compliance
 `usesNonExemptEncryption: false`: Apple'a belge yüklemek gerekmiyor demek. [Apple'ın tablosu](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption): yalnız işletim sisteminin şifrelemesi → belge yok; işletim sisteminde olmayan standart bir algoritma → uygulama **Fransa'da** dağıtılıyorsa Fransız şifreleme beyanı.
 
-1.4.0, oturumu telefonda `@noble/ciphers` (JavaScript, AES-256-GCM) ile şifreliyor, yani ikinci gruba giriyor. Bu yüzden 25 Aralık 2026'da **Fransa satış listesinden çıkarıldı** (geliştirici kararı; 173 ülke açık, Çin anakarası da kapalı). Şifreleme `expo-crypto`'nun Apple CryptoKit modülüne geçince (ROADMAP, Sprint #9) ve o build yayına girince Fransa yeniden açılır: Pricing and Availability → Manage. Yeni bir şifreleme kütüphanesi eklenirse bu bölüm yeniden okunur.
+1.4.0 (Build 24), oturumu telefonda `@noble/ciphers` (JavaScript, AES-256-GCM) ile şifreliyor, yani ikinci gruba giriyor. Bu yüzden 25 Aralık 2026'da **Fransa satış listesinden çıkarıldı** (geliştirici kararı; 173 ülke açık, Çin anakarası da kapalı). Kodda şifreleme `expo-crypto`'nun Apple CryptoKit modülüne geçti (`src/lib/auth-storage.ts`); bu kodu içeren ilk **mağaza build'i** yayına girince Fransa yeniden açılır (OTA yetmez, yüklenen build'in içi değişmez): Pricing and Availability → Manage. Yeni bir şifreleme kütüphanesi eklenirse bu bölüm yeniden okunur.
 
 ---
 

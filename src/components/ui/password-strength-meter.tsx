@@ -1,5 +1,6 @@
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { strings } from '@/i18n';
 import { Info } from '@/lib/icons';
 import {
   MIN_NEW_PASSWORD_LENGTH,
@@ -10,8 +11,8 @@ import { useTheme } from '@/hooks/use-theme';
 
 function showCriteria() {
   Alert.alert(
-    'Şifre Kuralları',
-    `Zorunlu:\n• En az ${MIN_NEW_PASSWORD_LENGTH} karakter\n• En az bir harf\n• En az bir rakam\n\nİpucu: 12+ karakter ve bir sembol (!, ?, # …) şifreni daha da güçlendirir.`,
+    strings.password.rulesTitle,
+    strings.password.rules(MIN_NEW_PASSWORD_LENGTH),
   );
 }
 
@@ -39,7 +40,7 @@ export function PasswordStrengthMeter({ password }: { password: string }) {
         onPress={showCriteria}
         hitSlop={8}
         accessibilityRole="button"
-        accessibilityLabel="Şifre kurallarını göster"
+        accessibilityLabel={strings.password.showRules}
       >
         <Info size={16} color={t.mutedForeground} />
       </Pressable>

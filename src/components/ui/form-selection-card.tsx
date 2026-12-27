@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Card } from '@/components/ui/card';
+import { strings } from '@/i18n';
 import { ChevronRight } from '@/lib/icons';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -16,7 +17,7 @@ export function FormSection({ title, children }: FormSectionProps) {
   return (
     <Card style={styles.card}>
       <Text style={[styles.title, { color: t.mutedForeground }]}>
-        {title.toLocaleUpperCase('tr-TR')}
+        {title.toLocaleUpperCase(strings.locale)}
       </Text>
       <View style={styles.content}>
         {children}
@@ -31,7 +32,7 @@ type FormSelectionFieldProps = {
   placeholder?: string;
 };
 
-export function FormSelectionField({ value, onPress, placeholder = 'Seçilmedi' }: FormSelectionFieldProps) {
+export function FormSelectionField({ value, onPress, placeholder = strings.common.notSelected }: FormSelectionFieldProps) {
   const t = useTheme();
 
   return (

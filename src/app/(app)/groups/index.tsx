@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { strings } from '@/i18n';
 import { ChevronRight, Users } from '@/lib/icons';
 import { useMemo, useState, useCallback, useEffect } from 'react';
 import { ScrollView, StyleSheet, Text, View, RefreshControl } from 'react-native';
@@ -11,20 +12,22 @@ import { DashboardSummary } from '@/components/dashboard/dashboard-summary';
 import { JoinGroupModal } from '@/components/modals/join-group-modal';
 import { Button } from '@/components/ui/button';
 import { PressableCard } from '@/components/ui/card';
+import { UpdateBanner } from '@/components/update-banner';
 import { APP_TAB_BAR_CONTENT_INSET } from '@/constants/layout';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { reloadGroupsAndExpenses } from '@/services/groups-sync';
 import { href } from '@/lib/href';
 import { useTheme } from '@/hooks/use-theme';
-import Toast from 'react-native-toast-message';
 
 import { groupsService } from '@/services/groups';
 import { useSplitDataStore } from '@/services/split-data';
 import { pendingInviteStore } from '@/stores/pending-invite-store';
 import type { Group } from '@/types';
+import { apiErrorMessage } from '@/utils/api-errors';
 import { formatCurrencyTry, getGreeting } from '@/utils/format';
 import { looksLikeInviteBlob, parseInviteCode } from '@/utils/invite';
+import { notify } from '@/utils/notify';
 import { validateGroupName } from '@/utils/validation';
 
 const EMPTY_GROUPS: Group[] = [];
@@ -37,8 +40,8 @@ export default function GroupsListScreen() {
     setRefreshing(true);
     try {
       await reloadGroupsAndExpenses();
-    } catch {
-      /* store keeps previous data */
+    } catch (e) {
+      notify.error(strings.common.refreshFailed, apiErrorMessage(e, strings.common.showingSavedData));
     } finally {
       setRefreshing(false);
     }
@@ -51,10 +54,9 @@ export default function GroupsListScreen() {
     groupsService
       .joinByInviteCode(code)
       .then(() => reloadGroupsAndExpenses())
-      .then(() => Toast.show({ type: 'success', text1: 'Gruba katıldınız 🎉' }))
+      .then(() => notify.success(strings.groups.joined))
       .catch((e: unknown) => {
-        const msg = e instanceof Error ? e.message : '';
-        if (!msg.includes('already')) Toast.show({ type: 'error', text1: msg || 'Gruba katılınamadı.' });
+        notify.error(strings.groups.joinFailed, apiErrorMessage(e, strings.common.tryAgain));
       });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -125,7 +127,7 @@ export default function GroupsListScreen() {
       });
       setCreateOpen(false);
     } catch (e) {
-      setCreateError(e instanceof Error ? e.message : 'Grup oluşturulamadı.');
+      setCreateError(apiErrorMessage(e, strings.groups.createFailed));
     } finally {
       setCreateSubmitting(false);
     }
@@ -147,7 +149,7 @@ export default function GroupsListScreen() {
       setJoinOpen(false);
       setJoinCode('');
     } catch (e) {
-      setJoinError(e instanceof Error ? e.message : 'Gruba katılınamadı.');
+      setJoinError(apiErrorMessage(e, strings.groups.joinFailedTryAgain));
     } finally {
       setJoinSubmitting(false);
     }
@@ -162,16 +164,16 @@ export default function GroupsListScreen() {
         <View style={styles.headerRow}>
           <View style={styles.headerText}>
             <Text style={[styles.title, { color: t.foreground }]} accessibilityRole="header">
-              Anasayfa
+              {strings.groups.home}
             </Text>
             <Text style={[styles.sub, { color: t.mutedForeground }]}>{greeting}, {firstName} 👋</Text>
           </View>
           <View style={styles.headerActions}>
-            <Button variant="secondary" size="sm" onPress={() => setJoinOpen(true)} accessibilityLabel="Gruba katıl">
-              Katıl
+            <Button variant="secondary" size="sm" onPress={() => setJoinOpen(true)} accessibilityLabel={strings.groups.joinGroup}>
+              {strings.groups.join}
             </Button>
-            <Button size="sm" onPress={openCreate} accessibilityLabel="Grup oluştur">
-              + Oluştur
+            <Button size="sm" onPress={openCreate} accessibilityLabel={strings.groups.createGroup}>
+              {strings.groups.createShort}
             </Button>
           </View>
         </View>
@@ -182,33 +184,34 @@ export default function GroupsListScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={t.primary} />}
       >
+        <UpdateBanner />
         {listState === 'loading' ? <GroupsListSkeleton /> : null}
         {listState === 'failed' ? (
-          <View style={styles.empty} accessibilityLabel="Gruplar yüklenemedi">
-            <Text style={[styles.emptyTitle, { color: t.foreground }]}>Gruplarınız yüklenemedi</Text>
+          <View style={styles.empty} accessibilityLabel={strings.groups.loadFailed}>
+            <Text style={[styles.emptyTitle, { color: t.foreground }]}>{strings.groups.loadFailed}</Text>
             <Text style={[styles.emptyBody, { color: t.mutedForeground }]}>
-              İnternet bağlantınızı kontrol edip tekrar deneyin.
+              {strings.groups.loadFailedText}
             </Text>
-            <Button onPress={() => void reloadGroupsAndExpenses().catch(() => {})}>Tekrar Dene</Button>
+            <Button onPress={() => void reloadGroupsAndExpenses().catch(() => {})}>{strings.common.retry}</Button>
           </View>
         ) : null}
         {listState === 'ready' && groups.length > 0 && (
           <>
             <DashboardSummary />
-            <Text style={[styles.groupsHeader, { color: t.foreground }]}>Gruplarım</Text>
+            <Text style={[styles.groupsHeader, { color: t.foreground }]}>{strings.groups.title}</Text>
           </>
         )}
         {listState !== 'ready' ? null : groups.length === 0 ? (
-          <View style={styles.empty} accessibilityLabel="Grup yok">
+          <View style={styles.empty} accessibilityLabel={strings.groups.empty}>
             <Text style={styles.emptyEmoji}>🏖️</Text>
-            <Text style={[styles.emptyTitle, { color: t.foreground }]}>Henüz grup yok</Text>
+            <Text style={[styles.emptyTitle, { color: t.foreground }]}>{strings.groups.empty}</Text>
             <Text style={[styles.emptyBody, { color: t.mutedForeground }]}>
-              Arkadaşlarınızla ortak harcamaları takip etmek için bir grup oluşturun veya mevcut bir gruba katılın
+              {strings.groups.emptyText}
             </Text>
             <View style={styles.emptyActions}>
-              <Button onPress={openCreate}>Grup Oluştur</Button>
+              <Button onPress={openCreate}>{strings.groups.createGroup}</Button>
               <Button variant="secondary" onPress={() => setJoinOpen(true)}>
-                Gruba Katıl
+                {strings.groups.joinGroup}
               </Button>
             </View>
           </View>
@@ -217,7 +220,7 @@ export default function GroupsListScreen() {
             <PressableCard
               key={group.id}
               onPress={() => router.push(href(`/groups/${group.id}`))}
-              accessibilityLabel={`Grup ${group.name}`}
+              accessibilityLabel={strings.groups.group(group.name)}
             >
               <View style={styles.cardRow}>
                 <View style={styles.cardMain}>
@@ -225,7 +228,7 @@ export default function GroupsListScreen() {
                     <Text style={[styles.groupName, { color: t.foreground }]}>{group.name}</Text>
                     {user && group.ownerId === user.id ? (
                       <View style={[styles.badge, { backgroundColor: `${t.primary}18` }]}>
-                        <Text style={[styles.badgeText, { color: t.primary }]}>Sahip</Text>
+                        <Text style={[styles.badgeText, { color: t.primary }]}>{strings.groups.owner}</Text>
                       </View>
                     ) : null}
                   </View>
@@ -238,7 +241,7 @@ export default function GroupsListScreen() {
                     <View style={styles.metaItem}>
                       <Users size={16} color={t.mutedForeground} />
                       <Text style={[styles.metaText, { color: t.mutedForeground }]}>
-                        {groupMemberCounts[group.id] ?? 0} kişi
+                        {strings.common.people(groupMemberCounts[group.id] ?? 0)}
                       </Text>
                     </View>
                     <Text style={[styles.total, { color: t.primary }]}>{formatCurrencyTry(groupTotals[group.id] ?? 0)}</Text>

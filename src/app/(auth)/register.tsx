@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { PasswordStrengthMeter } from '@/components/ui/password-strength-meter';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { strings } from '@/i18n';
 import { href } from '@/lib/href';
 import { signUp } from '@/services/auth';
 import { signUpErrorMessage } from '@/utils/auth-errors';
@@ -76,16 +77,16 @@ export default function RegisterScreen() {
         >
           <View style={styles.inner}>
             <Text style={[styles.h1, { color: t.foreground }]} accessibilityRole="header">
-              Hesap Oluştur
+              {strings.auth.createAccount}
             </Text>
-            <Text style={[styles.muted, { color: t.mutedForeground }]}>SplitSnap&apos;e hoş geldiniz</Text>
+            <Text style={[styles.muted, { color: t.mutedForeground }]}>{strings.auth.welcome}</Text>
 
             <View style={styles.form}>
               <Input
-                label="Ad Soyad"
+                label={strings.fields.fullName}
                 value={name}
                 onChangeText={setName}
-                placeholder="Ahmet Yılmaz"
+                placeholder={strings.fields.fullNamePlaceholder}
                 autoComplete="name"
                 textContentType="name"
                 autoCapitalize="words"
@@ -93,10 +94,10 @@ export default function RegisterScreen() {
                 error={nameError ?? undefined}
               />
               <Input
-                label="E-posta"
+                label={strings.fields.email}
                 value={email}
                 onChangeText={setEmail}
-                placeholder="ornek@email.com"
+                placeholder={strings.fields.emailPlaceholder}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -105,7 +106,7 @@ export default function RegisterScreen() {
                 error={emailError ?? undefined}
               />
               <Input
-                label="Şifre"
+                label={strings.fields.password}
                 value={password}
                 onChangeText={setPassword}
                 placeholder="••••••••"
@@ -126,9 +127,9 @@ export default function RegisterScreen() {
                 loading={loading}
                 disabled={socialLoading}
                 onPress={onSubmit}
-                accessibilityLabel="Kayıt ol"
+                accessibilityLabel={strings.auth.signUp}
               >
-                Kayıt Ol
+                {strings.auth.signUp}
               </Button>
               <SocialSignInButtons
                 mode="signup"
@@ -137,27 +138,27 @@ export default function RegisterScreen() {
                 onSuccess={() => router.replace(href('/groups'))}
               />
               <Text style={[styles.privacyNote, { color: t.mutedForeground }]}>
-                Kaydolarak{' '}
+                {strings.auth.privacyNote.before}
                 <Text
                   accessibilityRole="link"
-                  accessibilityLabel="Gizlilik Politikası"
+                  accessibilityLabel={strings.auth.privacyNote.link}
                   testID="register-privacy-link"
                   onPress={() => {
                     void WebBrowser.openBrowserAsync(PRIVACY_POLICY_URL);
                   }}
                   style={{ color: t.primary, fontWeight: '600' }}
                 >
-                  Gizlilik Politikası
+                  {strings.auth.privacyNote.link}
                 </Text>
-                &apos;nı kabul etmiş olursunuz.
+                {strings.auth.privacyNote.after}
               </Text>
             </View>
 
             <View style={styles.footer}>
-              <Text style={{ color: t.mutedForeground }}>Zaten hesabınız var mı? </Text>
+              <Text style={{ color: t.mutedForeground }}>{strings.auth.haveAccount}{' '}</Text>
               <Link href={href('/login')} asChild>
-                <Pressable accessibilityRole="link" accessibilityLabel="Giriş sayfasına git">
-                  <Text style={{ color: t.primary, fontWeight: '600' }}>Giriş Yapın</Text>
+                <Pressable accessibilityRole="link" accessibilityLabel={strings.auth.goToSignIn}>
+                  <Text style={{ color: t.primary, fontWeight: '600' }}>{strings.auth.signInLink}</Text>
                 </Pressable>
               </Link>
             </View>

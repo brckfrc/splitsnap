@@ -1,3 +1,4 @@
+import { strings } from '@/i18n';
 import { amountsMatch, parseAmount, sanitizeAmountInput, validateAmount, validateExpenseTitle } from '@/utils/validation';
 
 export type PayerType = 'single' | 'multiple';
@@ -74,6 +75,12 @@ export function sumEntered(ids: Iterable<string>, inputs: AmountInputs): number 
   return sum(enteredAmounts(ids, inputs));
 }
 
+/** Selects a payer without an amount yet, or removes them together with their amount. */
+export function togglePayer(inputs: AmountInputs, userId: string): AmountInputs {
+  const { [userId]: current, ...others } = inputs;
+  return current === undefined ? { ...inputs, [userId]: '0' } : others;
+}
+
 /** What a member's manual share becomes when `raw` is typed: never more than what the others leave. */
 export function limitManualShare(
   raw: string,
@@ -98,7 +105,7 @@ export function buildExpense(values: ExpenseFormValues, activeMemberIds: string[
       ok: false,
       titleError,
       amountError,
-      alert: noPayer ? { title: 'Eksik bilgi', message: 'Ödeyen kişiyi seçin.' } : null,
+      alert: noPayer ? { title: strings.expense.missingInfo, message: strings.expense.choosePayer } : null,
     };
   }
   const refuse = (title: string, message: string): ExpenseFormResult => ({
@@ -114,16 +121,16 @@ export function buildExpense(values: ExpenseFormValues, activeMemberIds: string[
       ? { [values.paidBy]: amount }
       : enteredAmounts(activeMemberIds, values.payerAmounts);
   if (!amountsMatch(sum(payerAmounts), amount)) {
-    return refuse('Ödeme tutarı uyuşmuyor', 'Ödeyenlerin toplam miktarı, harcama tutarına eşit olmalı.');
+    return refuse(strings.expense.paymentMismatch, strings.expense.paymentMismatchText);
   }
 
   const participantIds = [...values.selected];
-  if (participantIds.length === 0) return refuse('Katılımcı', 'En az bir katılımcı seçin.');
+  if (participantIds.length === 0) return refuse(strings.expense.participant, strings.expense.chooseParticipant);
 
   const manualAmounts =
     values.splitType === 'manual' ? enteredAmounts(participantIds, values.manual) : undefined;
   if (manualAmounts && !amountsMatch(sum(manualAmounts), amount)) {
-    return refuse('Tutar uyuşmuyor', 'Manuel payların toplamı, harcama tutarına eşit olmalı.');
+    return refuse(strings.expense.amountMismatch, strings.expense.amountMismatchText);
   }
 
   return {

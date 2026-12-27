@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 
+import { strings } from '@/i18n';
 import { CircleX, Eye, EyeOff } from '@/lib/icons';
 import { Radii, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -86,7 +87,7 @@ export function Input({
             hitSlop={8}
             style={styles.iconBtn}
             accessibilityRole="button"
-            accessibilityLabel={revealed ? 'Şifreyi gizle' : 'Şifreyi göster'}
+            accessibilityLabel={revealed ? strings.fields.hidePassword : strings.fields.showPassword}
           >
             {revealed ? (
               <EyeOff size={18} color={t.mutedForeground} />
@@ -101,7 +102,7 @@ export function Input({
             hitSlop={8}
             style={styles.clearBtn}
             accessibilityRole="button"
-            accessibilityLabel="Temizle"
+            accessibilityLabel={strings.common.clear}
           >
             <CircleX size={18} color={t.mutedForeground} />
           </Pressable>
@@ -144,9 +145,9 @@ export function KeyboardDoneToolbar() {
           onPress={() => Keyboard.dismiss()}
           hitSlop={12}
           accessibilityRole="button"
-          accessibilityLabel="Klavyeyi kapat"
+          accessibilityLabel={strings.fields.hideKeyboard}
         >
-          <Text style={[styles.toolbarBtn, { color: t.primary }]}>Tamam</Text>
+          <Text style={[styles.toolbarBtn, { color: t.primary }]}>{strings.common.done}</Text>
         </TouchableOpacity>
       </View>
     </InputAccessoryView>

@@ -10,13 +10,13 @@ appId: dev.borak.splitsnap
 - tapOn: "Profil"
 - tapOn: "Çıkış Yap"
 - extendedWaitUntil:
-    visible: "Hesabınızdan çıkmak istediğinize emin misiniz?"
+    visible: "Hesabınızdan çıkmak istediğinizden emin misiniz?"
     timeout: 5000
 # The alert, its title and the row behind it all read "Çıkış Yap"; only the
 # button sits below the question and above that row's section title.
 - tapOn:
     text: "Çıkış Yap"
-    below: "Hesabınızdan çıkmak istediğinize emin misiniz?"
+    below: "Hesabınızdan çıkmak istediğinizden emin misiniz?"
     above: "GÜVENLİK"
 - extendedWaitUntil:
     visible: "Şifremi Unuttum"

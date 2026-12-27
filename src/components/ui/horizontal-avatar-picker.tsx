@@ -2,6 +2,7 @@ import React from 'react';
 import { ScrollView, StyleSheet, Text, Pressable, View } from 'react-native';
 import { useTheme } from '@/hooks/use-theme';
 import { Spacing } from '@/constants/theme';
+import { strings } from '@/i18n';
 import { Check } from '@/lib/icons';
 import { formatShortName } from '@/utils/format';
 import type { GroupMember } from '@/types';
@@ -27,14 +28,14 @@ export function HorizontalAvatarPicker({
     <View style={styles.container}>
       {/* Quick Select Buttons */}
       <View style={styles.actionRow}>
-        <Text style={[styles.label, { color: t.mutedForeground }]}>Kişileri Seçin</Text>
+        <Text style={[styles.label, { color: t.mutedForeground }]}>{strings.expense.pickPeople}</Text>
         <View style={styles.btnRow}>
           <Pressable onPress={onSelectAll} accessibilityRole="button">
-            <Text style={[styles.actionBtn, { color: t.primary }]}>Tümünü Seç</Text>
+            <Text style={[styles.actionBtn, { color: t.primary }]}>{strings.expense.selectAll}</Text>
           </Pressable>
           <View style={[styles.separator, { backgroundColor: t.border }]} />
           <Pressable onPress={onClearAll} accessibilityRole="button">
-            <Text style={[styles.actionBtn, { color: t.mutedForeground }]}>Temizle</Text>
+            <Text style={[styles.actionBtn, { color: t.mutedForeground }]}>{strings.common.clear}</Text>
           </Pressable>
         </View>
       </View>

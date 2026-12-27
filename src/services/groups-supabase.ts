@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { mapProfileToUser, unwrapProfile, type ProfileRow } from '@/services/profile-mapper';
-import { useSplitDataStore } from '@/stores/split-data-store';
+import { readAllByIds } from '@/services/read-all';
+import { sameSession, useSplitDataStore } from '@/stores/split-data-store';
 import type { Group, GroupMember } from '@/types';
 
 type GroupRow = {
@@ -53,16 +54,19 @@ export async function fetchMyGroupsPayload(): Promise<{ groups: Group[]; groupMe
   }
 
   const ids = rows.map((r) => r.id);
-  const { data: memberRows, error: mErr } = await supabase
-    .from('group_members')
-    .select(
-      'group_id, user_id, role, joined_at, left_at, profiles:user_id (display_name, avatar_url)',
-    )
-    .in('group_id', ids);
+  const memberRows = await readAllByIds<MemberRow>(ids, (chunk, from, to) =>
+    supabase
+      .from('group_members')
+      .select(
+        'group_id, user_id, role, joined_at, left_at, profiles:user_id (display_name, avatar_url)',
+      )
+      .in('group_id', chunk)
+      .order('group_id')
+      .order('user_id')
+      .range(from, to),
+  );
 
-  if (mErr) throw new Error(mErr.message);
-
-  const groupMembers: GroupMember[] = ((memberRows ?? []) as MemberRow[]).map((m) => {
+  const groupMembers: GroupMember[] = memberRows.map((m) => {
     const prof = unwrapProfile(m.profiles);
     const user = mapProfileToUser(m.user_id, prof);
     const role = m.role === 'admin' ? 'admin' : 'member';
@@ -80,7 +84,9 @@ export async function fetchMyGroupsPayload(): Promise<{ groups: Group[]; groupMe
 }
 
 export async function loadGroupsFromSupabase(): Promise<void> {
+  const stillSignedIn = sameSession();
   const payload = await fetchMyGroupsPayload();
+  if (!stillSignedIn()) return;
   useSplitDataStore.getState().replaceGroupsAndMembers(payload.groups, payload.groupMembers);
 }
 
@@ -106,25 +112,13 @@ export async function createGroupRemote(input: {
   return mapGroupRow(data as GroupRow);
 }
 
-export function mapJoinRpcError(message: string): string {
-  const m = message.toLowerCase();
-  if (m.includes('invalid_invite_code')) {
-    return 'Geçersiz davet kodu veya grup bulunamadı.';
-  }
-  return message || 'Gruba katılınamadı.';
-}
-
 export async function joinGroupByInviteCodeRemote(code: string): Promise<string> {
   const norm = code.trim().toUpperCase();
   if (!norm) throw new Error('empty_code');
 
   const { data, error } = await supabase.rpc('join_group_by_invite', { code: norm });
 
-  if (error) {
-    throw new Error(mapJoinRpcError(error.message));
-  }
-  if (typeof data !== 'string') {
-    throw new Error('Gruba katılınamadı.');
-  }
+  if (error) throw new Error(error.message);
+  if (typeof data !== 'string') throw new Error('unexpected_join_response');
   return data;
 }

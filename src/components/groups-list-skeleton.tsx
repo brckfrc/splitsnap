@@ -12,6 +12,7 @@ import Animated, {
 import { Card } from '@/components/ui/card';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { strings } from '@/i18n';
 
 /** Placeholder for the home screen while the first load of a session runs. */
 export function GroupsListSkeleton() {
@@ -33,7 +34,7 @@ export function GroupsListSkeleton() {
       style={[styles.root, pulse]}
       testID="groups-skeleton"
       accessible
-      accessibilityLabel="Gruplar yükleniyor"
+      accessibilityLabel={strings.groups.loading}
     >
       <Card style={styles.card}>
         <View style={[styles.bar, styles.label, bar]} />

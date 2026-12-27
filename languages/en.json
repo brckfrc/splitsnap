@@ -1,0 +1,4 @@
+{
+  "NSCameraUsageDescription": "Allow access to the camera to take a photo of a receipt.",
+  "NSPhotoLibraryUsageDescription": "Access to your photos is needed to choose a receipt from your library."
+}

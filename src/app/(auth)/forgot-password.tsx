@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { strings } from '@/i18n';
 import { href } from '@/lib/href';
 import { ArrowLeft } from '@/lib/icons';
 import { requestPasswordReset, verifyRecoveryCode } from '@/services/auth';
@@ -82,7 +83,7 @@ export default function ForgotPasswordScreen() {
       if (err || !user) {
         setCodeError(
           err?.code === 'otp_expired'
-            ? 'Kod hatalı ya da süresi dolmuş. Tekrar deneyin veya yeni kod isteyin.'
+            ? strings.auth.codeWrong
             : passwordResetErrorMessage(err),
         );
         return;
@@ -107,11 +108,11 @@ export default function ForgotPasswordScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: t.background }]} edges={['top', 'bottom']}>
       <View style={[styles.topBar, { borderBottomColor: t.border }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Geri" onPress={goBack} style={styles.iconBtn}>
+        <Pressable accessibilityRole="button" accessibilityLabel={strings.common.back} onPress={goBack} style={styles.iconBtn}>
           <ArrowLeft size={22} color={t.foreground} />
         </Pressable>
         <Text style={[styles.topTitle, { color: t.foreground }]} accessibilityRole="header">
-          Şifremi Unuttum
+          {strings.auth.forgotPassword}
         </Text>
       </View>
 
@@ -120,15 +121,14 @@ export default function ForgotPasswordScreen() {
           {step === 'email' ? (
             <>
               <Text style={[styles.hint, { color: t.mutedForeground }]}>
-                Hesabınızın e-posta adresini girin. Şifrenizi sıfırlamanız için bir bağlantı ve kod
-                göndereceğiz.
+                {strings.auth.resetIntro}
               </Text>
               <Input
-                label="E-posta"
+                label={strings.fields.email}
                 testID="forgot-email"
                 value={email}
                 onChangeText={setEmail}
-                placeholder="ornek@email.com"
+                placeholder={strings.fields.emailPlaceholder}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -147,21 +147,21 @@ export default function ForgotPasswordScreen() {
                 size="lg"
                 loading={sending}
                 onPress={sendEmail}
-                accessibilityLabel="Sıfırlama e-postası gönder"
+                accessibilityLabel={strings.auth.sendReset}
                 style={{ marginTop: Spacing.two }}
               >
-                Sıfırlama E-postası Gönder
+                {strings.auth.sendReset}
               </Button>
             </>
           ) : (
             <>
               <Text style={[styles.hint, { color: t.mutedForeground }]}>
-                <Text style={{ color: t.foreground, fontWeight: '600' }}>{email.trim()}</Text> adresine
-                bir hesap kayıtlıysa sıfırlama e-postası gönderdik. E-postadaki butona dokunun ya da
-                içindeki kodu aşağıya girin.
+                {strings.auth.resetSent.before}
+                <Text style={{ color: t.foreground, fontWeight: '600' }}>{email.trim()}</Text>
+                {strings.auth.resetSent.after}
               </Text>
               <Input
-                label="Kod"
+                label={strings.auth.code}
                 testID="forgot-code"
                 value={code}
                 onChangeText={(v) => setCode(sanitizeOtpInput(v))}
@@ -182,22 +182,22 @@ export default function ForgotPasswordScreen() {
                 size="lg"
                 loading={verifying}
                 onPress={verifyCode}
-                accessibilityLabel="Kodu doğrula"
+                accessibilityLabel={strings.auth.verifyCode}
                 style={{ marginTop: Spacing.two }}
               >
-                Kodu Doğrula
+                {strings.auth.verifyCode}
               </Button>
               <Button
                 variant="ghost"
                 loading={sending}
                 disabled={cooldown > 0 || sending}
                 onPress={sendEmail}
-                accessibilityLabel="E-postayı tekrar gönder"
+                accessibilityLabel={strings.auth.resendReset}
               >
-                {cooldown > 0 ? `Tekrar Gönder (${cooldown} sn)` : 'Tekrar Gönder'}
+                {cooldown > 0 ? strings.auth.resendIn(cooldown) : strings.auth.resend}
               </Button>
               <Text style={[styles.note, { color: t.mutedForeground }]}>
-                E-posta gelmediyse gereksiz (spam) klasörünü kontrol edin.
+                {strings.auth.checkSpam}
               </Text>
             </>
           )}

@@ -3,13 +3,9 @@ import { useMemo } from 'react';
 import { useSplitDataStore } from '@/stores/split-data-store';
 import type { Expense, Group } from '@/types';
 import { expenseEnteredAt } from '@/utils/expense';
+import { toDateString } from '@/utils/expense-form';
 import { guessCategoryEmoji } from '@/utils/format';
 import { userNetBalance } from '@/utils/settlement';
-
-const THIS_MONTH_START = (() => {
-  const d = new Date();
-  return new Date(d.getFullYear(), d.getMonth(), 1).getTime();
-})();
 
 export type BalanceBucket = {
   currency: string;
@@ -131,13 +127,15 @@ export function useDashboardSummary(): DashboardSummary {
     groupsOwingMe.sort((a, b) => b.amount - a.amount);
 
     // This-month: sum of my expense shares within myGroups.
+    // Read here, not once per launch: the app can stay open into the next month.
+    // Both sides are `YYYY-MM-DD` on this device, so no time zone is involved.
+    const monthStart = `${toDateString(new Date()).slice(0, 7)}-01`;
     const thisMonthRaw: Record<string, number> = {};
     for (const sh of expenseShares) {
       if (sh.userId !== sessionUserId) continue;
       const expense = expenses.find((e) => e.id === sh.expenseId);
       if (!expense || !myGroupIds.has(expense.groupId)) continue;
-      const ts = new Date(expense.date).getTime();
-      if (Number.isNaN(ts) || ts < THIS_MONTH_START) continue;
+      if (expense.date.slice(0, 10) < monthStart) continue;
       const currency = groups.find((g) => g.id === expense.groupId)?.currency ?? 'TRY';
       thisMonthRaw[currency] = (thisMonthRaw[currency] ?? 0) + sh.amount;
     }

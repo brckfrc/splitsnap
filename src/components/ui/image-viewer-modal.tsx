@@ -16,6 +16,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { strings } from '@/i18n';
 import { X } from '@/lib/icons';
 import { Spacing } from '@/constants/theme';
 
@@ -174,7 +175,7 @@ export function ImageViewerModal({ visible, uri, onClose }: ImageViewerModalProp
             source={{ uri }}
             style={[styles.image, imageStyle]}
             resizeMode="contain"
-            accessibilityLabel="Fiş fotoğrafı"
+            accessibilityLabel={strings.receipt.photo}
           />
         </GestureDetector>
 
@@ -183,7 +184,7 @@ export function ImageViewerModal({ visible, uri, onClose }: ImageViewerModalProp
           hitSlop={12}
           style={[styles.closeBtn, { top: insets.top + Spacing.two }]}
           accessibilityRole="button"
-          accessibilityLabel="Kapat"
+          accessibilityLabel={strings.common.close}
         >
           <View style={styles.closeCircle}>
             <X size={22} color="#fff" />

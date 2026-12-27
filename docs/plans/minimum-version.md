@@ -1,6 +1,6 @@
 # Plan: "update required" screen (minimum supported version)
 
-Status: designed on 2026-12-24, not built. Roadmap: Sprint #15. Reason: the backend move left 1.3.2 and older on a
+Status: designed on 2026-12-24, built on 2026-12-25 (not yet shipped). Roadmap: Sprint #15. Reason: the backend move left 1.3.2 and older on a
 read-only copy, and nothing in those versions can tell the user to update.
 
 ## How it is done in general
@@ -23,7 +23,7 @@ reached this way.
 **One small file on the website,** `https://splitsnap.borak.dev/app-config.json`:
 
 ```json
-{ "ios": { "minBuild": 22, "latestBuild": 22 }, "maintenance": null }
+{ "ios": { "minBuild": 20, "latestBuild": 20 }, "maintenance": null }
 ```
 
 - On the website, not on the API: it still answers when the API is down or moving, and changing it needs no app release.
@@ -36,7 +36,11 @@ reached this way.
 - `minBuild` above the installed build → full screen "Güncelleme gerekli", shown before sign-in, one button to
   `https://apps.apple.com/app/id6774394620`. The stored session stays, so the user is still signed in after updating.
 - `latestBuild` above the installed build → a banner that can be closed, at most once per version.
-- `maintenance` with a text → "Bakımdayız" with that text and a retry button. Meant for the next server move.
+- `maintenance` with a text → "Bakımdayız" with that text and a retry button. An optional `maintenanceEn` next to it is
+  shown instead when the app is in English; `maintenance` stays a plain Turkish string, because older versions read only that. Meant for the next server move. It is the one
+  part that is not remembered: a stored text would keep an offline user out after the work is over.
+- Only an app that talks to the production API reads the file (`src/services/app-config.ts`). Local and staging builds have
+  other build numbers and would be blocked by it.
 
 **Second lock on the server, optional.** The Supabase client can send the build number as a header on every request,
 and our own gateway can answer 426 below a minimum. Only needed if an old version could damage data; the first version
@@ -51,10 +55,19 @@ can go without it.
 
 ## Delivery
 
-The screen is JS only, so it can reach 1.4.0 as an over-the-air update. Steps: a pure `isBuildSupported()` helper with
-tests, the check and its store, the two screens in `src/app/_layout.tsx` above the auth routes, the JSON file with a
-short cache time in `website/_headers`, `docs/APP-STORE.md` (raise `latestBuild` after each release). Test on the
-simulator with a local file: supported, too old, unreadable, no network, maintenance.
+JS only, so it can reach 1.4.0 as an over-the-air update. Order: deploy the website first (the app ignores a missing file),
+then the update.
+
+| Part | Where |
+|---|---|
+| Rules, with tests | `src/utils/app-config.ts` |
+| Request (3 s limit) and stored answer | `src/services/app-config.ts`, `src/stores/app-config-store.ts` |
+| Full screens, over the navigator so nothing underneath is lost | `src/components/app-gate.tsx`, mounted in `src/app/_layout.tsx` |
+| Banner on the home screen | `src/components/update-banner.tsx` |
+| The file and its one-minute cache | `website/app-config.json`, `website/_headers` |
+
+To try the screens on the simulator, serve a changed copy of the file and start Metro with
+`EXPO_PUBLIC_APP_CONFIG_URL=http://localhost:8099/app-config.json npm start`. A development build has build number 1.
 
 ## Versions that will never have it (1.3.2 and older)
 

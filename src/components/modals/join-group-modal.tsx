@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { strings } from '@/i18n';
 
 type Props = {
   visible: boolean;
@@ -28,26 +29,26 @@ export function JoinGroupModal({
   const t = useTheme();
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} title="Gruba Katıl">
+    <BottomSheet visible={visible} onClose={onClose} title={strings.groups.joinGroup}>
       <View style={styles.body}>
         <Text style={[styles.hint, { color: t.mutedForeground }]}>
-          Davet kodunu girin. Size gönderilen mesajın veya bağlantının tamamını yapıştırmanız da yeterli.
+          {strings.groups.joinText}
         </Text>
         <Input
-          label="Davet kodu"
+          label={strings.groups.inviteCode}
           value={code}
           onChangeText={onChangeCode}
-          placeholder="Örn. A1B2C3"
+          placeholder={strings.groups.inviteCodePlaceholder}
           autoCapitalize="characters"
           error={error}
           clearable
         />
         <View style={styles.actions}>
           <Button variant="secondary" flex={1} onPress={onClose} disabled={submitting}>
-            İptal
+            {strings.common.cancel}
           </Button>
           <Button flex={1} loading={submitting} onPress={onSubmit} disabled={!code.trim() || submitting}>
-            Katıl
+            {strings.groups.join}
           </Button>
         </View>
       </View>

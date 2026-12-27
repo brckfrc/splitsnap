@@ -1,3 +1,5 @@
+import { strings } from '@/i18n';
+
 /**
  * Centralized client-side input validation.
  *
@@ -48,28 +50,28 @@ export function amountsMatch(a: number, b: number): boolean {
 
 export function validateEmail(email: string): string | null {
   const value = email.trim();
-  if (!value) return 'E-posta adresi gerekli.';
-  if (!EMAIL_REGEX.test(value)) return 'Geçerli bir e-posta adresi girin.';
+  if (!value) return strings.validation.emailRequired;
+  if (!EMAIL_REGEX.test(value)) return strings.validation.emailInvalid;
   return null;
 }
 
 /** For logging in with an already-created password — kept lenient. */
 export function validateLoginPassword(password: string): string | null {
-  if (!password) return 'Şifre gerekli.';
+  if (!password) return strings.validation.passwordRequired;
   if (password.length < MIN_PASSWORD_LENGTH) {
-    return `Şifre en az ${MIN_PASSWORD_LENGTH} karakter olmalıdır.`;
+    return strings.validation.passwordTooShort(MIN_PASSWORD_LENGTH);
   }
   return null;
 }
 
 /** For setting a new password (register / change password) — stricter. */
 export function validateNewPassword(password: string): string | null {
-  if (!password) return 'Şifre gerekli.';
+  if (!password) return strings.validation.passwordRequired;
   if (password.length < MIN_NEW_PASSWORD_LENGTH) {
-    return `Şifre en az ${MIN_NEW_PASSWORD_LENGTH} karakter olmalıdır.`;
+    return strings.validation.passwordTooShort(MIN_NEW_PASSWORD_LENGTH);
   }
   if (!/[A-Za-zğüşöçıİĞÜŞÖÇ]/.test(password) || !/[0-9]/.test(password)) {
-    return 'Şifre en az bir harf ve bir rakam içermelidir.';
+    return strings.validation.passwordNeedsLetterAndDigit;
   }
   return null;
 }
@@ -77,7 +79,7 @@ export function validateNewPassword(password: string): string | null {
 export type PasswordStrength = {
   /** 0–4 */
   score: number;
-  label: 'Çok zayıf' | 'Zayıf' | 'Orta' | 'Güçlü';
+  label: string;
 };
 
 /** Lightweight strength estimate for a live meter/hint. */
@@ -88,18 +90,18 @@ export function passwordStrength(password: string): PasswordStrength {
   if (/[A-Za-zğüşöçıİĞÜŞÖÇ]/.test(password) && /[0-9]/.test(password)) score++;
   if (/[^A-Za-z0-9]/.test(password)) score++;
 
-  const label: PasswordStrength['label'] =
-    score <= 1 ? 'Çok zayıf' : score === 2 ? 'Zayıf' : score === 3 ? 'Orta' : 'Güçlü';
+  const label =
+    score <= 1 ? strings.password.veryWeak : score === 2 ? strings.password.weak : score === 3 ? strings.password.fair : strings.password.strong;
   return { score, label };
 }
 
 export function validateDisplayName(name: string): string | null {
   const value = name.trim();
   if (value.length < MIN_NAME_LENGTH) {
-    return `Ad Soyad en az ${MIN_NAME_LENGTH} karakter olmalıdır.`;
+    return strings.validation.nameTooShort(MIN_NAME_LENGTH);
   }
   if (value.length > MAX_NAME_LENGTH) {
-    return `Ad Soyad en fazla ${MAX_NAME_LENGTH} karakter olabilir.`;
+    return strings.validation.nameTooLong(MAX_NAME_LENGTH);
   }
   return null;
 }
@@ -107,19 +109,19 @@ export function validateDisplayName(name: string): string | null {
 export function validateGroupName(name: string): string | null {
   const value = name.trim();
   if (value.length < MIN_GROUP_NAME_LENGTH) {
-    return `Grup adı en az ${MIN_GROUP_NAME_LENGTH} karakter olmalıdır.`;
+    return strings.validation.groupNameTooShort(MIN_GROUP_NAME_LENGTH);
   }
   if (value.length > MAX_GROUP_NAME_LENGTH) {
-    return `Grup adı en fazla ${MAX_GROUP_NAME_LENGTH} karakter olabilir.`;
+    return strings.validation.groupNameTooLong(MAX_GROUP_NAME_LENGTH);
   }
   return null;
 }
 
 export function validateExpenseTitle(title: string): string | null {
   const value = title.trim();
-  if (!value) return 'Başlık gerekli.';
+  if (!value) return strings.validation.titleRequired;
   if (value.length > MAX_TITLE_LENGTH) {
-    return `Başlık en fazla ${MAX_TITLE_LENGTH} karakter olabilir.`;
+    return strings.validation.titleTooLong(MAX_TITLE_LENGTH);
   }
   return null;
 }
@@ -165,10 +167,10 @@ export function validateAmount(
 ): AmountResult {
   const num = parseAmount(raw);
   if (Number.isNaN(num) || num <= 0) {
-    return { value: null, error: 'Geçerli bir tutar girin.' };
+    return { value: null, error: strings.validation.amountInvalid };
   }
   if (num > max) {
-    return { value: null, error: `Tutar ${max.toLocaleString('tr-TR')} değerini aşamaz.` };
+    return { value: null, error: strings.validation.amountTooHigh(max.toLocaleString(strings.locale)) };
   }
   return { value: num, error: null };
 }

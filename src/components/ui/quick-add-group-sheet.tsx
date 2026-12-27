@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BottomSheet } from '@/components/ui/bottom-sheet';
+import { strings } from '@/i18n';
 import { ChevronRight, Users } from '@/lib/icons';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -72,7 +73,7 @@ export function QuickAddGroupSheet({ visible, groups, onClose }: QuickAddGroupSh
         setExpanded(false);
         onClose();
       }}
-      title="Grup Seç"
+      title={strings.groups.pickGroup}
     >
       <ScrollView
         style={{ maxHeight: 380 }}
@@ -98,7 +99,7 @@ export function QuickAddGroupSheet({ visible, groups, onClose }: QuickAddGroupSh
               <View style={styles.metaRow}>
                 <Users size={13} color={t.mutedForeground} />
                 <Text style={[styles.metaText, { color: t.mutedForeground }]}>
-                  {memberCounts[g.id] ?? 0} kişi
+                  {strings.common.people(memberCounts[g.id] ?? 0)}
                 </Text>
                 <Text style={[styles.metaDot, { color: t.mutedForeground }]}>·</Text>
                 <Text style={[styles.metaText, { color: t.mutedForeground }]}>
@@ -119,7 +120,7 @@ export function QuickAddGroupSheet({ visible, groups, onClose }: QuickAddGroupSh
             onPress={() => setExpanded(true)}
           >
             <Text style={[styles.expandText, { color: t.primary }]}>
-              Tüm gruplar ({sorted.length})
+              {strings.groups.allGroups(sorted.length)}
             </Text>
           </Pressable>
         )}

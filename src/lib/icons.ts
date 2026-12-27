@@ -26,6 +26,7 @@ export { default as House } from 'lucide-react-native/icons/house';
 export { default as Image } from 'lucide-react-native/icons/image';
 export { default as Info } from 'lucide-react-native/icons/info';
 export { default as Key } from 'lucide-react-native/icons/key';
+export { default as Languages } from 'lucide-react-native/icons/languages';
 export { default as LogOut } from 'lucide-react-native/icons/log-out';
 export { default as Monitor } from 'lucide-react-native/icons/monitor';
 export { default as Moon } from 'lucide-react-native/icons/moon';

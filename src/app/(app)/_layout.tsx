@@ -1,6 +1,7 @@
 import { Redirect, Stack, useSegments } from 'expo-router';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useAuth } from '@/contexts/auth-context';
+import { strings } from '@/i18n';
 import { href } from '@/lib/href';
 import { pendingRecoveryStore } from '@/stores/pending-recovery-store';
 import { shouldShowOnboarding } from '@/utils/onboarding';
@@ -12,7 +13,7 @@ export default function AppShellLayout() {
   if (initializing) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" accessibilityLabel="Yükleniyor" />
+        <ActivityIndicator size="large" accessibilityLabel={strings.common.loading} />
       </View>
     );
   }

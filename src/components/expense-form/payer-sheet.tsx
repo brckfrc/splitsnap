@@ -9,13 +9,13 @@ import { MemberAmountCard } from '@/components/ui/member-amount-card';
 import { Spacing } from '@/constants/theme';
 import type { ExpenseForm } from '@/hooks/use-expense-form';
 import { useTheme } from '@/hooks/use-theme';
+import { strings } from '@/i18n';
 import { Check } from '@/lib/icons';
-import { sumEntered } from '@/utils/expense-form';
-import { parseAmount } from '@/utils/validation';
+import { sumEntered, togglePayer } from '@/utils/expense-form';
 
 const PAYER_TYPES = [
-  { value: 'single', label: '👤 Tek Kişi' },
-  { value: 'multiple', label: '👥 Birden Fazla' },
+  { value: 'single', label: strings.expense.onePayer },
+  { value: 'multiple', label: strings.expense.severalPayers },
 ] as const;
 
 type Props = { form: ExpenseForm; visible: boolean; onClose: () => void };
@@ -27,7 +27,7 @@ export function PayerSheet({ form, visible, onClose }: Props) {
   const { activeMembers, paidBy, payerAmounts, setPayerAmounts } = form;
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} title="Kim Ödedi?">
+    <BottomSheet visible={visible} onClose={onClose} title={strings.expense.whoPaidQuestion}>
       <View style={{ gap: Spacing.four }}>
         <SegmentedControl options={PAYER_TYPES} value={form.payerType} onChange={form.setPayerType} />
 
@@ -67,13 +67,8 @@ export function PayerSheet({ form, visible, onClose }: Props) {
           <View style={{ gap: Spacing.three }}>
             <HorizontalAvatarPicker
               members={activeMembers}
-              selectedIds={new Set(Object.keys(payerAmounts).filter((id) => parseAmount(payerAmounts[id]) > 0))}
-              onToggle={(userId) =>
-                setPayerAmounts((prev) => ({
-                  ...prev,
-                  [userId]: parseAmount(prev[userId] ?? '') > 0 ? '' : '0',
-                }))
-              }
+              selectedIds={new Set(Object.keys(payerAmounts))}
+              onToggle={(userId) => setPayerAmounts((prev) => togglePayer(prev, userId))}
               onSelectAll={() => setPayerAmounts(Object.fromEntries(activeMembers.map((m) => [m.userId, '0'])))}
               onClearAll={() => setPayerAmounts({})}
             />
@@ -83,7 +78,7 @@ export function PayerSheet({ form, visible, onClose }: Props) {
             <ScrollView style={{ maxHeight: 220 }} showsVerticalScrollIndicator={false}>
               <View style={{ gap: Spacing.one }}>
                 {activeMembers
-                  .filter((m) => payerAmounts[m.userId] !== undefined)
+                  .filter((m) => m.userId in payerAmounts)
                   .map((m) => {
                     const raw = payerAmounts[m.userId];
                     const isEmpty = raw === '' || raw === '0';
@@ -106,7 +101,7 @@ export function PayerSheet({ form, visible, onClose }: Props) {
               </View>
             </ScrollView>
 
-            <Button onPress={onClose}>Tamam</Button>
+            <Button onPress={onClose}>{strings.common.done}</Button>
           </View>
         )}
       </View>
