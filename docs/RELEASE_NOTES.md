@@ -35,7 +35,7 @@ Connect has the Turkish under each version). 1.0.0's notes were not kept.
 
 ### 1.4.0 (Build 24)
 
-Submitted for review on 2026-12-25 (Turkish text pasted), automatic release. Covers everything since 1.3.2 (Build 20, tag
+Submitted for review on 2026-12-25 (Turkish text pasted) and released the same day. Covers everything since 1.3.2 (Build 20, tag
 `v1.3.2-build.20`). Builds 21 and 22 stayed on TestFlight, 23 was never packaged. The backend moved to our own server the
 same night; users do not see that, so it is not in the text.
 
