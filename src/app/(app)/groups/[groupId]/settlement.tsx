@@ -48,6 +48,9 @@ export default function SettlementScreen() {
     return (
       <SafeAreaView style={[styles.center, { backgroundColor: t.background }]}>
         <Text style={{ color: t.mutedForeground }}>Grup bulunamadı</Text>
+        <Button variant="secondary" onPress={() => goBackOr(router, '/groups')} style={{ marginTop: Spacing.four }}>
+          Geri
+        </Button>
       </SafeAreaView>
     );
   }
@@ -284,6 +287,9 @@ export default function SettlementScreen() {
           <Text style={{ color: t.mutedForeground }}>Herkes dengede görünüyor.</Text>
         ) : (
           <View style={{ gap: Spacing.three }}>
+            <Text style={{ color: t.mutedForeground, fontSize: 13, lineHeight: 18 }}>
+              Öneriler, her değişiklikten sonra en az sayıda ödemeyle dengelenecek şekilde yeniden hesaplanır.
+            </Text>
             {settlements.map((s, idx) => {
               const key = `${s.from.id}-${s.to.id}-${idx}`;
               return (

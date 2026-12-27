@@ -351,6 +351,8 @@ users to migrate. Plan, conditions and steps: [`docs/plans/self-hosted-supabase.
   a user that a version is no longer supported. Design: [`docs/plans/minimum-version.md`](docs/plans/minimum-version.md).
   JS only, so it goes to 1.4.0 over the air. The next server change depends on it. `needs: 1.4.0 live · blocks: any
   change that old versions cannot survive`
+  - **[Code done · 2026-12-25]** Full screens for "update required" and planned maintenance, a banner for a new version, and
+    the file on the website. **Left:** deploy the website, then ship it over the air with or after PR #95.
 - **[🐛 High] The first group could not be left without an expense.** *(developer, build 22, 2026-12-24)* Onboarding opened
   the group with nothing under it, so its back button did nothing until a restart. `needs: nothing · blocks: nothing`
   - **[Done · 2026-12-25, PR #98, build 24]** The list goes under the group; every header back button has a fallback.
@@ -379,7 +381,7 @@ users to migrate. Plan, conditions and steps: [`docs/plans/self-hosted-supabase.
   senders registered in the developer account (Certificates, Identifiers & Profiles → Services → Sign in with Apple for
   Email Communication). No record that `borak.dev` was registered, so a recovery mail to such an account would bounce.
   Register `borak.dev`, the SMTP2GO return domain and `noreply@borak.dev`. Apple is also moving these addresses to
-  `private.icloud.com`: `isApplePrivateRelayEmail` knows only the old domain. `independent`
+  `private.icloud.com`; the app knows both since 2026-12-25. `independent`
 - **[🧹 Medium] The confirmation mail lands in spam.** *(developer, Hotmail, 2026-12-25)* Same as the recovery mail before: SPF,
   DKIM and DMARC pass, so it is reputation and content. The code screen already tells the user to look in spam. First
   steps: a plain-text part, fewer links and images, the same sender for all mails. `independent`
@@ -720,6 +722,10 @@ behaviour.
 
 Touch nothing else and nobody waits on them — pick up between Sprints, ordered by priority tag.
 
+Done on 2026-12-25 (not yet shipped): back button on the not-found screens, trash icon locked while deleting, payer highlight
+after "Temizle", the one-line explanation of suggestions, the deletion path in the privacy policy (goes live with the next
+website deploy).
+
 - **[🧹 Low] Campaign links for the App Store.** *(developer, 2026-12-24)* App Analytics → Acquisition shows where downloads
   come from. A link made there (App Analytics → Acquisition → Campaigns) carries a provider token and a campaign name (`ct=`), so
   use one per place: personal site, CV, the SplitSnap site. Without it a visit from a site may still show under *Web
@@ -732,29 +738,10 @@ Touch nothing else and nobody waits on them — pick up between Sprints, ordered
   `website/`, production branch `main`), or add a `wrangler deploy` step to CI on `website/**`
   changes with an API token secret. While there, turn off the `workers.dev` route and preview URLs
   that the CLI deploy enabled. No rush (developer, 2026-12-01). `independent`
-- **[🐛 Low] Dead-end "Grup bulunamadı" screens.** The not-found blocks in `add-expense.tsx` and
-  `settlement.tsx` have no back button (strands the user); `groups/[groupId]/index.tsx` already does
-  it right with a Geri button — copy it. `independent`
-- **[🐛 Low] Delete-expense trash icon stays tappable in-flight.** The trash icon in
-  `expenses/[expenseId]/edit.tsx` has no in-flight state, so it can be tapped repeatedly during a
-  soft delete. (The settlement half was fixed in Sprint #4.) `independent`
-- **[🐛 Low] Multi-payer avatar highlight missing after "Temizle".** In `add-expense.tsx` and
-  `expenses/[expenseId]/edit.tsx`, when selecting multiple payers, `HorizontalAvatarPicker` calculates
-  `selectedIds` by filtering `parseFloat(payerAmounts[id]) > 0`. When "Temizle" is tapped (`setPayerAmounts({})`)
-  and then a member avatar is tapped, `onToggle` sets `copy[userId] = '0'`. Because `0 > 0` is false,
-  the selected member's avatar does not show the selected border highlight until a positive amount is typed.
-  *Fix:* count any member present in `payerAmounts` (`payerAmounts[id] !== undefined && payerAmounts[id] !== ''`)
-  as selected. `independent`
 - **[🎨 Low] Display creation time / hour:minute next to expense date.** Expense list items in
   `groups/[groupId]/index.tsx` currently format dates using `formatShortDate(e.date)` (`27 Eki 2026`). For same-day
   trip expenses, there is no hour/minute indication to distinguish the timeline or show when an expense occurred.
   *Fix:* display the creation time (e.g., `Bugün 14:35` or `27 Eki · 14:35`) when available. `independent`
-- **[🐛 Low] Recomputed-suggestion one-liner (interim).** Until the Activity Log lands (#10), add a
-  one-line explainer on the settlement suggestions section ("Öneriler her değişiklikten sonra en az
-  sayıda transfere göre yeniden hesaplanır"). `independent`
-- **[🎨 Low] Privacy policy — website deletion-path fix.** Section 5 of the published policy still
-  says deletion is *Profil → Hesabı Sil*; it is now *Profil → Profili Düzenle → Tehlikeli Alan →
-  Hesabı Sil*. Website edit, outside this repo. `independent`
 - **[🧹 Low] Accessibility pass.** Icon-only controls with no `accessibilityLabel` (bottom-bar tabs,
   profile rows, theme sheet, dashboard debt/activity rows, quick-add/balance rows, "Tümünü Gör",
   emoji pickers); header back/trash buttons ~38×38pt (add `hitSlop` for 44pt); fixed `fontSize` with

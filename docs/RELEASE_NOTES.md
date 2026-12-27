@@ -23,7 +23,17 @@ How it is kept:
 
 ## Unreleased
 
-Nothing yet.
+**TR**
+
+- Uygulamanın yeni bir sürümü çıktığında ana ekranda haber veriliyor.
+- Birden fazla ödeyen seçerken dokunduğunuz kişi, tutar yazmadan da seçili görünüyor.
+- Ödeme özetinde önerilerin nasıl hesaplandığı kısaca açıklanıyor.
+
+**EN**
+
+- The home screen now tells you when a new version of the app is out.
+- When several people paid, the person you tap is marked right away, before you type an amount.
+- The payment summary explains briefly how suggestions are worked out.
 
 ---
 
