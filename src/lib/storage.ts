@@ -10,7 +10,7 @@
 import { createMMKV, type MMKV } from 'react-native-mmkv';
 import type { StateStorage } from 'zustand/middleware';
 
-/** App-wide MMKV instance — encrypted with default iOS Keychain protection. */
+/** App-wide MMKV instance. Not encrypted by us, and part of the phone's backup (docs/LOCAL-DATA.md). */
 export const mmkv: MMKV = createMMKV({ id: 'splitsnap-storage' });
 
 /**

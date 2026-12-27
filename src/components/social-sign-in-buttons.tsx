@@ -2,12 +2,12 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import Toast from 'react-native-toast-message';
 
 import { Radii, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { signInWithApple, signInWithGoogle } from '@/services/auth';
+import { notify } from '@/utils/notify';
 import { socialAuthErrorMessage } from '@/utils/social-auth';
 
 export type SocialSignInButtonsProps = {
@@ -82,12 +82,7 @@ export function SocialSignInButtons({
       const result = await signInWithApple();
       if (result.cancelled) return;
       if (result.error) {
-        Toast.show({
-          type: 'error',
-          text1: 'Giriş Yapılamadı',
-          text2: socialAuthErrorMessage(result.error),
-          position: 'top',
-        });
+        notify.error('Giriş yapılamadı', socialAuthErrorMessage(result.error));
         return;
       }
       onSuccess?.();
@@ -105,12 +100,7 @@ export function SocialSignInButtons({
       const result = await signInWithGoogle();
       if (result.cancelled) return;
       if (result.error) {
-        Toast.show({
-          type: 'error',
-          text1: 'Giriş Yapılamadı',
-          text2: socialAuthErrorMessage(result.error),
-          position: 'top',
-        });
+        notify.error('Giriş yapılamadı', socialAuthErrorMessage(result.error));
         return;
       }
       onSuccess?.();

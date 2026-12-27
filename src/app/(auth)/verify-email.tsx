@@ -25,7 +25,6 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Toast from 'react-native-toast-message';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -44,6 +43,7 @@ import {
   sanitizeOtpInput,
   validateOtpCode,
 } from '@/utils/password-reset';
+import { notify } from '@/utils/notify';
 
 export default function VerifyEmailScreen() {
   const t = useTheme();
@@ -136,12 +136,7 @@ export default function VerifyEmailScreen() {
         return;
       }
       setCooldown(RESEND_COOLDOWN_SECONDS);
-      Toast.show({
-        type: 'success',
-        text1: 'E-posta Gönderildi',
-        text2: 'Yeni doğrulama bağlantısı ve kodu e-postanıza iletildi.',
-        position: 'bottom',
-      });
+      notify.success('E-posta gönderildi', 'Yeni doğrulama bağlantısı ve kodu e-postanıza iletildi.');
     } finally {
       setResending(false);
     }

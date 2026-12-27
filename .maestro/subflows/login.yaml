@@ -13,8 +13,11 @@ appId: dev.borak.splitsnap
 - tapOn:
     id: "login-password"
 - inputText: ${SMOKE_PASSWORD}
-# hideKeyboard is unreliable on iOS with React Native; tapping static text
-# outside the fields dismisses the keyboard instead.
+# hideKeyboard is unreliable on iOS with React Native. Return closes the
+# keyboard (`Input` does that itself); tapping static text alone was sometimes
+# ignored right after typing, and the keyboard then covered the button
+# (iOS 27.3 with the software keyboard, 2026-12-25).
+- pressKey: Enter
 - tapOn: "Ortak harcamalarınızı kolayca takip edin"
 - tapOn: "Giriş yap"
 # Fail here, with the reason, if the form rejected the input instead of
@@ -24,11 +27,11 @@ appId: dev.borak.splitsnap
 - assertNotVisible: "Geçerli bir e-posta adresi girin."
 # iOS offers to save the password after a successful sign-in.
 - extendedWaitUntil:
-    visible: "Not Now|Şimdi Değil"
+    visible: "Not Now|Şimdi Değil|Sonra"
     timeout: 8000
     optional: true
 - tapOn:
-    text: "Not Now|Şimdi Değil"
+    text: "Not Now|Şimdi Değil|Sonra"
     optional: true
 - extendedWaitUntil:
     visible: "Gruplarım"

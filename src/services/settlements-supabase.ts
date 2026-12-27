@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { mapProfileToUser, unwrapProfile, type ProfileRow } from '@/services/profile-mapper';
+import { readAll } from '@/services/read-all';
 import type { Settlement } from '@/types';
 import { parseNumeric } from '@/utils/numeric';
 
@@ -44,19 +45,17 @@ export async function fetchSettlementsForGroup(groupId: string): Promise<Settlem
 /** One request for any number of groups (it used to be one request per group). */
 export async function fetchSettlementsForGroups(groupIds: string[]): Promise<Settlement[]> {
   if (groupIds.length === 0) return [];
-  const { data, error } = await supabase
-    .from('settlements')
-    .select(SETTLEMENT_SELECT)
-    .in('group_id', groupIds)
-    .is('deleted_at', null)
-    .order('created_at', { ascending: false });
-
-  if (error) {
-    console.error('fetchSettlementsForGroups error:', error);
-    throw error;
-  }
-
-  return ((data ?? []) as SettlementRow[]).map(mapSettlementRow);
+  const rows = await readAll<SettlementRow>((from, to) =>
+    supabase
+      .from('settlements')
+      .select(SETTLEMENT_SELECT)
+      .in('group_id', groupIds)
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, to),
+  );
+  return rows.map(mapSettlementRow);
 }
 
 export async function createSettlementRemote(input: {

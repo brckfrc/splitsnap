@@ -5,6 +5,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { AppGateOverlay } from '@/components/app-gate';
 import { AppToast } from '@/components/app-toast';
 import { AuthProvider, useAuth } from '@/contexts/auth-context';
 import { storeHydrated } from '@/stores/split-data-store';
@@ -37,6 +38,7 @@ export default function RootLayout() {
           <NavigationThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
             <Stack screenOptions={{ headerShown: false }} />
             <AppToast />
+            <AppGateOverlay />
           </NavigationThemeProvider>
         </AuthProvider>
       </SafeAreaProvider>
