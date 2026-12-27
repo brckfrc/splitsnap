@@ -11,6 +11,7 @@ import { DashboardSummary } from '@/components/dashboard/dashboard-summary';
 import { JoinGroupModal } from '@/components/modals/join-group-modal';
 import { Button } from '@/components/ui/button';
 import { PressableCard } from '@/components/ui/card';
+import { UpdateBanner } from '@/components/update-banner';
 import { APP_TAB_BAR_CONTENT_INSET } from '@/constants/layout';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
@@ -182,6 +183,7 @@ export default function GroupsListScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={t.primary} />}
       >
+        <UpdateBanner />
         {listState === 'loading' ? <GroupsListSkeleton /> : null}
         {listState === 'failed' ? (
           <View style={styles.empty} accessibilityLabel="Gruplar yüklenemedi">
