@@ -5,6 +5,7 @@ import {
   AUTH_INSTALL_MARKER_KEY,
   AUTH_MASTER_KEY_NAME,
   createHardenedAuthStorage,
+  type AesGcmCipher,
   type CiphertextStore,
   type InstallMarkerStore,
   type LegacyPlaintextStore,
@@ -25,7 +26,33 @@ function randomBytes(length: number): Uint8Array {
   return buf;
 }
 
+type NodeGcm = {
+  update: (data: Uint8Array) => Uint8Array;
+  final: () => Uint8Array;
+  getAuthTag: () => Uint8Array;
+  setAuthTag: (tag: Uint8Array) => void;
+};
+type NodeGcmFactory = (algorithm: 'aes-256-gcm', key: Uint8Array, iv: Uint8Array) => NodeGcm;
+const nodeCrypto = jest.requireActual<{ createCipheriv: NodeGcmFactory; createDecipheriv: NodeGcmFactory }>(
+  'node:crypto',
+);
+const concat = (...parts: Uint8Array[]) => Uint8Array.from(parts.flatMap((part) => [...part]));
+
+/** The standard algorithm from Node; the app uses CryptoKit's. */
+const nodeCipher: AesGcmCipher = {
+  async encrypt(key, iv, plaintext) {
+    const c = nodeCrypto.createCipheriv('aes-256-gcm', key, iv);
+    return concat(c.update(plaintext), c.final(), c.getAuthTag());
+  },
+  async decrypt(key, iv, ciphertext) {
+    const d = nodeCrypto.createDecipheriv('aes-256-gcm', key, iv);
+    d.setAuthTag(ciphertext.slice(-16));
+    return concat(d.update(ciphertext.slice(0, -16)), d.final());
+  },
+};
+
 function makeHarness(opts?: {
+  cipher?: AesGcmCipher;
   initialKeychain?: Record<string, string>;
   initialMmkv?: Record<string, string>;
   initialLegacyAsyncStorage?: Record<string, string>;
@@ -73,6 +100,7 @@ function makeHarness(opts?: {
     ciphertextStore,
     legacyStore,
     installMarker,
+    cipher: opts?.cipher ?? nodeCipher,
     getRandomBytes: randomBytes,
   });
 
@@ -159,7 +187,65 @@ describe('createHardenedAuthStorage', () => {
     expect(reinstall.mmkvMap.get(AUTH_INSTALL_MARKER_KEY)).toBe('1');
   });
 
-  it('fails closed and removes corrupted or tampered ciphertext instead of throwing', async () => {
+  it('reads a session that 1.4.0 stored with its JavaScript library', async () => {
+    // Written by @noble/ciphers 2.5.0 with 1.4.0's code, before it was removed.
+    const { storage, mmkvMap } = makeHarness({
+      initialKeychain: {
+        [AUTH_MASTER_KEY_NAME]: '0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20',
+      },
+      initialMmkv: {
+        [AUTH_INSTALL_MARKER_KEY]: '1',
+        [`${AUTH_ENCRYPTED_KEY_PREFIX}${SESSION_KEY}`]:
+          'v1:a0a1a2a3a4a5a6a7a8a9aaab:c2f35c059ed02977207acd0094eb02be75b2c95376abd6f6493ebedf7e6cad4654a3bbf294f0de554013e2a384f3d05275d350007cf59db068141c7e4b147a153cebe29c64c85e959f0fbeae3d8f7070',
+      },
+    });
+
+    expect(await storage.getItem(SESSION_KEY)).toBe(
+      '{"access_token":"eyJ.örnek","user":{"name":"Şule İnce 🎉"}}',
+    );
+    expect(mmkvMap.size).toBe(2);
+  });
+
+  it('keeps the order of calls when encryption is slow', async () => {
+    let delay = 20;
+    const slowThenFast: AesGcmCipher = {
+      ...nodeCipher,
+      async encrypt(...args) {
+        const wait = delay;
+        delay = 0;
+        await new Promise((resolve) => setTimeout(resolve, wait));
+        return nodeCipher.encrypt(...args);
+      },
+    };
+    const { storage, mmkvMap } = makeHarness({ cipher: slowThenFast });
+    await Promise.all([storage.setItem(SESSION_KEY, 'older'), storage.setItem(SESSION_KEY, 'newer')]);
+    expect(await storage.getItem(SESSION_KEY)).toBe('newer');
+
+    // A sign-out right after a token refresh must not bring the session back.
+    delay = 20;
+    await Promise.all([storage.setItem(SESSION_KEY, 'refreshed'), storage.removeItem(SESSION_KEY)]);
+    expect(await storage.getItem(SESSION_KEY)).toBeNull();
+    expect(mmkvMap.has(`${AUTH_ENCRYPTED_KEY_PREFIX}${SESSION_KEY}`)).toBe(false);
+  });
+
+  it('keeps working after a call that failed', async () => {
+    let fail = true;
+    const { storage } = makeHarness({
+      cipher: {
+        ...nodeCipher,
+        async encrypt(...args) {
+          if (fail) throw new Error('native call failed');
+          return nodeCipher.encrypt(...args);
+        },
+      },
+    });
+    await expect(storage.setItem(SESSION_KEY, 'a')).rejects.toThrow('native call failed');
+    fail = false;
+    await storage.setItem(SESSION_KEY, 'b');
+    expect(await storage.getItem(SESSION_KEY)).toBe('b');
+  });
+
+  it('signs out on tampered ciphertext instead of throwing, and a new session replaces it', async () => {
     const { storage, mmkvMap } = makeHarness();
     await storage.setItem(SESSION_KEY, '{"access_token":"valid"}');
 
@@ -170,7 +256,21 @@ describe('createHardenedAuthStorage', () => {
     mmkvMap.set(encKey, tampered);
 
     expect(await storage.getItem(SESSION_KEY)).toBeNull();
-    expect(mmkvMap.has(encKey)).toBe(false);
+
+    await storage.setItem(SESSION_KEY, '{"access_token":"new"}');
+    expect(await storage.getItem(SESSION_KEY)).toBe('{"access_token":"new"}');
+  });
+
+  it('removes a stored value that is not in our format', async () => {
+    const encKey = `${AUTH_ENCRYPTED_KEY_PREFIX}${SESSION_KEY}`;
+    for (const broken of ['', 'v1:xx:yy', 'v2:00:00', 'v1:a0a1:00', '{"access_token":"plain"}']) {
+      const { storage, mmkvMap } = makeHarness({
+        initialKeychain: { [AUTH_MASTER_KEY_NAME]: '01'.repeat(32) },
+        initialMmkv: { [AUTH_INSTALL_MARKER_KEY]: '1', [encKey]: broken },
+      });
+      expect(await storage.getItem(SESSION_KEY)).toBeNull();
+      expect(mmkvMap.has(encKey)).toBe(false);
+    }
   });
 
   it('removes both encrypted and legacy entries on removeItem', async () => {
