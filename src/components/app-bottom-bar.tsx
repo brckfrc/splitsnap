@@ -6,13 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useEffect, useState } from 'react';
-import Toast from 'react-native-toast-message';
 
 import { useTheme } from '@/hooks/use-theme';
 import { href } from '@/lib/href';
 import { BlurView } from 'expo-blur';
 import { useSplitDataStore } from '@/stores/split-data-store';
 import { QuickAddGroupSheet } from './ui/quick-add-group-sheet';
+import { notify } from '@/utils/notify';
 
 const items = [
   { key: 'groups', label: 'Gruplar', href: '/groups' as const, Icon: House, isAction: false },
@@ -66,7 +66,7 @@ export function AppBottomBar() {
   const handleActionPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (myGroups.length === 0) {
-      Toast.show({ type: 'info', text1: 'Harcama eklemek için bir grubunuz olmalı.' });
+      notify.info('Harcama eklemek için bir grubunuz olmalı.');
     } else if (myGroups.length === 1) {
       router.push(href(`/groups/${myGroups[0].id}/add-expense`));
     } else {

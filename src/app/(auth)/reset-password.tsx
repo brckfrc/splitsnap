@@ -16,7 +16,6 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -25,7 +24,6 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Toast from 'react-native-toast-message';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,6 +34,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { href } from '@/lib/href';
 import { setNewPassword, verifyRecoveryLink } from '@/services/auth';
 import { pendingRecoveryStore } from '@/stores/pending-recovery-store';
+import { notify } from '@/utils/notify';
 import { parseRecoveryParams, passwordResetErrorMessage } from '@/utils/password-reset';
 import { validateNewPassword } from '@/utils/validation';
 
@@ -118,14 +117,7 @@ export default function ResetPasswordScreen() {
         return;
       }
       pendingRecoveryStore.clear();
-      Keyboard.dismiss();
-      Toast.show({
-        type: 'success',
-        text1: 'Şifreniz Güncellendi',
-        text2: 'Lütfen yeni şifrenizle giriş yapın.',
-        position: 'bottom',
-        visibilityTime: 5000,
-      });
+      notify.success('Şifreniz değiştirildi', 'Lütfen yeni şifrenizle giriş yapın.');
       // Sign out everywhere and sign in again, as change-password.tsx does:
       // the login form is where iOS offers to update the saved password, which
       // for someone who forgot theirs is most likely the stale one. Leave the

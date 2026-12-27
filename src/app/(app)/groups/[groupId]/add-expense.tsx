@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Toast from 'react-native-toast-message';
 
 import { ExpenseForm } from '@/components/expense-form/expense-form';
 import { ReceiptScanSection } from '@/components/expense-form/receipt-scan-section';
+import { Button } from '@/components/ui/button';
 import { ImageViewerModal } from '@/components/ui/image-viewer-modal';
+import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/contexts/auth-context';
 import { useExpenseForm } from '@/hooks/use-expense-form';
 import { useGroupAggregates } from '@/hooks/use-group-aggregates';
@@ -14,7 +15,9 @@ import { useReceiptScan } from '@/hooks/use-receipt-scan';
 import { useTheme } from '@/hooks/use-theme';
 import { uploadReceipt } from '@/services/receipts';
 import { splitData } from '@/services/split-data';
+import { apiErrorMessage } from '@/utils/api-errors';
 import { goBackOr } from '@/utils/navigation';
+import { notify } from '@/utils/notify';
 
 export default function AddExpenseScreen() {
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
@@ -36,7 +39,7 @@ export default function AddExpenseScreen() {
 
   async function submit() {
     if (!user) {
-      Alert.alert('Oturum', 'Giriş yapmanız gerekir.');
+      notify.error('Giriş yapmanız gerekiyor');
       return;
     }
     const payload = form.validate();
@@ -45,18 +48,14 @@ export default function AddExpenseScreen() {
     setSubmitting(true);
     try {
       let receiptStoragePath: string | undefined;
+      let receiptFailed = false;
       if (receipt.uri) {
         try {
           receiptStoragePath = await uploadReceipt(receipt.uri, gid);
         } catch {
           // Non-blocking: the expense is still worth saving, but say so —
           // silently dropping the receipt made this look like a viewer bug.
-          Toast.show({
-            type: 'error',
-            text1: 'Fiş yüklenemedi',
-            text2: 'Harcama kaydedildi ama fiş fotoğrafı yüklenemedi.',
-            position: 'bottom',
-          });
+          receiptFailed = true;
         }
       }
 
@@ -68,9 +67,11 @@ export default function AddExpenseScreen() {
         receiptStoragePath,
         ocrSuggestions: receipt.suggestions,
       });
+      if (receiptFailed) notify.error('Fiş yüklenemedi', 'Harcama kaydedildi, ama fiş fotoğrafı eklenemedi.');
+      else notify.success('Harcama kaydedildi');
       goBackOr(router, `/groups/${gid}`);
     } catch (e) {
-      Alert.alert('Hata', e instanceof Error ? e.message : 'Harcama kaydedilemedi.');
+      notify.error('Harcama kaydedilemedi', apiErrorMessage(e, 'Lütfen tekrar deneyin.'));
     } finally {
       setSubmitting(false);
     }
@@ -80,6 +81,9 @@ export default function AddExpenseScreen() {
     return (
       <SafeAreaView style={[styles.center, { backgroundColor: t.background }]}>
         <Text style={{ color: t.mutedForeground }}>Grup bulunamadı</Text>
+        <Button variant="secondary" onPress={() => goBackOr(router, '/groups')} style={{ marginTop: Spacing.four }}>
+          Geri
+        </Button>
       </SafeAreaView>
     );
   }

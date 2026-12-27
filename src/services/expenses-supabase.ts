@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { mapProfileToUser, unwrapProfile, type ProfileRow } from '@/services/profile-mapper';
 import type { Expense, ExpenseShare, ExpensePayer } from '@/types';
+import { UserFacingError } from '@/utils/api-errors';
 import { NETWORK_ERROR_MESSAGE, retryOnNetworkFailure } from '@/utils/async';
 import { parseNumeric } from '@/utils/numeric';
 
@@ -340,7 +341,7 @@ export async function updateExpenseRemote(input: UpdateExpenseInput): Promise<vo
     }),
   );
 
-  if (error) throw new Error(status === 0 ? NETWORK_ERROR_MESSAGE : error.message);
+  if (error) throw status === 0 ? new UserFacingError(NETWORK_ERROR_MESSAGE) : new Error(error.message);
 }
 
 export async function softDeleteExpenseRemote(expenseId: string): Promise<void> {
@@ -349,5 +350,5 @@ export async function softDeleteExpenseRemote(expenseId: string): Promise<void> 
     supabase.from('expenses').update({ deleted_at: new Date().toISOString() }).eq('id', expenseId),
   );
 
-  if (error) throw new Error(status === 0 ? NETWORK_ERROR_MESSAGE : error.message);
+  if (error) throw status === 0 ? new UserFacingError(NETWORK_ERROR_MESSAGE) : new Error(error.message);
 }

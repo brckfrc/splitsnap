@@ -305,13 +305,19 @@ export const splitData = {
     toUserId: string;
     amount: number;
     note?: string;
-  }) => {
-    // Waits for the full refetch, unlike the expense writes: the settlement
-    // screen's suggestions come from this data, and a stale suggestion left on
-    // screen invites recording the same payment twice.
+  }): Promise<{ refreshed: boolean }> => {
     const id = await createSettlementRemote(input);
     if (typeof id === 'string') ownWrites.add(id);
-    await loadExpensesForGroup(input.groupId);
+    // Waits for the full refetch, unlike the expense writes: the settlement
+    // screen's suggestions come from this data, and a stale suggestion left on
+    // screen invites recording the same payment twice. A failed refetch is
+    // reported apart from a failed save for the same reason.
+    try {
+      await loadExpensesForGroup(input.groupId);
+      return { refreshed: true };
+    } catch {
+      return { refreshed: false };
+    }
   },
 };
 

@@ -74,6 +74,12 @@ export function sumEntered(ids: Iterable<string>, inputs: AmountInputs): number 
   return sum(enteredAmounts(ids, inputs));
 }
 
+/** Selects a payer without an amount yet, or removes them together with their amount. */
+export function togglePayer(inputs: AmountInputs, userId: string): AmountInputs {
+  const { [userId]: current, ...others } = inputs;
+  return current === undefined ? { ...inputs, [userId]: '0' } : others;
+}
+
 /** What a member's manual share becomes when `raw` is typed: never more than what the others leave. */
 export function limitManualShare(
   raw: string,

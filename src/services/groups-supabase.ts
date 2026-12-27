@@ -106,25 +106,13 @@ export async function createGroupRemote(input: {
   return mapGroupRow(data as GroupRow);
 }
 
-export function mapJoinRpcError(message: string): string {
-  const m = message.toLowerCase();
-  if (m.includes('invalid_invite_code')) {
-    return 'Geçersiz davet kodu veya grup bulunamadı.';
-  }
-  return message || 'Gruba katılınamadı.';
-}
-
 export async function joinGroupByInviteCodeRemote(code: string): Promise<string> {
   const norm = code.trim().toUpperCase();
   if (!norm) throw new Error('empty_code');
 
   const { data, error } = await supabase.rpc('join_group_by_invite', { code: norm });
 
-  if (error) {
-    throw new Error(mapJoinRpcError(error.message));
-  }
-  if (typeof data !== 'string') {
-    throw new Error('Gruba katılınamadı.');
-  }
+  if (error) throw new Error(error.message);
+  if (typeof data !== 'string') throw new Error('unexpected_join_response');
   return data;
 }

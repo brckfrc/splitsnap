@@ -5,6 +5,7 @@ import {
   fromDateString,
   limitManualShare,
   sumEntered,
+  togglePayer,
   toDateString,
   type ExpenseFormValues,
 } from '@/utils/expense-form';
@@ -106,6 +107,18 @@ describe('manual shares', () => {
 
   it('sums only the given users', () => {
     expect(sumEntered(['a', 'c'], ctx.manual)).toBe(100);
+  });
+});
+
+describe('togglePayer', () => {
+  it('selects a payer before an amount is typed', () => {
+    expect(togglePayer({}, 'a')).toEqual({ a: '0' });
+    expect(togglePayer({ a: '100' }, 'b')).toEqual({ a: '100', b: '0' });
+  });
+
+  it('removes a selected payer, with or without an amount', () => {
+    expect(togglePayer({ a: '100', b: '0' }, 'a')).toEqual({ b: '0' });
+    expect(togglePayer({ a: '100', b: '' }, 'b')).toEqual({ a: '100' });
   });
 });
 
