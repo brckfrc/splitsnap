@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
 
 import type { GroupMember } from '@/types';
 import {
@@ -13,6 +12,7 @@ import {
   type SplitType,
 } from '@/utils/expense-form';
 import { guessCategoryEmoji } from '@/utils/format';
+import { notify } from '@/utils/notify';
 import { parseAmount, sanitizeAmountInput } from '@/utils/validation';
 
 /** An existing expense to edit. Everything is optional for a new one. */
@@ -115,7 +115,7 @@ export function useExpenseForm({ activeMembers, defaultPayerId, initial }: Optio
       setTitleError(result.ok ? null : result.titleError);
       setAmountError(result.ok ? null : result.amountError);
       if (result.ok) return result.payload;
-      if (result.alert) Alert.alert(result.alert.title, result.alert.message);
+      if (result.alert) notify.error(result.alert.title, result.alert.message);
       return null;
     },
   };

@@ -1,0 +1,69 @@
+# Payments: record part of a suggestion, see the rest stay open, take the
+# payment back, see the whole debt again. Same start as smoke.yaml (Deniz on a
+# freshly seeded backend: Mert and Sude owe ₺1.500 each).
+# Run it with `SMOKE_PASSWORD=… npm run test:e2e -- .maestro/payments.yaml`.
+appId: dev.borak.splitsnap
+name: Payments — part of a debt, and taking it back
+---
+- runFlow: subflows/launch-dev.yaml
+- runFlow: subflows/login.yaml
+- tapOn: "Grup Test grubu"
+- extendedWaitUntil:
+    visible: "Üyeler"
+    timeout: 15000
+- tapOn: "Ödeme özetine git"
+- extendedWaitUntil:
+    visible: "Önerilen Ödemeler"
+    timeout: 15000
+- assertVisible: "Henüz ödeme kaydı bulunmuyor."
+
+- tapOn:
+    text: ".* için farklı tutar gir"
+    index: 0
+- extendedWaitUntil:
+    visible: ".*önerilen ₺1.500"
+    timeout: 5000
+- tapOn:
+    id: "payment-amount"
+- inputText: "600"
+- extendedWaitUntil:
+    visible: "Kalan borç: ₺900"
+    timeout: 5000
+- tapOn: "Kaydet"
+- extendedWaitUntil:
+    visible: "₺900"
+    timeout: 15000
+- assertNotVisible: "Henüz ödeme kaydı bulunmuyor."
+- scrollUntilVisible:
+    element: "Ödemeyi sil"
+    direction: DOWN
+- assertVisible: "₺600"
+
+# More than the debt is a choice, not an accident.
+- scrollUntilVisible:
+    element: "Önerilen Ödemeler"
+    direction: UP
+- tapOn:
+    text: ".* için farklı tutar gir"
+    index: 1
+- tapOn:
+    id: "payment-amount"
+- inputText: "2000"
+- tapOn: "Kaydet"
+- extendedWaitUntil:
+    visible: "Borçtan Fazla"
+    timeout: 10000
+- tapOn: "Vazgeç"
+
+- scrollUntilVisible:
+    element: "Ödemeyi sil"
+    direction: DOWN
+- tapOn: "Ödemeyi sil"
+- extendedWaitUntil:
+    visible: "Ödemeyi Sil"
+    timeout: 5000
+- tapOn: "Sil"
+- extendedWaitUntil:
+    visible: "Henüz ödeme kaydı bulunmuyor."
+    timeout: 15000
+- assertNotVisible: "₺900"

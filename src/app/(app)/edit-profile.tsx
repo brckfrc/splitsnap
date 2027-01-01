@@ -2,7 +2,6 @@ import { ArrowLeft, Trash2 } from '@/lib/icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Toast from 'react-native-toast-message';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
@@ -12,8 +11,10 @@ import { useAuth } from '@/contexts/auth-context';
 import { useTheme } from '@/hooks/use-theme';
 import { supabase } from '@/lib/supabase';
 import { reloadGroupsAndExpenses } from '@/services/groups-sync';
-import { validateDisplayName } from '@/utils/validation';
+import { apiErrorMessage } from '@/utils/api-errors';
 import { goBackOr } from '@/utils/navigation';
+import { notify } from '@/utils/notify';
+import { validateDisplayName } from '@/utils/validation';
 
 export default function EditProfileScreen() {
   const t = useTheme();
@@ -40,7 +41,7 @@ export default function EditProfileScreen() {
       });
 
       if (error) {
-        setNameError(error.message);
+        setNameError(apiErrorMessage(error, 'İsminiz kaydedilemedi. Lütfen tekrar deneyin.'));
         return;
       }
 
@@ -49,17 +50,11 @@ export default function EditProfileScreen() {
       // the new name reaches the member lists through an explicit reload.
       void reloadGroupsAndExpenses().catch(() => {});
 
-      Toast.show({
-        type: 'success',
-        text1: 'Profil Güncellendi',
-        text2: 'İsminiz başarıyla değiştirildi.',
-        position: 'bottom',
-      });
+      notify.success('İsminiz değiştirildi');
 
       goBackOr(router, '/profile');
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Bir hata oluştu.';
-      setNameError(msg);
+      setNameError(apiErrorMessage(e, 'İsminiz kaydedilemedi. Lütfen tekrar deneyin.'));
     } finally {
       setLoading(false);
     }
